@@ -8,6 +8,10 @@ export function timeBlockEndpoints(http: HttpClient) {
             const { data } = await http.get<Resource<TimeBlock[]>>('/time-blocks', { ...options, params: { date } });
             return data.data;
         },
+        async range(from: IsoDate, to: IsoDate, options: RequestOptions = {}): Promise<TimeBlock[]> {
+            const { data } = await http.get<Resource<TimeBlock[]>>('/time-blocks', { ...options, params: { from, to } });
+            return data.data;
+        },
         async create(input: TimeBlockInput): Promise<TimeBlock> {
             const { data } = await http.post<Resource<TimeBlock>>('/time-blocks', input);
             return data.data;

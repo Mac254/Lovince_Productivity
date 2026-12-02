@@ -113,6 +113,7 @@ declare module 'vue' {
     RouterView: typeof import('vue-router')['RouterView']
     RoutineStrip: typeof import('./features/tasks/RoutineStrip.vue')['default']
     ScheduleBalance: typeof import('./features/planner/ScheduleBalance.vue')['default']
+    ScheduleCalendar: typeof import('./features/planner/ScheduleCalendar.vue')['default']
     ScheduleCard: typeof import('./features/planner/ScheduleCard.vue')['default']
     ScheduleFormDialog: typeof import('./features/planner/ScheduleFormDialog.vue')['default']
     SearchField: typeof import('@focus/ui')['SearchField']

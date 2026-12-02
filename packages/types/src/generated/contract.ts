@@ -221,6 +221,10 @@ export interface Settings {
         reminder: 'off' | '5' | '10' | '15';
     };
     schedules: {
+        view: 'list' | 'calendar';
+        calendar_start: '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9';
+        calendar_end: '18' | '19' | '20' | '21' | '22' | '23' | '24';
+        calendar_colour: 'type' | 'goal';
         skip_missed: boolean;
         show_balance: boolean;
         activity_minutes: '15' | '30' | '45' | '60';
@@ -297,6 +301,10 @@ export const SETTINGS_DEFAULTS: Settings = {
         reminder: '5',
     },
     schedules: {
+        view: 'calendar',
+        calendar_start: '5',
+        calendar_end: '23',
+        calendar_colour: 'type',
         skip_missed: true,
         show_balance: true,
         activity_minutes: '30',

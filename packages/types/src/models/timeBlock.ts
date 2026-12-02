@@ -16,6 +16,8 @@ export interface TimeBlock {
         fallback_done: boolean;
         priority: TaskPriority;
         habit: string | null;
+        task_type_id: number | null;
+        goal_id: number | null;
     } | null;
 }
 

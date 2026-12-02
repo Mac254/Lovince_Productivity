@@ -63,6 +63,8 @@ describe('timeline helpers', () => {
                 fallback_done: false,
                 priority: 'medium',
                 habit,
+                task_type_id: null,
+                goal_id: null,
             },
         });
         const blocks = [

@@ -20,7 +20,11 @@ export function snap(minute: number, step: number): number {
     return Math.min(DAY_MINUTES - step, Math.max(0, Math.floor(minute / step) * step));
 }
 
-export function visibleRange(dayStart: number, dayEnd: number, blocks: TimeBlock[]): { start: number; end: number } {
+export function visibleRange(
+    dayStart: number,
+    dayEnd: number,
+    blocks: Pick<TimeBlock, 'start_minute' | 'minutes'>[],
+): { start: number; end: number } {
     const start = Math.min(dayStart * 60, ...blocks.map((block) => Math.floor(block.start_minute / 60) * 60));
     const end = Math.max(
         dayEnd * 60,

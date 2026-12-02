@@ -11,6 +11,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class TimeBlockResource extends JsonResource
 {
+    public const TASK = 'task:id,title,status,cancel_reason,fallback,fallback_done,priority,habit,task_type_id,goal_id';
+
     /**
      * @return array<string, mixed>
      */
@@ -31,6 +33,8 @@ class TimeBlockResource extends JsonResource
                 'fallback_done' => (bool) $this->task->fallback_done,
                 'priority' => $this->task->priority,
                 'habit' => $this->task->habit,
+                'task_type_id' => $this->task->task_type_id,
+                'goal_id' => $this->task->goal_id,
             ] : null,
         ];
     }

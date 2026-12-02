@@ -36,6 +36,33 @@ class TimeBlockTest extends TestCase
         $this->assertSame(1, TimeBlock::count());
     }
 
+    public function test_blocks_are_listed_for_a_week_with_their_task_type_and_goal(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+        $monday = today()->startOfWeek();
+        $task = Task::factory()->for($user)->create();
+        TimeBlock::factory()->for($user)->create(['date' => $monday->toDateString(), 'start_minute' => 300, 'minutes' => 30, 'task_id' => $task->id]);
+        TimeBlock::factory()->for($user)->create(['date' => $monday->copy()->addDays(6)->toDateString(), 'start_minute' => 600, 'minutes' => 30]);
+        TimeBlock::factory()->for($user)->create(['date' => $monday->copy()->addDays(7)->toDateString(), 'start_minute' => 600, 'minutes' => 30]);
+        TimeBlock::factory()->for(User::factory())->create(['date' => $monday->toDateString(), 'start_minute' => 600, 'minutes' => 30]);
+        $from = $monday->toDateString();
+        $to = $monday->copy()->addDays(6)->toDateString();
+
+        $this->getJson("/api/v1/time-blocks?from={$from}&to={$to}")
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.date', $from)
+            ->assertJsonPath('data.0.task.task_type_id', $task->task_type_id)
+            ->assertJsonPath('data.0.task.goal_id', $task->goal_id)
+            ->assertJsonPath('data.1.date', $to);
+
+        $this->getJson("/api/v1/time-blocks?from={$to}&to={$from}")->assertUnprocessable()->assertJsonValidationErrors('to');
+        $this->getJson("/api/v1/time-blocks?from={$from}")->assertUnprocessable()->assertJsonValidationErrors('to');
+        $far = $monday->copy()->addDays(60)->toDateString();
+        $this->getJson("/api/v1/time-blocks?from={$from}&to={$far}")->assertUnprocessable()->assertJsonValidationErrors('to');
+    }
+
     public function test_blocks_may_not_overlap_or_run_past_midnight(): void
     {
         $user = User::factory()->create();
