@@ -4,7 +4,7 @@ import type { Schedule, TimeBlock } from '@focus/types';
 import JournalCalendar from '@/features/journal/JournalCalendar.vue';
 import { addMonths, monthGrid, monthOf, shiftDate } from '@/lib/calendar';
 import { formatDate, formatMinutes, todayIso } from '@/lib/dates';
-import { toneDot } from '@/lib/tones';
+import { toneDot, toneSubtle } from '@/lib/tones';
 import {
     blockEntries,
     breakdownOf,
@@ -282,12 +282,15 @@ onBeforeUnmount(() => window.clearInterval(clock));
                     <li
                         v-for="entry in upcoming"
                         :key="entry.key"
-                        class="flex items-stretch gap-3 rounded-md bg-surface-raised p-3 ring-1 ring-border"
+                        :class="[
+                            'flex overflow-clip rounded-md',
+                            entry.tone ? toneSubtle[entry.tone] : 'bg-surface-raised ring-1 ring-border ring-inset',
+                        ]"
                     >
-                        <span :class="['w-1 shrink-0 rounded-full', fill(entry)]" aria-hidden="true" />
-                        <span class="flex min-w-0 flex-col gap-1">
-                            <span class="truncate text-caption text-fg-muted">{{ entry.title }}</span>
-                            <span class="text-label font-semibold tabular">{{ timeRange(entry) }}</span>
+                        <span :class="['w-1 shrink-0', fill(entry)]" aria-hidden="true" />
+                        <span class="flex min-w-0 flex-col gap-1 px-3 py-2">
+                            <span class="truncate text-label font-semibold">{{ entry.title }}</span>
+                            <span class="text-caption text-fg-muted tabular">{{ timeRange(entry) }}</span>
                         </span>
                     </li>
                 </ul>
@@ -436,24 +439,23 @@ onBeforeUnmount(() => window.clearInterval(clock));
                                     <span
                                         aria-hidden="true"
                                         :class="[
-                                            'flex h-full min-w-0 overflow-clip rounded-md bg-surface-overlay ring-1 ring-border',
-                                            {
-                                                xs: 'items-center gap-1 px-1',
-                                                sm: 'items-center gap-2 px-2',
-                                                md: 'gap-2 px-2 py-1',
-                                                lg: 'gap-2 p-2',
-                                            }[sizeOf(entry)],
+                                            'flex h-full min-w-0 overflow-clip rounded-md',
+                                            entry.tone
+                                                ? toneSubtle[entry.tone]
+                                                : 'bg-surface-overlay ring-1 ring-border ring-inset',
                                             entry.status !== 'open' && 'opacity-60',
                                         ]"
                                     >
-                                        <span :class="['w-1 shrink-0 self-stretch rounded-full', fill(entry)]" />
+                                        <span :class="['w-1 shrink-0', fill(entry)]" />
                                         <span
                                             :class="[
                                                 'flex min-w-0 flex-1',
-                                                sizeOf(entry) === 'xs' || sizeOf(entry) === 'sm'
-                                                    ? 'items-baseline gap-2'
-                                                    : 'flex-col',
-                                                sizeOf(entry) === 'lg' && 'gap-1',
+                                                {
+                                                    xs: 'items-center gap-2 px-2',
+                                                    sm: 'items-center gap-2 px-2',
+                                                    md: 'flex-col justify-center px-2 py-1',
+                                                    lg: 'flex-col gap-1 px-3 py-2',
+                                                }[sizeOf(entry)],
                                             ]"
                                         >
                                             <span

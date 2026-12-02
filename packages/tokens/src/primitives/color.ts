@@ -55,6 +55,21 @@ export const ramps = {
         rose: '#f43f5e',
         cyan: '#0891b2',
     },
+    /* Tone tints: each job tone washed over the dark card (20%) or the white card (10%), for tinted blocks. */
+    toneTint: {
+        'green-dark': '#173321',
+        'blue-dark': '#1e2c44',
+        'amber-dark': '#3e2a14',
+        'violet-dark': '#2e2544',
+        'rose-dark': '#431f25',
+        'cyan-dark': '#142f36',
+        'green-light': '#e8f6ed',
+        'blue-light': '#ebf2fe',
+        'amber-light': '#fbf1e6',
+        'violet-light': '#f3effe',
+        'rose-light': '#feecef',
+        'cyan-light': '#e6f4f7',
+    },
     red: {
         50: '#fef2f2',
         200: '#fecaca',

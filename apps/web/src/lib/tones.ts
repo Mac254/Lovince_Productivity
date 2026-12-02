@@ -18,3 +18,12 @@ export const toneBorder: Record<GoalTone, string> = {
     rose: 'border-tone-rose',
     cyan: 'border-tone-cyan',
 };
+
+export const toneSubtle: Record<GoalTone, string> = {
+    green: 'bg-tone-green-subtle',
+    blue: 'bg-tone-blue-subtle',
+    amber: 'bg-tone-amber-subtle',
+    violet: 'bg-tone-violet-subtle',
+    rose: 'bg-tone-rose-subtle',
+    cyan: 'bg-tone-cyan-subtle',
+};

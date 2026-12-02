@@ -118,6 +118,12 @@
     --color-tone-violet: var(--tone-violet);
     --color-tone-rose: var(--tone-rose);
     --color-tone-cyan: var(--tone-cyan);
+    --color-tone-green-subtle: var(--tone-green-subtle);
+    --color-tone-blue-subtle: var(--tone-blue-subtle);
+    --color-tone-amber-subtle: var(--tone-amber-subtle);
+    --color-tone-violet-subtle: var(--tone-violet-subtle);
+    --color-tone-rose-subtle: var(--tone-rose-subtle);
+    --color-tone-cyan-subtle: var(--tone-cyan-subtle);
     --shadow-card: var(--elevation-card);
     --shadow-floating: var(--elevation-floating);
     --shadow-overlay: var(--elevation-overlay);

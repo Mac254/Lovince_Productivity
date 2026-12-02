@@ -94,6 +94,12 @@ export const darkTheme = {
     'tone-violet': 'tone.violet',
     'tone-rose': 'tone.rose',
     'tone-cyan': 'tone.cyan',
+    'tone-green-subtle': 'toneTint.green-dark',
+    'tone-blue-subtle': 'toneTint.blue-dark',
+    'tone-amber-subtle': 'toneTint.amber-dark',
+    'tone-violet-subtle': 'toneTint.violet-dark',
+    'tone-rose-subtle': 'toneTint.rose-dark',
+    'tone-cyan-subtle': 'toneTint.cyan-dark',
 } as const satisfies Record<string, ColorValue>;
 
 export type ColorRole = keyof typeof darkTheme;
@@ -177,6 +183,12 @@ export const lightTheme = {
     'tone-violet': 'tone.violet',
     'tone-rose': 'tone.rose',
     'tone-cyan': 'tone.cyan',
+    'tone-green-subtle': 'toneTint.green-light',
+    'tone-blue-subtle': 'toneTint.blue-light',
+    'tone-amber-subtle': 'toneTint.amber-light',
+    'tone-violet-subtle': 'toneTint.violet-light',
+    'tone-rose-subtle': 'toneTint.rose-light',
+    'tone-cyan-subtle': 'toneTint.cyan-light',
 } as const satisfies Record<ColorRole, ColorValue>;
 
 export const themes = { dark: darkTheme, light: lightTheme } as const;
@@ -203,6 +215,10 @@ export const contrastPairs: { fg: ColorRole; bg: ColorRole; min: number }[] = [
         bg: 'surface' as const,
         min: 3,
     })),
+    ...(['green', 'blue', 'amber', 'violet', 'rose', 'cyan'] as const).flatMap((tone) => [
+        { fg: 'fg' as const, bg: `tone-${tone}-subtle` as const, min: 4.5 },
+        { fg: 'fg-muted' as const, bg: `tone-${tone}-subtle` as const, min: 4.5 },
+    ]),
     { fg: 'chart-1', bg: 'surface', min: 3 },
     { fg: 'chart-2', bg: 'surface', min: 3 },
     { fg: 'chart-3', bg: 'surface', min: 3 },
