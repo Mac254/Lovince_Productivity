@@ -69,7 +69,12 @@ onMounted(load);
         <div v-else-if="loading && !schedules.length" class="grid gap-6 lg:grid-cols-2" aria-busy="true">
             <Skeleton v-for="n in 2" :key="n" class="h-64" />
         </div>
-        <ScheduleCalendar v-else-if="schedules.length && view === 'calendar'" :schedules="schedules" @edit="open" />
+        <ScheduleCalendar
+            v-else-if="schedules.length && view === 'calendar'"
+            :schedules="schedules"
+            @edit="open"
+            @create="open(null)"
+        />
         <div v-else-if="schedules.length" class="grid items-start gap-6 lg:grid-cols-2">
             <ScheduleCard
                 v-for="schedule in schedules"

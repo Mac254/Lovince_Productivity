@@ -10,6 +10,8 @@ export interface CalendarEntry {
     start_minute: number;
     minutes: number;
     tone: GoalTone | null;
+    group: string;
+    groupLabel: string;
     fallback: string | null;
     alternatives: string[];
     status: 'open' | 'done' | 'short' | 'skipped';
@@ -58,14 +60,56 @@ export function placeEntries(entries: CalendarEntry[]): PlacedEntry[] {
     return placed;
 }
 
-function toneFor(
+interface Grouping {
+    tone: GoalTone | null;
+    group: string;
+    groupLabel: string;
+}
+
+function groupOf(
     ids: { task_type_id: number | null; goal_id: number | null },
     colour: CalendarColour,
     types: TaskType[],
     goals: Goal[],
-): GoalTone | null {
-    if (colour === 'goal') return goals.find((goal) => goal.id === ids.goal_id)?.tone ?? null;
-    return types.find((type) => type.id === ids.task_type_id)?.tone ?? null;
+): Grouping {
+    if (colour === 'goal') {
+        const goal = goals.find((candidate) => candidate.id === ids.goal_id);
+        return goal
+            ? { tone: goal.tone, group: `goal-${goal.id}`, groupLabel: goal.title }
+            : { tone: null, group: 'none', groupLabel: 'No goal' };
+    }
+    const type = types.find((candidate) => candidate.id === ids.task_type_id);
+    return type
+        ? { tone: type.tone, group: `type-${type.id}`, groupLabel: type.name }
+        : { tone: null, group: 'none', groupLabel: 'No type' };
+}
+
+export interface Breakdown {
+    group: string;
+    label: string;
+    tone: GoalTone | null;
+    minutes: number;
+    percent: number;
+}
+
+/** Time per type or goal across the shown entries, largest first. */
+export function breakdownOf(entries: CalendarEntry[]): Breakdown[] {
+    const total = entries.reduce((sum, entry) => sum + entry.minutes, 0);
+    const groups = new Map<string, Breakdown>();
+    for (const entry of entries) {
+        const group = groups.get(entry.group) ?? {
+            group: entry.group,
+            label: entry.groupLabel,
+            tone: entry.tone,
+            minutes: 0,
+            percent: 0,
+        };
+        group.minutes += entry.minutes;
+        groups.set(entry.group, group);
+    }
+    return [...groups.values()]
+        .map((group) => ({ ...group, percent: total ? Math.round((group.minutes / total) * 100) : 0 }))
+        .sort((a, b) => b.minutes - a.minutes);
 }
 
 export function routineEntries(
@@ -79,7 +123,7 @@ export function routineEntries(
         title: item.title,
         start_minute: item.start_minute,
         minutes: item.minutes,
-        tone: toneFor(item, colour, types, goals),
+        ...groupOf(item, colour, types, goals),
         fallback: item.fallback ?? null,
         alternatives: item.alternatives ?? [],
         status: 'open',
@@ -97,7 +141,7 @@ export function blockEntries(
         title: block.title ?? 'Untitled',
         start_minute: block.start_minute,
         minutes: block.minutes,
-        tone: block.task ? toneFor(block.task, colour, types, goals) : null,
+        ...groupOf(block.task ?? { task_type_id: null, goal_id: null }, colour, types, goals),
         fallback: block.task?.fallback ?? null,
         alternatives: [],
         status:

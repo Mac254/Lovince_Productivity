@@ -5,12 +5,19 @@ import { formatDate, todayIso } from '@/lib/dates';
 /**
  * A month of days, Monday first. Days with an entry show a dot and, unless `compact`, the first line
  * of the note. Arrow keys move between days (crossing months), Enter or click opens one; future days
- * are disabled.
+ * are disabled unless `future`.
  */
-const props = defineProps<{ month: MonthIso; selected: string; previews: Record<string, string>; compact?: boolean }>();
+const props = defineProps<{
+    month: MonthIso;
+    selected: string;
+    previews: Record<string, string>;
+    compact?: boolean;
+    future?: boolean;
+}>();
 const emit = defineEmits<{ select: [date: string]; 'update:month': [month: MonthIso] }>();
 
 const today = todayIso();
+const closed = (date: string) => !props.future && date > today;
 const weeks = computed(() => monthGrid(props.month));
 const focused = ref(props.selected);
 const grid = ref<HTMLElement | null>(null);
@@ -39,7 +46,7 @@ const label = (date: string) =>
 
 async function move(days: number): Promise<void> {
     const next = shiftDate(focused.value, days);
-    if (next > today) return;
+    if (closed(next)) return;
     focused.value = next;
     if (monthOf(next) !== props.month) emit('update:month', monthOf(next));
     await nextTick();
@@ -87,7 +94,7 @@ function onKeydown(event: KeyboardEvent): void {
                     type="button"
                     :data-date="cell.date"
                     :tabindex="cell.date === focused ? 0 : -1"
-                    :disabled="cell.date > today"
+                    :disabled="closed(cell.date)"
                     :aria-label="label(cell.date)"
                     :aria-selected="cell.date === selected"
                     :aria-current="cell.date === today ? 'date' : undefined"
@@ -96,7 +103,7 @@ function onKeydown(event: KeyboardEvent): void {
                         compact ? 'min-h-11 items-center justify-center p-1' : 'min-h-16 p-2 text-left sm:min-h-24',
                         cell.date === selected ? 'bg-surface-raised ring-1 ring-highlight' : 'hover:bg-surface-raised',
                         !cell.inMonth && 'opacity-40',
-                        cell.date > today && 'opacity-30',
+                        closed(cell.date) && 'opacity-30',
                     ]"
                     @click="emit('select', cell.date)"
                     @focus="focused = cell.date"

@@ -2,6 +2,7 @@ import type { Schedule, TaskType, TimeBlock } from '@focus/types';
 import { describe, expect, it } from 'vitest';
 import {
     blockEntries,
+    breakdownOf,
     calendarDays,
     placeEntries,
     routineEntries,
@@ -15,6 +16,8 @@ const entry = (key: string, start: number, minutes: number): CalendarEntry => ({
     start_minute: start,
     minutes,
     tone: null,
+    group: 'none',
+    groupLabel: 'No type',
     fallback: null,
     alternatives: [],
     status: 'open',
@@ -60,7 +63,13 @@ describe('schedule calendar', () => {
             types,
             [],
         );
-        expect(item).toMatchObject({ tone: 'green', fallback: 'Walk', status: 'open' });
+        expect(item).toMatchObject({
+            tone: 'green',
+            group: 'type-1',
+            groupLabel: 'Health',
+            fallback: 'Walk',
+            status: 'open',
+        });
 
         const block = {
             id: 9,
@@ -83,6 +92,14 @@ describe('schedule calendar', () => {
         } satisfies TimeBlock;
         expect(blockEntries([block], 'type', types, [])[0]).toMatchObject({ tone: 'green', status: 'short' });
         expect(blockEntries([block], 'goal', types, [])[0]?.tone).toBeNull();
+    });
+
+    it('splits time by type, largest first', () => {
+        const health = { ...entry('run', 300, 30), tone: 'green' as const, group: 'type-1', groupLabel: 'Health' };
+        expect(breakdownOf([health, entry('a', 400, 90), { ...health, key: 'walk' }])).toEqual([
+            { group: 'none', label: 'No type', tone: null, minutes: 90, percent: 60 },
+            { group: 'type-1', label: 'Health', tone: 'green', minutes: 60, percent: 40 },
+        ]);
     });
 
     it('gives each day the routine that fits it', () => {
