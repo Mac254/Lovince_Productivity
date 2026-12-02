@@ -64,6 +64,7 @@ import IconReport from '~icons/solar/clipboard-list-linear';
 import IconRetry from '~icons/solar/restart-linear';
 import IconSave from '~icons/solar/diskette-linear';
 import IconSearch from '~icons/solar/magnifer-linear';
+import IconSettings from '~icons/solar/settings-linear';
 import IconServerError from '~icons/solar/server-linear';
 import IconShuffle from '~icons/solar/shuffle-linear';
 import IconSpinner from '~icons/solar/refresh-linear';
@@ -156,6 +157,7 @@ export const icons = {
     retry: IconRetry,
     save: IconSave,
     search: IconSearch,
+    settings: IconSettings,
     'server-error': IconServerError,
     shuffle: IconShuffle,
     spinner: IconSpinner,
