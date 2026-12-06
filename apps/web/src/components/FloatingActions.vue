@@ -26,7 +26,9 @@ const actions: { label: string; icon: IconName; to: RouteLocationRaw }[] = [
 ];
 
 function onOutside(event: PointerEvent): void {
-    if (root.value && !root.value.contains(event.target as Node)) open.value = false;
+    if (!root.value || root.value.contains(event.target as Node)) return;
+    open.value = false;
+    notesOpen.value = false;
 }
 
 async function loadTasks(): Promise<void> {
@@ -63,7 +65,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside));
     <div
         ref="root"
         class="fixed right-4 bottom-6 z-(--z-sticky) flex flex-col items-end gap-3 sm:right-6"
-        @keydown.esc="open = false"
+        @keydown.esc="open = notesOpen = false"
     >
         <section
             v-if="planOpen && showPlan"
