@@ -2,9 +2,10 @@
 import { api, errorMessage } from '@focus/api-client';
 import { LIMITS } from '@focus/types';
 import JournalPreview from '@/features/journal/JournalPreview.vue';
-import { appendNote } from './notes';
+import { todayIso } from '@/lib/dates';
+import { appendNote, clearExpired } from './notes';
 
-/** One running page of personal notes: read it at a glance, add a line fast, or edit the whole page. */
+/** One running page of personal notes: read it at a glance, add a line fast, or edit the whole page. Dated sections such as "This week's rules (7–13 Dec)" clear once their last day has passed. */
 const toast = useToast();
 const uid = useId();
 const fid = (name: string) => `${uid}-${name}`;
@@ -22,6 +23,8 @@ async function load(): Promise<void> {
     failed.value = false;
     try {
         notes.value = (await api.profile.notes()).notes;
+        const current = clearExpired(notes.value, todayIso());
+        if (current !== notes.value) void save(current);
     } catch {
         failed.value = true;
     } finally {
