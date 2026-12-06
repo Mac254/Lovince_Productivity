@@ -3,6 +3,8 @@
 namespace App\Modules\Users\Tests\Feature;
 
 use App\Modules\Users\Models\User;
+use App\Modules\Users\Services\ExpiredNotes;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
@@ -32,6 +34,35 @@ class ProfileTest extends TestCase
 
         $this->actingAs(User::factory()->create());
         $this->getJson('/api/v1/profile/notes')->assertJsonPath('data.notes', '');
+    }
+
+    public function test_dated_note_sections_clear_once_their_period_is_over(): void
+    {
+        $page = "## What to work on\n1. Sleep first.\n\n## This week's rules (23–29 Nov)\n- In bed by 10:30 pm.\n### Money\n- Log every shilling.\n\n## Quick notes\n- Call Mum";
+        $user = User::factory()->create(['notes' => $page]);
+        $this->actingAs($user);
+
+        $this->travelTo('2026-11-29 22:00');
+        $this->getJson('/api/v1/profile/notes')->assertJsonPath('data.notes', $page);
+
+        $this->travelTo('2026-11-30 06:00');
+        $this->getJson('/api/v1/profile/notes')->assertJsonPath('data.notes', "## What to work on\n1. Sleep first.\n\n## Quick notes\n- Call Mum");
+        $this->assertSame("## What to work on\n1. Sleep first.\n\n## Quick notes\n- Call Mum", $user->fresh()->notes);
+    }
+
+    public function test_dated_headings_read_their_last_day(): void
+    {
+        $today = Carbon::parse('2026-12-06');
+        $end = fn (string $heading, ?Carbon $on = null) => ExpiredNotes::endDate($heading, $on ?? $today)?->toDateString();
+
+        $this->assertSame('2026-12-13', $end("## This week's rules (7–13 Dec)"));
+        $this->assertSame('2026-12-06', $end('## Rules (30 Nov – 6 Dec)'));
+        $this->assertSame('2026-12-13', $end('## Rules (Dec 7–13)'));
+        $this->assertSame('2027-01-03', $end('## Budget (until 3 Jan 2027)'));
+        $this->assertSame('2027-01-03', $end('## Holiday rules (28 Dec – 3 Jan)', Carbon::parse('2026-12-20')));
+        $this->assertSame('2026-12-27', $end('## Last week (21–27 Dec)', Carbon::parse('2027-01-02')));
+        $this->assertNull($end('## Quick notes'));
+        $this->assertNull($end('## Work on (Nexus)'));
     }
 
     public function test_password_change_requires_the_current_password_and_the_policy(): void

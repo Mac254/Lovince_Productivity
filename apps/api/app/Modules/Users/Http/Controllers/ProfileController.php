@@ -5,6 +5,7 @@ namespace App\Modules\Users\Http\Controllers;
 use App\Modules\Users\Http\Resources\UserResource;
 use App\Modules\Users\Models\User;
 use App\Modules\Users\Services\AccountTimezone;
+use App\Modules\Users\Services\ExpiredNotes;
 use App\Shared\Http\Controllers\Controller;
 use App\Shared\Support\WebpImage;
 use App\Support\Contract;
@@ -42,7 +43,13 @@ class ProfileController extends Controller
     public function notes(Request $request): JsonResponse
     {
         // The signed-in user may be a copy loaded before the notes existed, so read them fresh.
-        return $this->notesResponse($request->user()->refresh());
+        $user = $request->user()->refresh();
+        $current = ExpiredNotes::clear($user->notes ?? '', today());
+        if ($current !== ($user->notes ?? '')) {
+            $user->forceFill(['notes' => $current !== '' ? $current : null, 'notes_updated_at' => now()])->save();
+        }
+
+        return $this->notesResponse($user);
     }
 
     /** Saves the whole page; an empty page is stored as no notes. */
