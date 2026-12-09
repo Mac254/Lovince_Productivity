@@ -486,8 +486,8 @@ importers:
         specifier: workspace:*
         version: link:../tokens
       '@lovince/motion':
-        specifier: ^2.0.0
-        version: 2.0.0(gsap@3.15.0)(lenis@1.3.27(react@19.3.1)(vue@3.5.44(typescript@6.0.3)))(react@19.3.1)(vue@3.5.44(typescript@6.0.3))
+        specifier: ^2.2.0
+        version: 2.2.0(gsap@3.15.0)(lenis@1.3.27(react@19.3.1)(vue@3.5.44(typescript@6.0.3)))(react@19.3.1)(vue@3.5.44(typescript@6.0.3))
       gsap:
         specifier: ^3.15.0
         version: 3.15.0
@@ -514,8 +514,8 @@ importers:
         specifier: ^1.7.0
         version: 1.7.0(vue@3.5.44(typescript@6.0.3))
       '@lovince/ui-vue':
-        specifier: ^1.1.0
-        version: 1.1.0(@lovince/icons@1.7.0(vue@3.5.44(typescript@6.0.3)))(vue@3.5.44(typescript@6.0.3))
+        specifier: ^1.2.0
+        version: 1.2.0(@lovince/icons@1.7.0(vue@3.5.44(typescript@6.0.3)))(vue@3.5.44(typescript@6.0.3))
       unplugin-icons:
         specifier: ^24.0.0
         version: 24.0.0(@vue/compiler-sfc@3.5.44)(rolldown@1.2.15)(vite@8.3.5(@types/node@26.6.5)(jiti@2.7.0))
@@ -904,8 +904,8 @@ packages:
     peerDependencies:
       vue: ^3.3.0
 
-  '@lovince/motion@2.0.0':
-    resolution: {integrity: sha1-ggP3KRCC5uPQW2E1TR3RELo9XG4=, tarball: https://gitlab.com/api/v4/projects/88383934/packages/npm/@lovince/motion/-/@lovince/motion-2.0.0.tgz}
+  '@lovince/motion@2.2.0':
+    resolution: {integrity: sha1-CmCK9skaOWDaZv/ty7bDqfKeJ4M=, tarball: https://gitlab.com/api/v4/projects/88383934/packages/npm/@lovince/motion/-/@lovince/motion-2.2.0.tgz}
     engines: {node: '>=18'}
     peerDependencies:
       gsap: ''
@@ -913,20 +913,20 @@ packages:
       react: '>=18.0.0'
       vue: ^3.3.0
 
-  '@lovince/tokens@1.0.0':
-    resolution: {integrity: sha1-VPQS1swFKUYmsv5wj5EMs8T2p9I=, tarball: https://gitlab.com/api/v4/projects/88383934/packages/npm/@lovince/tokens/-/@lovince/tokens-1.0.0.tgz}
+  '@lovince/tokens@1.2.0':
+    resolution: {integrity: sha1-evHeUhRuetul8M+ovsCdhw798LA=, tarball: https://gitlab.com/api/v4/projects/88383934/packages/npm/@lovince/tokens/-/@lovince/tokens-1.2.0.tgz}
     engines: {node: '>=18'}
 
-  '@lovince/ui-dom@1.1.0':
-    resolution: {integrity: sha1-9o9fXpZ999FmXJGNDwPB6fg1db8=, tarball: https://gitlab.com/api/v4/projects/88383934/packages/npm/@lovince/ui-dom/-/@lovince/ui-dom-1.1.0.tgz}
+  '@lovince/ui-dom@1.2.0':
+    resolution: {integrity: sha1-Ox6YR8gIOKEnl8G21+5oUfqAr2g=, tarball: https://gitlab.com/api/v4/projects/88383934/packages/npm/@lovince/ui-dom/-/@lovince/ui-dom-1.2.0.tgz}
     engines: {node: '>=18'}
 
-  '@lovince/ui-headless@1.1.0':
-    resolution: {integrity: sha1-BiAdaoQUuVenC1cNHahQRU56rNw=, tarball: https://gitlab.com/api/v4/projects/88383934/packages/npm/@lovince/ui-headless/-/@lovince/ui-headless-1.1.0.tgz}
+  '@lovince/ui-headless@1.2.0':
+    resolution: {integrity: sha1-d++MkG/iCNFgKsWhqcwPrHJMWmU=, tarball: https://gitlab.com/api/v4/projects/88383934/packages/npm/@lovince/ui-headless/-/@lovince/ui-headless-1.2.0.tgz}
     engines: {node: '>=18'}
 
-  '@lovince/ui-vue@1.1.0':
-    resolution: {integrity: sha1-uyQL85t/nrJ7+ZUlS2Jghb0/3cQ=, tarball: https://gitlab.com/api/v4/projects/88383934/packages/npm/@lovince/ui-vue/-/@lovince/ui-vue-1.1.0.tgz}
+  '@lovince/ui-vue@1.2.0':
+    resolution: {integrity: sha1-WyhoFL23ATWLVUIZWiylqHEQVjI=, tarball: https://gitlab.com/api/v4/projects/88383934/packages/npm/@lovince/ui-vue/-/@lovince/ui-vue-1.2.0.tgz}
     engines: {node: '>=18'}
     peerDependencies:
       '@lovince/icons': ^1.0.0
@@ -2885,27 +2885,27 @@ snapshots:
     dependencies:
       vue: 3.5.44(typescript@6.0.3)
 
-  '@lovince/motion@2.0.0(gsap@3.15.0)(lenis@1.3.27(react@19.3.1)(vue@3.5.44(typescript@6.0.3)))(react@19.3.1)(vue@3.5.44(typescript@6.0.3))':
+  '@lovince/motion@2.2.0(gsap@3.15.0)(lenis@1.3.27(react@19.3.1)(vue@3.5.44(typescript@6.0.3)))(react@19.3.1)(vue@3.5.44(typescript@6.0.3))':
     dependencies:
-      '@lovince/tokens': 1.0.0
+      '@lovince/tokens': 1.2.0
       gsap: 3.15.0
       lenis: 1.3.27(react@19.3.1)(vue@3.5.44(typescript@6.0.3))
       react: 19.3.1
       vue: 3.5.44(typescript@6.0.3)
 
-  '@lovince/tokens@1.0.0': {}
+  '@lovince/tokens@1.2.0': {}
 
-  '@lovince/ui-dom@1.1.0':
+  '@lovince/ui-dom@1.2.0':
     dependencies:
-      '@lovince/ui-headless': 1.1.0
+      '@lovince/ui-headless': 1.2.0
 
-  '@lovince/ui-headless@1.1.0': {}
+  '@lovince/ui-headless@1.2.0': {}
 
-  '@lovince/ui-vue@1.1.0(@lovince/icons@1.7.0(vue@3.5.44(typescript@6.0.3)))(vue@3.5.44(typescript@6.0.3))':
+  '@lovince/ui-vue@1.2.0(@lovince/icons@1.7.0(vue@3.5.44(typescript@6.0.3)))(vue@3.5.44(typescript@6.0.3))':
     dependencies:
       '@lovince/icons': 1.7.0(vue@3.5.44(typescript@6.0.3))
-      '@lovince/ui-dom': 1.1.0
-      '@lovince/ui-headless': 1.1.0
+      '@lovince/ui-dom': 1.2.0
+      '@lovince/ui-headless': 1.2.0
       vue: 3.5.44(typescript@6.0.3)
 
   '@nodelib/fs.scandir@2.1.5':
