@@ -4,7 +4,8 @@ export function chapterSummary(book: Pick<Book, 'chapters_read' | 'chapters_tota
     const { chapters_read: read, chapters_total: total } = book;
     if (total) return `${read} of ${total} chapters`;
     if (read) return `${read} ${read === 1 ? 'chapter' : 'chapters'} read`;
-    return book.status === 'finished' ? 'Finished' : 'Not started';
+    if (book.status === 'finished') return 'Finished';
+    return book.status === 'reading' ? 'In progress' : 'Not started';
 }
 
 export function toCount(text: string | null | undefined): number | null {
