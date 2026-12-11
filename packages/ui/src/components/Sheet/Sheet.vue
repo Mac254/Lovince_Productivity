@@ -110,7 +110,7 @@ const sides = {
 }
 
 .sheet[data-state='closed'] {
-    animation: sheet-in-right var(--duration-fast) var(--ease-in) reverse forwards;
+    animation: sheet-out-right var(--duration-fast) var(--ease-in) forwards;
 }
 
 .sheet[data-side='left'][data-state='open']:not([data-swiping], [data-settling]) {
@@ -118,7 +118,7 @@ const sides = {
 }
 
 .sheet[data-side='left'][data-state='closed'] {
-    animation-name: sheet-in-left;
+    animation-name: sheet-out-left;
 }
 
 .sheet[data-state='closed'][data-swiped] {
@@ -141,6 +141,19 @@ const sides = {
 
 @keyframes sheet-in-left {
     from {
+        transform: translateX(-110%);
+    }
+}
+
+/* Exits need names of their own: reversing the entrance under the same name never restarts it. */
+@keyframes sheet-out-right {
+    to {
+        transform: translateX(110%);
+    }
+}
+
+@keyframes sheet-out-left {
+    to {
         transform: translateX(-110%);
     }
 }
