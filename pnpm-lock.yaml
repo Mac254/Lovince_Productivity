@@ -921,8 +921,8 @@ packages:
     resolution: {integrity: sha1-QinZGJlHB9BfmvBRa/KfToNJ32A=, tarball: https://gitlab.com/api/v4/projects/88383934/packages/npm/@lovince/ui-dom/-/@lovince/ui-dom-1.2.1.tgz}
     engines: {node: '>=18'}
 
-  '@lovince/ui-headless@1.2.1':
-    resolution: {integrity: sha1-2Ole2wJC+KxXZFdMDohf57caMpQ=, tarball: https://gitlab.com/api/v4/projects/88383934/packages/npm/@lovince/ui-headless/-/@lovince/ui-headless-1.2.1.tgz}
+  '@lovince/ui-headless@1.2.2':
+    resolution: {integrity: sha1-F6YcJf0NasRln0pSO5QlVQ5P6eY=, tarball: https://gitlab.com/api/v4/projects/88383934/packages/npm/@lovince/ui-headless/-/@lovince/ui-headless-1.2.2.tgz}
     engines: {node: '>=18'}
 
   '@lovince/ui-vue@1.2.1':
@@ -2897,15 +2897,15 @@ snapshots:
 
   '@lovince/ui-dom@1.2.1':
     dependencies:
-      '@lovince/ui-headless': 1.2.1
+      '@lovince/ui-headless': 1.2.2
 
-  '@lovince/ui-headless@1.2.1': {}
+  '@lovince/ui-headless@1.2.2': {}
 
   '@lovince/ui-vue@1.2.1(@lovince/icons@1.7.0(vue@3.5.44(typescript@6.0.3)))(vue@3.5.44(typescript@6.0.3))':
     dependencies:
       '@lovince/icons': 1.7.0(vue@3.5.44(typescript@6.0.3))
       '@lovince/ui-dom': 1.2.1
-      '@lovince/ui-headless': 1.2.1
+      '@lovince/ui-headless': 1.2.2
       vue: 3.5.44(typescript@6.0.3)
 
   '@nodelib/fs.scandir@2.1.5':
