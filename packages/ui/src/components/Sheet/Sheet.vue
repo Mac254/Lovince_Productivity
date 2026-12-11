@@ -8,7 +8,7 @@ import {
     LvSheetRoot,
     LvSheetTitle,
 } from '@lovince/ui-vue';
-import { ref, useTemplateRef, watch } from 'vue';
+import { useTemplateRef } from 'vue';
 import { provideLayer } from '../../composables/useLayer';
 import IconButton from '../IconButton/IconButton.vue';
 
@@ -25,21 +25,6 @@ const props = withDefaults(
 const open = defineModel<boolean>('open', { required: true });
 provideLayer(useTemplateRef<HTMLElement>('layer'));
 
-const swiped = ref(false);
-let start: number | null = null;
-watch(open, (value) => {
-    if (value) swiped.value = false;
-});
-const onPointerDown = (event: PointerEvent) => {
-    start = event.pointerType === 'touch' ? event.clientX : null;
-};
-const onPointerMove = (event: PointerEvent) => {
-    if (start !== null && Math.abs(event.clientX - start) > 8) swiped.value = true;
-};
-const onPointerEnd = () => {
-    start = null;
-};
-
 const sides = {
     right: 'right-3 left-3 sm:left-auto',
     left: 'left-3 right-3 sm:right-auto',
@@ -51,7 +36,6 @@ const sides = {
         <LvSheetPortal>
             <LvSheetOverlay class="sheet-overlay fixed inset-0 z-(--z-overlay) bg-scrim" />
             <LvSheetContent
-                :data-swiped="swiped ? '' : undefined"
                 :class="[
                     'sheet fixed inset-y-3 z-(--z-modal) flex flex-col overflow-hidden rounded-lg border shadow-overlay focus-visible:outline-none sm:w-full',
                     sides[props.side],
@@ -60,10 +44,6 @@ const sides = {
                         ? 'border-chrome-border bg-chrome text-chrome-fg'
                         : 'border-border bg-surface-overlay text-fg',
                 ]"
-                @pointerdown="onPointerDown"
-                @pointermove="onPointerMove"
-                @pointerup="onPointerEnd"
-                @pointercancel="onPointerEnd"
             >
                 <header
                     :class="[
