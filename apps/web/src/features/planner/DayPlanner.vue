@@ -18,6 +18,7 @@ import {
     plannedMinutes,
     previousDay,
     snap,
+    timeScale,
     visibleRange,
 } from './timeline';
 import { scheduleFor } from './schedules';
@@ -73,7 +74,8 @@ const offered = computed(() =>
         : undefined,
 );
 const offerBusy = ref(false);
-const percent = (minute: number) => `${((minute - range.value.start) / span.value) * 100}%`;
+const scale = computed(() => timeScale(range.value, blocks.value));
+const rem = (value: number) => `${value}rem`;
 const NESTED_FROM = 40;
 const placements = computed(() => layoutBlocks(blocks.value));
 const drawn = computed(() =>
@@ -84,13 +86,12 @@ const drawn = computed(() =>
 
 function blockStyle(block: TimeBlock): Record<string, string> {
     const place = placements.value.get(block.id);
-    const shown = place?.shown ?? block.minutes;
-    const top = place?.top ?? block.start_minute;
+    const top = scale.value.at(block.start_minute);
     const from = place?.nested ? NESTED_FROM : 0;
     const width = (100 - from) / (place?.lanes ?? 1);
     return {
-        top: percent(top),
-        height: `calc(${(shown / span.value) * 100}% - 2px)`,
+        top: rem(top),
+        height: `calc(${rem(scale.value.at(block.start_minute + block.minutes) - top)} - 2px)`,
         left: `calc(${from + width * (place?.lane ?? 0)}% + var(--spacing))`,
         width: `calc(${width}% - var(--spacing) * 2)`,
         ...(place?.holds && { paddingRight: `${100 - NESTED_FROM}%` }),
@@ -204,7 +205,7 @@ async function confirmReplace(): Promise<void> {
 function openAt(event: MouseEvent): void {
     if (!column.value) return;
     const box = column.value.getBoundingClientRect();
-    const minute = range.value.start + ((event.clientY - box.top) / box.height) * span.value;
+    const minute = scale.value.minuteAt(((event.clientY - box.top) / box.height) * scale.value.height);
     newBlock(snap(minute, step.value));
 }
 
@@ -273,17 +274,29 @@ onBeforeUnmount(() => window.clearInterval(clock));
         </Alert>
         <ErrorState v-if="error" :message="error" @retry="load" />
         <div v-else class="flex gap-3">
-            <ol aria-hidden="true" class="flex shrink-0 flex-col">
-                <li v-for="hour in hours" :key="hour" class="h-20 -translate-y-2 text-caption text-fg-muted tabular">
+            <ol aria-hidden="true" class="relative shrink-0" :style="{ height: rem(scale.height) }">
+                <li class="invisible text-caption tabular">00:00</li>
+                <li
+                    v-for="hour in hours"
+                    :key="hour"
+                    class="absolute -translate-y-2 text-caption text-fg-muted tabular"
+                    :style="{ top: rem(scale.at(hour)) }"
+                >
                     {{ clockTime(hour) }}
                 </li>
             </ol>
-            <div ref="column" class="relative flex-1 cursor-copy" @click.self="openAt">
+            <div
+                ref="column"
+                class="relative flex-1 cursor-copy"
+                :style="{ height: rem(scale.height) }"
+                @click.self="openAt"
+            >
                 <div
                     v-for="hour in hours"
                     :key="hour"
                     aria-hidden="true"
-                    class="pointer-events-none h-20 border-t border-border"
+                    class="pointer-events-none absolute inset-x-0 border-t border-border"
+                    :style="{ top: rem(scale.at(hour)) }"
                 />
                 <div
                     v-for="block in drawn"
@@ -308,8 +321,7 @@ onBeforeUnmount(() => window.clearInterval(clock));
                         "
                         :aria-pressed="block.task.status === 'completed'"
                         :class="[
-                            'group inline-flex shrink-0 items-center justify-center rounded-full border-2 transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring',
-                            block.minutes < 20 ? 'size-(--icon-sm)' : 'size-(--icon-md)',
+                            'group inline-flex size-(--icon-md) shrink-0 items-center justify-center rounded-full border-2 transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring',
                             block.task.status === 'completed'
                                 ? 'border-highlight bg-highlight text-highlight-ink'
                                 : block.task.status === 'cancelled'
@@ -395,7 +407,7 @@ onBeforeUnmount(() => window.clearInterval(clock));
                     data-now
                     aria-hidden="true"
                     class="pointer-events-none absolute inset-x-0 border-t-2 border-highlight"
-                    :style="{ top: percent(nowMinute) }"
+                    :style="{ top: rem(scale.at(nowMinute)) }"
                 />
             </div>
         </div>

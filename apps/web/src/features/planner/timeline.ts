@@ -33,13 +33,10 @@ export function visibleRange(
     return { start, end: Math.min(DAY_MINUTES, end) };
 }
 
-export const MIN_SHOWN_MINUTES = 16;
 const CONTAINER_MINUTES = 120;
 const LABEL_MINUTES = 45;
 
 export interface BlockPlacement {
-    top: number;
-    shown: number;
     lane: number;
     lanes: number;
     nested: boolean;
@@ -66,7 +63,6 @@ function containerOf(block: Placeable, blocks: Placeable[]): Placeable | undefin
 
 function placeLanes(group: Placeable[], nested: boolean, into: Map<number, BlockPlacement>): void {
     const sorted = [...group].sort((a, b) => a.start_minute - b.start_minute || b.minutes - a.minutes);
-    const laneBottoms: number[] = [];
     let cluster: Placeable[] = [];
     let laneEnds: number[] = [];
     let clusterEnd = -1;
@@ -80,22 +76,17 @@ function placeLanes(group: Placeable[], nested: boolean, into: Map<number, Block
         }
         let lane = laneEnds.findIndex((end) => end <= block.start_minute);
         if (lane === -1) lane = laneEnds.push(0) - 1;
-        const top = Math.max(block.start_minute, laneBottoms[lane] ?? block.start_minute);
-        const shown = Math.max(block.minutes - (top - block.start_minute), MIN_SHOWN_MINUTES);
         laneEnds[lane] = endOf(block);
-        laneBottoms[lane] = top + shown;
         clusterEnd = Math.max(clusterEnd, endOf(block));
         cluster.push(block);
-        into.set(block.id, { top, shown, lane, lanes: 1, nested, holds: false });
+        into.set(block.id, { lane, lanes: 1, nested, holds: false });
     }
     close();
 }
 
 /**
- * Where each block sits in the day column. Blocks whose times overlap share the width in lanes; blocks inside
- * a long one (a work day) are drawn over its right side so it keeps its full width and label. A block too
- * short to read is drawn MIN_SHOWN_MINUTES tall and the blocks after it slide down just enough to follow it,
- * so back-to-back short entries read as a list instead of overlapping.
+ * Which lane each block takes: blocks whose times overlap share the width, and blocks inside a long one
+ * (a work day) are drawn over its right side so it keeps its full width and label.
  */
 export function layoutBlocks(blocks: Placeable[]): Map<number, BlockPlacement> {
     const placements = new Map<number, BlockPlacement>();
@@ -110,6 +101,86 @@ export function layoutBlocks(blocks: Placeable[]): Map<number, BlockPlacement> {
         if (host && block.start_minute < host.start_minute + LABEL_MINUTES) placements.get(host.id)!.holds = true;
     }
     return placements;
+}
+
+export interface TimeScale {
+    /** Distance from the top of the range, in rem. */
+    at: (minute: number) => number;
+    minuteAt: (rem: number) => number;
+    height: number;
+}
+
+export const SCALE = {
+    /** An ordinary hour is 5rem tall. */
+    remPerMinute: 5 / 60,
+    /** Free time and the quiet stretches of a long block shrink to this share of an ordinary hour. */
+    quiet: 0.35,
+    /** Only stretches at least this long shrink, so short gaps between blocks still read as gaps. */
+    quietAfter: 60,
+    /** Every block is at least this tall, so its check and title fit. */
+    minBlockRem: 1.75,
+} as const;
+
+/**
+ * A day scale that bends to the plan: busy stretches grow until every block is tall enough to read, and free
+ * time or the quiet hours of a long block shrink, so the times stay exact without the column turning into
+ * tiny slivers and long empty boxes.
+ */
+export function timeScale(range: { start: number; end: number }, blocks: Placeable[]): TimeScale {
+    const inRange = (minute: number) => Math.min(range.end, Math.max(range.start, minute));
+    const marks = new Set([range.start, range.end]);
+    for (let hour = Math.ceil(range.start / 60) * 60; hour < range.end; hour += 60) marks.add(hour);
+    for (const block of blocks) {
+        marks.add(inRange(block.start_minute));
+        marks.add(inRange(endOf(block)));
+    }
+    const points = [...marks].sort((a, b) => a - b);
+    const segments = points.slice(0, -1).map((from, index) => {
+        const to = points[index + 1]!;
+        const over = blocks.filter((block) => block.start_minute < to && endOf(block) > from);
+        return { from, to, quiet: over.every((block) => block.minutes >= CONTAINER_MINUTES), height: 0 };
+    });
+
+    let run: typeof segments = [];
+    const settle = () => {
+        const length = run.reduce((total, segment) => total + segment.to - segment.from, 0);
+        run.forEach((segment) => (segment.height *= length >= SCALE.quietAfter ? SCALE.quiet : 1));
+        run = [];
+    };
+    for (const segment of segments) {
+        segment.height = (segment.to - segment.from) * SCALE.remPerMinute;
+        if (segment.quiet) run.push(segment);
+        else settle();
+    }
+    settle();
+
+    for (const block of [...blocks].sort((a, b) => a.minutes - b.minutes)) {
+        const covered = segments.filter((segment) => segment.from >= block.start_minute && segment.to <= endOf(block));
+        const total = covered.reduce((sum, segment) => sum + segment.height, 0);
+        if (total > 0 && total < SCALE.minBlockRem)
+            covered.forEach((segment) => (segment.height *= SCALE.minBlockRem / total));
+    }
+
+    const tops = [0];
+    segments.forEach((segment, index) => tops.push(tops[index]! + segment.height));
+    const height = tops[tops.length - 1]!;
+
+    return {
+        height,
+        at(minute) {
+            const value = inRange(minute);
+            const index = segments.findIndex((segment) => value < segment.to);
+            if (index === -1) return height;
+            const segment = segments[index]!;
+            return tops[index]! + ((value - segment.from) / (segment.to - segment.from)) * segment.height;
+        },
+        minuteAt(rem) {
+            const index = segments.findIndex((_, i) => rem < tops[i + 1]!);
+            if (index === -1) return range.end;
+            const segment = segments[index]!;
+            return segment.from + ((rem - tops[index]!) / segment.height) * (segment.to - segment.from);
+        },
+    };
 }
 
 export function freeMinutes(blocks: TimeBlock[], start: number, step: number): number {

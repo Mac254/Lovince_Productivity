@@ -5,7 +5,8 @@ import {
     freeMinutes,
     freeSlot,
     layoutBlocks,
-    MIN_SHOWN_MINUTES,
+    SCALE,
+    timeScale,
     missedBlocks,
     missedSummary,
     movedSummary,
@@ -129,13 +130,23 @@ describe('timeline helpers', () => {
         expect(freeSlot([block(0, 1200), block(1230, 210)], 60, 600)).toBeNull();
     });
 
-    it('stacks short back-to-back blocks so each is readable, without splitting the width', () => {
-        const layout = layoutBlocks([block(390, 5), block(395, 20), block(415, 14), block(429, 11), block(460, 20)]);
-        expect(layout.get(390)).toEqual({ top: 390, shown: MIN_SHOWN_MINUTES, lane: 0, lanes: 1, nested: false, holds: false });
-        expect(layout.get(395)).toMatchObject({ top: 406, shown: MIN_SHOWN_MINUTES, lanes: 1 });
-        expect(layout.get(415)).toMatchObject({ top: 422, shown: MIN_SHOWN_MINUTES, lanes: 1 });
-        expect(layout.get(429)).toMatchObject({ top: 438, shown: MIN_SHOWN_MINUTES, lanes: 1 });
-        expect(layout.get(460)).toMatchObject({ top: 460, shown: 20, lanes: 1 });
+    it('grows busy stretches so every block is tall enough to read, keeping exact times', () => {
+        const blocks = [block(390, 5), block(395, 20), block(415, 14), block(429, 11), block(460, 20)];
+        const scale = timeScale({ start: 300, end: 600 }, blocks);
+        for (const each of blocks)
+            expect(scale.at(each.start_minute + each.minutes) - scale.at(each.start_minute)).toBeGreaterThanOrEqual(
+                SCALE.minBlockRem - 1e-9,
+            );
+        expect(scale.at(395)).toBeCloseTo(scale.at(390) + SCALE.minBlockRem);
+        expect(scale.minuteAt(scale.at(415))).toBeCloseTo(415);
+    });
+
+    it('shrinks free time and the quiet hours of a long block, but not short gaps', () => {
+        const scale = timeScale({ start: 300, end: 1080 }, [block(440, 20), block(480, 20), block(570, 450)]);
+        const hour = 60 * SCALE.remPerMinute;
+        expect(scale.at(360) - scale.at(300)).toBeCloseTo(hour * SCALE.quiet);
+        expect(scale.at(480) - scale.at(460)).toBeCloseTo(20 * SCALE.remPerMinute);
+        expect(scale.at(1020) - scale.at(570)).toBeCloseTo(450 * SCALE.remPerMinute * SCALE.quiet);
     });
 
     it('splits the width only between blocks whose times overlap', () => {
@@ -151,7 +162,6 @@ describe('timeline helpers', () => {
         expect(layout.get(571)).toMatchObject({ nested: true, lanes: 1 });
         expect(layout.get(860)).toMatchObject({ nested: true, lane: 0, lanes: 2 });
         expect(layout.get(870)).toMatchObject({ nested: true, lane: 1, lanes: 2 });
-        expect(layout.get(571)).toMatchObject({ top: 571, shown: MIN_SHOWN_MINUTES });
         expect(layoutBlocks([block(570, 450), block(860, 38)]).get(570)?.holds).toBe(false);
         expect(layout.get(1050)).toMatchObject({ nested: false, lanes: 1 });
     });
