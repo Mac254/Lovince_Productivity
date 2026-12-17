@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { api } from '@focus/api-client';
+import { api, errorMessage } from '@focus/api-client';
 import type { CategoryAmount, Currency } from '@focus/types';
 import { todayIso } from '@/lib/dates';
 import { currencyOptions, formatMoney, monthLabel, monthOf, type Period } from '@/features/accounting/money';
@@ -98,6 +98,27 @@ const yearTotals = computed(() => {
     return { income, expenses, net: income - expenses };
 });
 
+const toast = useToast();
+const downloading = ref(false);
+
+async function downloadPdf(): Promise<void> {
+    downloading.value = true;
+    try {
+        const blob = await api.accounting.reports.statementPdf({
+            ...period.value,
+            currency: currency.value || undefined,
+        });
+        const url = URL.createObjectURL(blob);
+        const name = `statement-${period.value.from.slice(0, 7)}.pdf`;
+        Object.assign(document.createElement('a'), { href: url, download: name }).click();
+        URL.revokeObjectURL(url);
+    } catch (e) {
+        toast.error(errorMessage(e, 'Could not download the statement.'));
+    } finally {
+        downloading.value = false;
+    }
+}
+
 watch([period, currency], run);
 onMounted(run);
 </script>
@@ -108,7 +129,18 @@ onMounted(run);
             title="Statements"
             title-id="page-title"
             description="Income statement, cash flow and the year so far. Transfers between your accounts are left out of the totals."
-        />
+        >
+            <template #actions>
+                <Button
+                    variant="outline"
+                    icon-start="download"
+                    :loading="downloading"
+                    :disabled="!data"
+                    @click="downloadPdf"
+                    >Download PDF</Button
+                >
+            </template>
+        </PageHeader>
 
         <div class="flex flex-wrap items-center justify-between gap-4">
             <PeriodPicker v-model="period" />

@@ -9,7 +9,7 @@ use ReflectionClass;
 
 /**
  * Base for a module's service provider. Loads what the module has by convention: `Config/*.php`
- * (merged under the file's name), `Database/Migrations`, `Routes/api.php` (under `/api/v1` with the
+ * (merged under the file's name), `Database/Migrations`, `Resources/views` (as `<module>::`), `Routes/api.php` (under `/api/v1` with the
  * `api` middleware group) and the policies listed in `$policies`.
  */
 abstract class ModuleProvider extends ServiceProvider
@@ -32,6 +32,10 @@ abstract class ModuleProvider extends ServiceProvider
 
         if (is_dir($this->modulePath('Database/Migrations'))) {
             $this->loadMigrationsFrom($this->modulePath('Database/Migrations'));
+        }
+
+        if (is_dir($this->modulePath('Resources/views'))) {
+            $this->loadViewsFrom($this->modulePath('Resources/views'), strtolower(basename($this->modulePath())));
         }
 
         if (is_file($this->modulePath('Routes/api.php')) && ! $this->app->routesAreCached()) {

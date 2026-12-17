@@ -2,7 +2,7 @@
 
 Personal finances: accounts, categories, transactions on a double-entry ledger, monthly budgets, recurring payments, savings goals, an overview and statements. Debts and forecasting come later and build on the same ledger.
 
-- Routes under `/api/v1/accounting/…`: `accounts`, `categories`, `transactions` (plus `void`, `reverse` and `export`), `budgets`, `recurring`, `goals` (plus `goals/{goal}/contributions`), `rules` (plus `rules/order` and `rules/suggestions`), `dashboard`, `reports/income-statement`, `reports/cash-flow`, `reports/trend`. Records are authorised by the owner policies.
+- Routes under `/api/v1/accounting/…`: `accounts`, `categories`, `transactions` (plus `void`, `reverse` and `export`), `budgets`, `recurring`, `goals` (plus `goals/{goal}/contributions`), `rules` (plus `rules/order` and `rules/suggestions`), `dashboard`, `reports/income-statement`, `reports/cash-flow`, `reports/trend`, `reports/statement.pdf` (A4, made with dompdf). Records are authorised by the owner policies.
 - Money is integer minor units (`Support/Money`), always with its currency. Amounts arrive as decimal strings and are converted on the server; balances and totals are never taken from the client.
 - `Transaction` is what the user records. Posting one writes a `JournalEntry` whose `JournalLine`s balance: account lines debit money in and credit money out, against an income or expense nominal (a category) or, for a transfer, the other account (`Services/Ledger`).
 - Entries are never changed or deleted. Editing a posted transaction cancels its entry with a mirror image on the same date and posts a new one; voiding cancels it; reversing adds an opposite transaction on its own date. Reports read only entries still in force.

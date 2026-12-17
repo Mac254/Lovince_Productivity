@@ -265,6 +265,15 @@ export function accountingEndpoints(http: HttpClient) {
                 });
                 return data.data;
             },
+            /** The income statement, cash flow and twelve months as a PDF made on the server. */
+            async statementPdf(period: AccountingPeriod = {}): Promise<Blob> {
+                const { data } = await http.get<Blob>('/accounting/reports/statement.pdf', {
+                    params: period,
+                    responseType: 'blob',
+                    timeout: 60_000,
+                });
+                return data;
+            },
         },
     };
 }

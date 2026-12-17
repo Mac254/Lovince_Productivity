@@ -158,6 +158,28 @@ class AccountingApiTest extends AccountingTestCase
         $this->assertStringContainsString("'=HYPERLINK", $csv);
     }
 
+    public function test_statement_downloads_as_a_pdf(): void
+    {
+        $bank = $this->account(['name' => 'Equity']);
+        $salary = $this->category('income', 'Salary');
+        $food = $this->category('expense', 'Food & <drinks>');
+        $this->record(['type' => 'income', 'account_id' => $bank->id, 'category_id' => $salary->id, 'amount' => '50000', 'date' => '2026-10-01']);
+        $this->record(['type' => 'expense', 'account_id' => $bank->id, 'category_id' => $food->id, 'amount' => '1500.5', 'date' => '2026-10-02']);
+
+        $response = $this->get('/api/v1/accounting/reports/statement.pdf?from=2026-10-01&to=2026-10-31')
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf')
+            ->assertDownload('statement-2026-10.pdf');
+
+        $this->assertStringStartsWith('%PDF-', $response->getContent());
+        $this->get('/api/v1/accounting/reports/statement.pdf?from=2026-10-01&to=2026-10-15')->assertDownload('statement-2026-10-01-to-2026-10-15.pdf');
+    }
+
+    public function test_statement_pdf_needs_a_valid_period(): void
+    {
+        $this->getJson('/api/v1/accounting/reports/statement.pdf?from=2026-10-31&to=2026-10-01')->assertUnprocessable();
+    }
+
     public function test_totals_are_correct_at_month_ends(): void
     {
         $bank = $this->account();

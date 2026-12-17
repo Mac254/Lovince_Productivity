@@ -17,6 +17,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->prefix('accounting')->name(
     Route::get('reports/income-statement', [ReportController::class, 'incomeStatement']);
     Route::get('reports/cash-flow', [ReportController::class, 'cashFlow']);
     Route::get('reports/trend', [ReportController::class, 'trend']);
+    Route::get('reports/statement.pdf', [ReportController::class, 'pdf'])->middleware('throttle:10,1,statement-pdf');
     Route::apiResource('accounts', AccountController::class)->whereNumber('account');
     Route::apiResource('categories', CategoryController::class)->except('show')->whereNumber('category');
     Route::apiResource('budgets', BudgetController::class)->except('show')->whereNumber('budget');
