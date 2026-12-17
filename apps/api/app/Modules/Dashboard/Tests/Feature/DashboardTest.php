@@ -138,6 +138,22 @@ class DashboardTest extends TestCase
             ->assertJsonCount(3, 'data.planned_tasks');
     }
 
+    public function test_tasks_added_and_done_today_count_towards_todays_plan(): void
+    {
+        Carbon::setTestNow('2026-10-28 10:00:00');
+
+        $user = User::factory()->create();
+        Task::factory()->for($user)->dueOn('2026-10-28')->create();
+        Task::factory()->for($user)->completed()->create(['due_date' => null]);
+        Task::factory()->for($user)->dueOn('2026-11-04')->completed()->create();
+        Task::factory()->for($user)->create(['due_date' => null, 'status' => 'completed', 'completed_at' => '2026-10-27 18:00:00']);
+
+        $this->actingAs($user)->getJson('/api/v1/dashboard')
+            ->assertOk()
+            ->assertJsonPath('data.stats.planned_today', 1)
+            ->assertJsonPath('data.stats.planned_completed_today', 2);
+    }
+
     public function test_planned_tasks_worked_on_today_are_counted_separately(): void
     {
         Carbon::setTestNow('2026-10-28 10:00:00');

@@ -72,9 +72,9 @@ class DashboardSummary
             'stats' => [
                 'due_today' => $tasks()->open()->whereDate('due_date', $today)->count(),
                 'planned_today' => $planned()->count(),
-                // Done today and part of the plan (due today or starred): the plan's numerator everywhere.
+                // Everything finished today counts towards today's plan, including tasks added and done on the spot.
                 'planned_completed_today' => $tasks()->where('completed_at', '>=', $today)
-                    ->where(fn (Builder $q) => $q->whereDate('due_date', $today)->orWhere('is_highlighted', true))
+                    ->where('status', TaskStatus::Completed)
                     ->count(),
                 // Still open but worked on today (a work log entry dated today): half a step of progress.
                 'planned_worked_today' => $planned()
