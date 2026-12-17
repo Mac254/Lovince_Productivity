@@ -11,6 +11,7 @@ import {
     clockTime,
     freeMinutes,
     freeSlot,
+    layoutBlocks,
     missedBlocks,
     missedSummary,
     movedSummary,
@@ -73,6 +74,28 @@ const offered = computed(() =>
 );
 const offerBusy = ref(false);
 const percent = (minute: number) => `${((minute - range.value.start) / span.value) * 100}%`;
+const NESTED_FROM = 40;
+const placements = computed(() => layoutBlocks(blocks.value));
+const drawn = computed(() =>
+    [...blocks.value].sort(
+        (a, b) => Number(placements.value.get(a.id)?.nested) - Number(placements.value.get(b.id)?.nested),
+    ),
+);
+
+function blockStyle(block: TimeBlock): Record<string, string> {
+    const place = placements.value.get(block.id);
+    const shown = place?.shown ?? block.minutes;
+    const top = place?.top ?? block.start_minute;
+    const from = place?.nested ? NESTED_FROM : 0;
+    const width = (100 - from) / (place?.lanes ?? 1);
+    return {
+        top: percent(top),
+        height: `calc(${(shown / span.value) * 100}% - 2px)`,
+        left: `calc(${from + width * (place?.lane ?? 0)}% + var(--spacing))`,
+        width: `calc(${width}% - var(--spacing) * 2)`,
+        ...(place?.holds && { paddingRight: `${100 - NESTED_FROM}%` }),
+    };
+}
 
 async function load(): Promise<void> {
     error.value = null;
@@ -263,18 +286,15 @@ onBeforeUnmount(() => window.clearInterval(clock));
                     class="pointer-events-none h-20 border-t border-border"
                 />
                 <div
-                    v-for="block in blocks"
+                    v-for="block in drawn"
                     :key="block.id"
                     :class="[
-                        'absolute inset-x-1 flex gap-2 overflow-clip rounded-sm border-l-4 border-highlight bg-surface-raised pl-2 ring-1 ring-border transition-colors hover:bg-surface-overlay',
+                        'absolute flex gap-2 overflow-clip rounded-sm border-l-4 border-highlight bg-surface-raised pl-2 ring-1 ring-border transition-colors hover:bg-surface-overlay',
                         block.minutes < 30 ? 'items-center' : 'items-start py-1',
                         (block.task?.status === 'completed' || block.task?.status === 'cancelled') && 'opacity-60',
                         block.task?.status === 'cancelled' && 'border-border-control',
                     ]"
-                    :style="{
-                        top: percent(block.start_minute),
-                        height: `calc(${(block.minutes / span) * 100}% - 2px)`,
-                    }"
+                    :style="blockStyle(block)"
                 >
                     <Pressable
                         v-if="block.task"
@@ -288,13 +308,14 @@ onBeforeUnmount(() => window.clearInterval(clock));
                         "
                         :aria-pressed="block.task.status === 'completed'"
                         :class="[
-                            'group inline-flex size-(--icon-md) shrink-0 items-center justify-center rounded-full border-2 transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring',
+                            'group inline-flex shrink-0 items-center justify-center rounded-full border-2 transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring',
+                            block.minutes < 20 ? 'size-(--icon-sm)' : 'size-(--icon-md)',
                             block.task.status === 'completed'
                                 ? 'border-highlight bg-highlight text-highlight-ink'
                                 : block.task.status === 'cancelled'
                                   ? 'border-border-control bg-surface-overlay text-fg-muted hover:text-fg'
                                   : 'border-border-control text-transparent hover:border-highlight-fg hover:text-highlight-fg',
-                            block.minutes >= 120 && 'sticky top-16',
+                            block.minutes >= 120 && !placements.get(block.id)?.holds && 'sticky top-16',
                         ]"
                         @click="
                             actions.setStatus(
@@ -314,12 +335,13 @@ onBeforeUnmount(() => window.clearInterval(clock));
                             block.minutes < 30 ? 'items-center gap-2' : 'flex-col',
                         ]"
                         :aria-label="`${block.title ?? 'Block'}, ${clockTime(block.start_minute)} to ${clockTime(block.start_minute + block.minutes)}`"
+                        :title="`${block.title ?? 'Untitled'} · ${clockTime(block.start_minute)}–${clockTime(block.start_minute + block.minutes)}`"
                         @click="edit(block)"
                     >
                         <span
                             :class="[
                                 'flex min-w-0 flex-col',
-                                block.minutes >= 120 && 'sticky top-16',
+                                block.minutes >= 120 && !placements.get(block.id)?.holds && 'sticky top-16',
                                 block.minutes < 30 && 'flex-row items-baseline gap-2',
                             ]"
                         >

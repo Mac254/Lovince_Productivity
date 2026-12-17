@@ -4,6 +4,8 @@ import {
     clockTime,
     freeMinutes,
     freeSlot,
+    layoutBlocks,
+    MIN_SHOWN_MINUTES,
     missedBlocks,
     missedSummary,
     movedSummary,
@@ -125,5 +127,32 @@ describe('timeline helpers', () => {
     it('finds no slot when the block fits nowhere today', () => {
         expect(freeSlot([block(0, 720), block(720, 720)], 30, 600)).toBeNull();
         expect(freeSlot([block(0, 1200), block(1230, 210)], 60, 600)).toBeNull();
+    });
+
+    it('stacks short back-to-back blocks so each is readable, without splitting the width', () => {
+        const layout = layoutBlocks([block(390, 5), block(395, 20), block(415, 14), block(429, 11), block(460, 20)]);
+        expect(layout.get(390)).toEqual({ top: 390, shown: MIN_SHOWN_MINUTES, lane: 0, lanes: 1, nested: false, holds: false });
+        expect(layout.get(395)).toMatchObject({ top: 406, shown: MIN_SHOWN_MINUTES, lanes: 1 });
+        expect(layout.get(415)).toMatchObject({ top: 422, shown: MIN_SHOWN_MINUTES, lanes: 1 });
+        expect(layout.get(429)).toMatchObject({ top: 438, shown: MIN_SHOWN_MINUTES, lanes: 1 });
+        expect(layout.get(460)).toMatchObject({ top: 460, shown: 20, lanes: 1 });
+    });
+
+    it('splits the width only between blocks whose times overlap', () => {
+        const layout = layoutBlocks([block(600, 60), block(630, 60), block(700, 30)]);
+        expect(layout.get(600)).toMatchObject({ lane: 0, lanes: 2 });
+        expect(layout.get(630)).toMatchObject({ lane: 1, lanes: 2 });
+        expect(layout.get(700)).toMatchObject({ lane: 0, lanes: 1 });
+    });
+
+    it('keeps a long block full width and draws the blocks inside it over its right side', () => {
+        const layout = layoutBlocks([block(570, 450), block(571, 10), block(860, 38), block(870, 20), block(1050, 40)]);
+        expect(layout.get(570)).toMatchObject({ lane: 0, lanes: 1, nested: false, holds: true });
+        expect(layout.get(571)).toMatchObject({ nested: true, lanes: 1 });
+        expect(layout.get(860)).toMatchObject({ nested: true, lane: 0, lanes: 2 });
+        expect(layout.get(870)).toMatchObject({ nested: true, lane: 1, lanes: 2 });
+        expect(layout.get(571)).toMatchObject({ top: 571, shown: MIN_SHOWN_MINUTES });
+        expect(layoutBlocks([block(570, 450), block(860, 38)]).get(570)?.holds).toBe(false);
+        expect(layout.get(1050)).toMatchObject({ nested: false, lanes: 1 });
     });
 });

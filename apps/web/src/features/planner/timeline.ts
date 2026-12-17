@@ -33,6 +33,85 @@ export function visibleRange(
     return { start, end: Math.min(DAY_MINUTES, end) };
 }
 
+export const MIN_SHOWN_MINUTES = 16;
+const CONTAINER_MINUTES = 120;
+const LABEL_MINUTES = 45;
+
+export interface BlockPlacement {
+    top: number;
+    shown: number;
+    lane: number;
+    lanes: number;
+    nested: boolean;
+    /** A block drawn inside this one sits beside its label, so the label keeps to the left side. */
+    holds: boolean;
+}
+
+type Placeable = Pick<TimeBlock, 'id' | 'start_minute' | 'minutes'>;
+
+const endOf = (block: Placeable) => block.start_minute + block.minutes;
+
+function containerOf(block: Placeable, blocks: Placeable[]): Placeable | undefined {
+    return blocks
+        .filter(
+            (other) =>
+                other.id !== block.id &&
+                other.minutes >= CONTAINER_MINUTES &&
+                other.minutes > block.minutes &&
+                other.start_minute <= block.start_minute &&
+                endOf(block) <= endOf(other),
+        )
+        .sort((a, b) => b.minutes - a.minutes)[0];
+}
+
+function placeLanes(group: Placeable[], nested: boolean, into: Map<number, BlockPlacement>): void {
+    const sorted = [...group].sort((a, b) => a.start_minute - b.start_minute || b.minutes - a.minutes);
+    const laneBottoms: number[] = [];
+    let cluster: Placeable[] = [];
+    let laneEnds: number[] = [];
+    let clusterEnd = -1;
+    const close = () => cluster.forEach((block) => (into.get(block.id)!.lanes = laneEnds.length));
+
+    for (const block of sorted) {
+        if (block.start_minute >= clusterEnd) {
+            close();
+            cluster = [];
+            laneEnds = [];
+        }
+        let lane = laneEnds.findIndex((end) => end <= block.start_minute);
+        if (lane === -1) lane = laneEnds.push(0) - 1;
+        const top = Math.max(block.start_minute, laneBottoms[lane] ?? block.start_minute);
+        const shown = Math.max(block.minutes - (top - block.start_minute), MIN_SHOWN_MINUTES);
+        laneEnds[lane] = endOf(block);
+        laneBottoms[lane] = top + shown;
+        clusterEnd = Math.max(clusterEnd, endOf(block));
+        cluster.push(block);
+        into.set(block.id, { top, shown, lane, lanes: 1, nested, holds: false });
+    }
+    close();
+}
+
+/**
+ * Where each block sits in the day column. Blocks whose times overlap share the width in lanes; blocks inside
+ * a long one (a work day) are drawn over its right side so it keeps its full width and label. A block too
+ * short to read is drawn MIN_SHOWN_MINUTES tall and the blocks after it slide down just enough to follow it,
+ * so back-to-back short entries read as a list instead of overlapping.
+ */
+export function layoutBlocks(blocks: Placeable[]): Map<number, BlockPlacement> {
+    const placements = new Map<number, BlockPlacement>();
+    const groups = new Map<number | null, Placeable[]>();
+    for (const block of blocks) {
+        const key = containerOf(block, blocks)?.id ?? null;
+        groups.set(key, [...(groups.get(key) ?? []), block]);
+    }
+    groups.forEach((group, key) => placeLanes(group, key !== null, placements));
+    for (const block of blocks) {
+        const host = placements.get(block.id)?.nested ? containerOf(block, blocks) : undefined;
+        if (host && block.start_minute < host.start_minute + LABEL_MINUTES) placements.get(host.id)!.holds = true;
+    }
+    return placements;
+}
+
 export function freeMinutes(blocks: TimeBlock[], start: number, step: number): number {
     const next = blocks
         .map((block) => block.start_minute)
