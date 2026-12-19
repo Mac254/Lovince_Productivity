@@ -155,6 +155,7 @@ declare module 'vue' {
     TaskRow: typeof import('./features/tasks/TaskRow.vue')['default']
     TaskShelf: typeof import('./features/tasks/folders/TaskShelf.vue')['default']
     TaskTypeBadge: typeof import('./features/tasks/TaskTypeBadge.vue')['default']
+    TaskTypeFormDialog: typeof import('./features/tasks/TaskTypeFormDialog.vue')['default']
     TaskTypeList: typeof import('./features/tasks/TaskTypeList.vue')['default']
     TaskWorkLog: typeof import('./features/tasks/TaskWorkLog.vue')['default']
     Text: typeof import('@focus/ui')['Text']
