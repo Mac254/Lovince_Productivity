@@ -7,6 +7,7 @@ export interface TimeBlock {
     start_minute: number;
     minutes: number;
     title: string | null;
+    logged?: boolean;
     task: {
         id: number;
         title: string;

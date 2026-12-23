@@ -200,6 +200,7 @@ export function missedBlocks(blocks: TimeBlock[], planned: TimeBlock[] = []): Ti
     return blocks.filter(
         (block) =>
             block.task &&
+            !block.logged &&
             !block.task.habit &&
             !plannedTasks.has(block.task.id) &&
             block.task.status !== 'completed' &&

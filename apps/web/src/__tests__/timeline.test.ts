@@ -80,6 +80,7 @@ describe('timeline helpers', () => {
 
         expect(missedBlocks(blocks).map((entry) => entry.id)).toEqual([60]);
         expect(missedBlocks(blocks, [withTask(60, 'in_progress')])).toEqual([]);
+        expect(missedBlocks([{ ...withTask(60, 'in_progress'), logged: true }])).toEqual([]);
     });
 
     it('steps back a calendar day and summarises a move', () => {

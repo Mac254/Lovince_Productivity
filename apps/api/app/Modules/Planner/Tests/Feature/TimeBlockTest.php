@@ -4,6 +4,7 @@ namespace App\Modules\Planner\Tests\Feature;
 
 use App\Modules\Planner\Models\TimeBlock;
 use App\Modules\Tasks\Models\Task;
+use App\Modules\Tasks\Models\TaskNote;
 use App\Modules\Users\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -61,6 +62,26 @@ class TimeBlockTest extends TestCase
         $this->getJson("/api/v1/time-blocks?from={$from}")->assertUnprocessable()->assertJsonValidationErrors('to');
         $far = $monday->copy()->addDays(60)->toDateString();
         $this->getJson("/api/v1/time-blocks?from={$from}&to={$far}")->assertUnprocessable()->assertJsonValidationErrors('to');
+    }
+
+    public function test_a_listed_block_says_whether_work_was_logged_on_its_task_that_day(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+        $yesterday = today()->subDay()->toDateString();
+        $worked = Task::factory()->for($user)->create(['status' => 'in_progress']);
+        $planned = Task::factory()->for($user)->create(['status' => 'in_progress']);
+        TaskNote::factory()->for($user)->for($worked)->create(['logged_on' => $yesterday]);
+        TaskNote::factory()->for($user)->for($planned)->create(['logged_on' => today()->subDays(2)->toDateString()]);
+        TimeBlock::factory()->for($user)->create(['date' => $yesterday, 'start_minute' => 400, 'minutes' => 60, 'task_id' => $worked->id]);
+        TimeBlock::factory()->for($user)->create(['date' => $yesterday, 'start_minute' => 600, 'minutes' => 60, 'task_id' => $planned->id]);
+        TimeBlock::factory()->for($user)->create(['date' => $yesterday, 'start_minute' => 720, 'minutes' => 30]);
+
+        $this->getJson("/api/v1/time-blocks?date={$yesterday}")
+            ->assertOk()
+            ->assertJsonPath('data.0.logged', true)
+            ->assertJsonPath('data.1.logged', false)
+            ->assertJsonPath('data.2.logged', false);
     }
 
     public function test_blocks_may_not_overlap_or_run_past_midnight(): void

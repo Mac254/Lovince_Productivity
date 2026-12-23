@@ -24,6 +24,7 @@ class TimeBlockResource extends JsonResource
             'start_minute' => $this->start_minute,
             'minutes' => $this->minutes,
             'title' => $this->task->title ?? $this->title,
+            'logged' => $this->whenHas('logged', fn ($logged) => (bool) $logged),
             'task' => $this->task ? [
                 'id' => $this->task->id,
                 'title' => $this->task->title,

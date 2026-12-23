@@ -36,6 +36,8 @@ class TimeBlockController extends Controller
                 ->whereBelongsTo($request->user())
                 ->whereDate('date', '>=', $from)
                 ->whereDate('date', '<=', $to)
+                ->select('time_blocks.*')
+                ->selectRaw('exists(select 1 from task_notes where task_notes.task_id = time_blocks.task_id and date(task_notes.logged_on) = date(time_blocks.date)) as logged')
                 ->with(TimeBlockResource::TASK)
                 ->orderBy('date')
                 ->orderBy('start_minute')
