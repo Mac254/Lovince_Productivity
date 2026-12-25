@@ -20,6 +20,18 @@
                 "dev"
             ],
             "port": 5173
+        },
+        {
+            "name": "web-5174",
+            "runtimeExecutable": "pnpm",
+            "runtimeArgs": [
+                "--filter",
+                "@focus/web",
+                "dev",
+                "--port",
+                "5174"
+            ],
+            "port": 5174
         }
     ]
 }
