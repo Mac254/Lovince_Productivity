@@ -1,12 +1,9 @@
 <script setup lang="ts">
+import { useSpotlight } from '@focus/motion';
 import { LvCard } from '@lovince/ui-vue';
+import { computed, useTemplateRef } from 'vue';
 import { provideSurfaceTone } from '../../composables/useSurfaceTone';
 
-/**
- * The surface for grouped content (pair with CardHeader). Children read the surface tone,
- * so text and badges stay legible on highlight and accent cards. `padding="none"` is for flush
- * content such as an editor, which then pads its own regions.
- */
 const props = withDefaults(
     defineProps<{
         as?: string;
@@ -18,10 +15,15 @@ const props = withDefaults(
 );
 
 provideSurfaceTone(props.tone);
+
+const spotlit = computed(() => props.interactive && props.tone === 'default');
+const card = useTemplateRef<{ $el: HTMLElement }>('card');
+useSpotlight(computed(() => (spotlit.value ? (card.value?.$el ?? null) : null)));
 </script>
 
 <template>
     <LvCard
+        ref="card"
         :as="as"
         :interactive="interactive"
         :class="[
@@ -34,7 +36,9 @@ provideSurfaceTone(props.tone);
             }[tone],
             interactive && tone === 'default' && 'hover:shadow-card hover:ring-border-hover',
         ]"
+        :data-spotlight="spotlit ? '' : undefined"
     >
         <slot />
+        <span v-if="spotlit" data-spotlight-clip aria-hidden="true"><span data-spotlight-light /></span>
     </LvCard>
 </template>

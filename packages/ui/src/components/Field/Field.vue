@@ -1,13 +1,10 @@
 <script setup lang="ts">
+import { useShakeOnError } from '@focus/motion';
 import { LvFieldLabel, LvFieldRoot } from '@lovince/ui-vue';
+import { computed, useTemplateRef } from 'vue';
 import type { ControlSurface } from './controlClasses';
 
-/**
- * Label, hint and error wrapper for any control, on Lovince's field context: Lovince inputs pick up
- * the id, label and invalid state on their own. The slot still receives `describedBy` and `invalid`
- * for controls outside that context, such as the select trigger.
- */
-defineProps<{
+const props = defineProps<{
     id: string;
     label: string;
     error?: string;
@@ -15,10 +12,16 @@ defineProps<{
     optional?: boolean;
     surface?: ControlSurface;
 }>();
+
+const root = useTemplateRef<{ $el: HTMLElement }>('root');
+useShakeOnError(
+    computed(() => root.value?.$el ?? null),
+    () => props.error,
+);
 </script>
 
 <template>
-    <LvFieldRoot :id="id" :invalid="!!error" class="flex flex-col gap-2">
+    <LvFieldRoot :id="id" ref="root" :invalid="!!error" class="flex flex-col gap-2">
         <LvFieldLabel :class="['text-label font-semibold', surface === 'chrome' ? 'text-chrome-fg' : 'text-fg']">
             {{ label }}
             <span v-if="optional" class="font-medium text-fg-muted">(optional)</span>

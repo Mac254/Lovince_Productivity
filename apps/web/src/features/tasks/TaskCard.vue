@@ -53,7 +53,7 @@ const menu = computed<MenuItem[]>(() => [
         ]"
     >
         <div v-if="cover" class="relative -mx-4 -mt-4 overflow-hidden rounded-t-lg sm:-mx-6 sm:-mt-6">
-            <img
+            <CoverImage
                 :src="cover"
                 :srcset="taskCoverSrcset(task.cover)"
                 sizes="(min-width: 1280px) 33vw, (min-width: 640px) 50vw, 100vw"

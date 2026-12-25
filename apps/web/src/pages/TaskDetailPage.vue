@@ -21,6 +21,16 @@ const blockerOpen = ref(false);
 const deleting = ref(false);
 const deleteBusy = ref(false);
 const completeOnOpen = ref(false);
+const coverViewer = useTemplateRef<{ open: (index: number, from?: HTMLElement | null) => Promise<void> }>('coverViewer');
+const coverItems = computed(() => {
+    const src = task.value?.cover ? taskCoverUrl(task.value.cover) : null;
+    if (!src || !task.value) return [];
+    return [{ id: 'cover', type: 'image' as const, src, alt: `Cover for “${task.value.title}”`, width: 1200, height: 800 }];
+});
+const openCover = (event: MouseEvent) => {
+    const from = event.currentTarget instanceof HTMLElement ? event.currentTarget.querySelector('img') : null;
+    void coverViewer.value?.open(0, from);
+};
 
 const id = computed(() => Number(route.params.id));
 
@@ -159,14 +169,23 @@ watch(id, load, { immediate: true });
         </div>
 
         <template v-else-if="task">
-            <img
+            <Pressable
                 v-if="task.cover"
-                :src="taskCoverUrl(task.cover)!"
-                :srcset="taskCoverSrcset(task.cover)"
-                sizes="100vw"
-                alt=""
-                class="h-48 w-full rounded-lg object-cover sm:h-64"
-            />
+                type="button"
+                class="block w-full cursor-zoom-in rounded-lg"
+                :aria-label="`View the cover for “${task.title}” full size`"
+                @click="openCover"
+            >
+                <CoverImage
+                    :src="taskCoverUrl(task.cover)!"
+                    :srcset="taskCoverSrcset(task.cover)"
+                    sizes="100vw"
+                    alt=""
+                    frame-class="rounded-lg"
+                    class="h-48 w-full object-cover sm:h-64"
+                />
+            </Pressable>
+            <ImageViewer v-if="task.cover" ref="coverViewer" :items="coverItems" label="Task cover" />
             <div class="grid gap-6 lg:grid-cols-3">
                 <div class="flex flex-col gap-6 lg:col-span-2">
                     <Card as="section" aria-labelledby="description-heading" class="group">

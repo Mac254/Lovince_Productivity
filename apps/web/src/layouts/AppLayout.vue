@@ -362,7 +362,7 @@ function onQuickTaskSaved(): void {
             You’re offline. Focus sessions are kept and saved when you reconnect.
         </Alert>
 
-        <main id="main" tabindex="-1" class="w-full px-4 pt-6 pb-32 focus:outline-none sm:px-6 lg:px-8 lg:pt-8">
+        <main id="main" tabindex="-1" data-route-view class="w-full px-4 pt-6 pb-32 focus:outline-none sm:px-6 lg:px-8 lg:pt-8">
             <RouterView />
         </main>
     </div>

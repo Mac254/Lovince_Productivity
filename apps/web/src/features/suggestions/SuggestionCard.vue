@@ -36,7 +36,8 @@ const items = computed(() => menu(false));
         ]"
     >
         <div class="aspect-video overflow-hidden rounded-md bg-surface-raised">
-            <img
+            <CoverImage
+                frame-class="size-full"
                 :src="coverUrl(coverKey)"
                 :srcset="coverSrcset(coverKey)"
                 sizes="(min-width: 1280px) 33vw, (min-width: 640px) 50vw, 100vw"

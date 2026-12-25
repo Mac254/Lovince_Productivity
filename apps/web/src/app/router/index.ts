@@ -1,5 +1,7 @@
 import { isApiError } from '@focus/api-client';
-import { createRouter, createWebHistory, START_LOCATION } from 'vue-router';
+import { canTransitionRoutes, focusPage, routeDirection, viewTransition } from '@focus/motion';
+import { nextTick } from 'vue';
+import { createRouter, createWebHistory, START_LOCATION, type RouteLocationNormalized } from 'vue-router';
 import UnavailablePage from '@/pages/UnavailablePage.vue';
 import { clearReloadGuard, isChunkLoadError, reloadOnce } from '@/lib/chunkReload';
 
@@ -294,4 +296,34 @@ router.afterEach((to) => {
     // The timer owns the tab title while it runs; it falls back to this one.
     useTimerStore().baseTitle = title;
     document.title = title;
+});
+
+const changesPage = (to: RouteLocationNormalized, from: RouteLocationNormalized) =>
+    from !== START_LOCATION && to.path !== from.path;
+
+let finishTransition: (() => void) | null = null;
+const settleTransition = () => {
+    finishTransition?.();
+    finishTransition = null;
+};
+
+router.beforeResolve((to, from) => {
+    settleTransition();
+    if (!changesPage(to, from) || !canTransitionRoutes()) return;
+    return new Promise<void>((proceed) => {
+        void viewTransition(
+            () =>
+                new Promise<void>((finished) => {
+                    finishTransition = finished;
+                    proceed();
+                }),
+            { direction: routeDirection(to, from) },
+        ).catch(() => proceed());
+    });
+});
+
+router.afterEach(async (to, from, failure) => {
+    await nextTick();
+    settleTransition();
+    if (!failure && changesPage(to, from) && to.name !== 'unavailable') focusPage(document.getElementById('main'));
 });

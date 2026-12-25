@@ -8,9 +8,137 @@
     --kinetic-marker: color-mix(in oklab, var(--color-highlight) 35%, transparent);
 }
 
-/* The kinetic effect loads on first use; keep its text hidden until it starts, so it never flashes. */
 @media (prefers-reduced-motion: no-preference) {
     :root:not([data-motion='reduce']) [data-kinetic]:not([data-kinetic-ready]) {
         opacity: 0;
+    }
+}
+
+[data-spotlight] {
+    isolation: isolate;
+}
+
+[data-spotlight-clip] {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: clip;
+    border-radius: inherit;
+    pointer-events: none;
+}
+
+[data-spotlight-light] {
+    position: absolute;
+    inset: 0 auto auto 0;
+    inline-size: calc(var(--spacing) * 96);
+    block-size: calc(var(--spacing) * 96);
+    border-radius: var(--radius-full);
+    background: radial-gradient(closest-side, color-mix(in oklab, var(--color-highlight) 14%, transparent), transparent);
+    opacity: 0;
+    transition: opacity var(--duration-slow) var(--ease-out);
+}
+
+[data-spotlight][data-lit] [data-spotlight-light] {
+    opacity: 1;
+}
+
+[data-frame] {
+    position: relative;
+    display: block;
+    overflow: clip;
+    background: var(--color-surface-raised);
+}
+
+[data-frame] > img {
+    display: block;
+}
+
+[data-frame][data-frame-state='loaded'] > img {
+    animation: frame-in var(--duration-slow) var(--ease-out);
+}
+
+@keyframes frame-in {
+    from {
+        opacity: 0;
+    }
+}
+
+[data-frame][data-frame-state='loading'] > img,
+[data-frame][data-frame-state='error'] > img {
+    opacity: 0;
+}
+
+[data-frame] > [data-frame-fallback] {
+    position: absolute;
+    inset: 0;
+    display: none;
+    place-items: center;
+    color: var(--color-fg-muted);
+}
+
+[data-frame][data-frame-state='error'] > [data-frame-fallback] {
+    display: grid;
+}
+
+[data-route-view] {
+    view-transition-name: page;
+}
+
+::view-transition-group(page) {
+    animation-duration: var(--duration-slow);
+    animation-timing-function: var(--ease-out);
+}
+
+::view-transition-old(page) {
+    animation: var(--duration-normal) var(--ease-in) both route-out;
+}
+
+::view-transition-new(page) {
+    animation: var(--duration-slow) var(--ease-out) both route-in;
+}
+
+[data-direction='forward']::view-transition-old(page) {
+    --route-shift: calc(var(--spacing) * -6);
+}
+
+[data-direction='forward']::view-transition-new(page) {
+    --route-shift: calc(var(--spacing) * 6);
+}
+
+[data-direction='back']::view-transition-old(page) {
+    --route-shift: calc(var(--spacing) * 6);
+}
+
+[data-direction='back']::view-transition-new(page) {
+    --route-shift: calc(var(--spacing) * -6);
+}
+
+@keyframes route-out {
+    to {
+        opacity: 0;
+        translate: var(--route-shift, 0) 0;
+    }
+}
+
+@keyframes route-in {
+    from {
+        opacity: 0;
+        translate: var(--route-shift, 0) calc(var(--spacing) * 2);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none;
+    }
+
+    [data-frame][data-frame-state='loaded'] > img {
+        animation: none;
+    }
+
+    [data-spotlight-light] {
+        transition: none;
     }
 }
