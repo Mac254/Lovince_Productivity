@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "apps/web/src/features/planner/ScheduleCalendar.vue"
+        ],
+        "createdAt": "2026-12-02T04:15:13.598Z",
+        "reason": "agent: calendar blocks mirror the existing DayPlanner block style (border-l-4 in DayPlanner.vue), where the left edge carries the task-type colour"
+      }
+    ]
+  }
+}
