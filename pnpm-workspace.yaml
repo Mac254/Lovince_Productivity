@@ -6,5 +6,5 @@ minimumReleaseAgeExclude:
   - '@lovince/ui-dom@0.2.0 || 0.2.1'
   - '@lovince/ui-headless@0.2.0 || 0.3.0 || 0.4.0 || 0.5.0'
   - '@lovince/ui-vue@0.2.0 || 0.3.0 || 0.4.0 || 0.5.0 || 0.6.0'
-  - '@lovince/motion@0.2.0 || 0.3.0 || 0.4.0 || 2.3.0'
+  - '@lovince/motion@0.2.0 || 0.3.0 || 0.4.0 || 2.3.0 || 2.4.0'
   - '@lovince/tokens@0.2.0 || 0.3.0'

@@ -1,4 +1,4 @@
-import { shake } from '@lovince/motion';
+import { shake } from '@lovince/motion/feedback';
 import { nextTick, watch, type Ref, type WatchSource } from 'vue';
 import { prefersReducedMotion } from '../presets/motion';
 

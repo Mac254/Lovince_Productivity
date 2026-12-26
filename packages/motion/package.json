@@ -9,7 +9,7 @@
     },
     "dependencies": {
         "@focus/tokens": "workspace:*",
-        "@lovince/motion": "^2.3.0",
+        "@lovince/motion": "^2.4.0",
         "gsap": "^3.15.0"
     },
     "peerDependencies": {

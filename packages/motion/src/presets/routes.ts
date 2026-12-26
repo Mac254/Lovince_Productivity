@@ -1,4 +1,4 @@
-import { focusPage, viewTransition, type ViewDirection } from '@lovince/motion';
+import { focusPage, viewTransition, type ViewDirection } from '@lovince/motion/view-transition';
 import { prefersReducedMotion } from './motion';
 
 export interface RoutePath {
