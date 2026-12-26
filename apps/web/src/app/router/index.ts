@@ -1,5 +1,5 @@
 import { isApiError } from '@focus/api-client';
-import { canTransitionRoutes, focusPage, routeDirection, viewTransition } from '@focus/motion';
+import { canTransitionRoutes, routeDirection, viewTransition } from '@focus/motion';
 import { nextTick } from 'vue';
 import { createRouter, createWebHistory, START_LOCATION, type RouteLocationNormalized } from 'vue-router';
 import UnavailablePage from '@/pages/UnavailablePage.vue';
@@ -325,5 +325,7 @@ router.beforeResolve((to, from) => {
 router.afterEach(async (to, from, failure) => {
     await nextTick();
     settleTransition();
-    if (!failure && changesPage(to, from) && to.name !== 'unavailable') focusPage(document.getElementById('main'));
+    if (!failure && changesPage(to, from) && to.name !== 'unavailable') {
+        document.getElementById('main')?.focus({ preventScroll: true });
+    }
 });
