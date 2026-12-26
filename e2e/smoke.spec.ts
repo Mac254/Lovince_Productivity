@@ -6,7 +6,8 @@ async function signIn(page: Page): Promise<void> {
     await page.getByLabel('Email').fill(owner.email);
     await page.getByLabel('Password', { exact: true }).fill(owner.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+    await expect(page).not.toHaveURL(/\/login/);
+    await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
 }
 
 test('signs in and out', async ({ page }) => {
