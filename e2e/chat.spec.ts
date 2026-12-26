@@ -73,6 +73,20 @@ test('settings control the chat', async ({ page }) => {
     await restored;
 });
 
+test('splits two amounts and answers a money question', async ({ page }) => {
+    await openChat(page);
+    await say(page, 'bought airtime 50 and lunch 200');
+    await expect(page.getByText('Check these 2 before I save them.')).toBeVisible();
+    const discard = page.getByRole('button', { name: 'Don’t save' });
+    await discard.last().click();
+    await expect(discard).toHaveCount(1);
+    await discard.click();
+    await expect(discard).toHaveCount(0);
+
+    await say(page, 'how much did I spend in January 2020?');
+    await expect(page.getByText('You have no spending recorded in January 2020.')).toBeVisible();
+});
+
 test('money waits for confirmation', async ({ page }) => {
     await openChat(page);
     await say(page, 'spent 250 on snacks');
