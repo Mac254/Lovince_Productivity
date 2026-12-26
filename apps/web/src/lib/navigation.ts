@@ -19,7 +19,7 @@ export const navigation: { label: string; items: NavItem[] }[] = [
         items: [
             { name: 'dashboard', label: 'Dashboard', icon: 'dashboard', motion: 'pop' },
             { name: 'today', label: 'Today', icon: 'calendar-check', motion: 'lift' },
-            { name: 'chat', label: 'Chat', icon: 'chat', motion: 'pop' },
+            { name: 'chat', label: 'Chat', icon: 'chat', motion: 'pop', when: (settings) => settings.chat.enabled },
             { name: 'suggestions', label: 'Suggestions', icon: 'lightbulb', motion: 'pop' },
         ],
     },

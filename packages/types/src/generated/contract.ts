@@ -212,6 +212,16 @@ export interface Settings {
         repeat_from: 'due' | 'completed';
         daily_reminder: 'off' | '6' | '7' | '8' | '9' | '10' | '11';
     };
+    chat: {
+        enabled: boolean;
+        saving: 'clear' | 'ask';
+        match_tasks: boolean;
+        reading: boolean;
+        money: boolean;
+        journal: boolean;
+        tracked_time: boolean;
+        suggest_types: boolean;
+    };
     planner: {
         enabled: boolean;
         day_start: '5' | '6' | '7' | '8' | '9' | '10';
@@ -291,6 +301,16 @@ export const SETTINGS_DEFAULTS: Settings = {
         complete_on_checklist: false,
         repeat_from: 'due',
         daily_reminder: 'off',
+    },
+    chat: {
+        enabled: true,
+        saving: 'clear',
+        match_tasks: true,
+        reading: true,
+        money: true,
+        journal: true,
+        tracked_time: true,
+        suggest_types: true,
     },
     planner: {
         enabled: true,

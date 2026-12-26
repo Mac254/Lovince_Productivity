@@ -15,14 +15,17 @@ final class Parser
 
     private const WEEKDAYS = 'monday|tuesday|wednesday|thursday|friday|saturday|sunday';
 
+    private const MONTHS = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
+
     private const LONGEST = 720;
 
     public function parse(string $text, Carbon $today): array
     {
         $text = trim((string) preg_replace(['/\b([ap])\.m\.?/i', '/[ \t]+/', '/[’‘]/u'], ['$1m', ' ', "'"], $text));
 
-        if (preg_match('/^(?:journal|note|diary)\s*[:\-–]\s*(.+)$/isu', $text, $match)) {
-            return [$this->entry('journal', trim($match[1]), $today)];
+        $journal = $this->journal($text, $today);
+        if ($journal) {
+            return [$journal];
         }
 
         $entries = [];
@@ -38,6 +41,42 @@ final class Parser
         }
 
         return $entries;
+    }
+
+    private function journal(string $text, Carbon $today): ?array
+    {
+        $day = 'today|yesterday|(?:last\s+)?(?:'.self::WEEKDAYS.')|\d{1,2} days? ago|\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?(?:'.self::MONTHS.')';
+        $pattern = '/^(?:(?:please\s+)?(?:add|write|save|put|create|make|draft)\s+)?(?:(?:this|it)\s+)?(?:(?:to|in|into)\s+)?(?:(?:my|the|a)\s+)?'
+            .'(?:(?<before>'.$day.')(?:\'s)?\s+)?(?<name>journal|diary|note)(?:\s+entry)?(?:\s+(?:(?:for|on)\s+)?(?<after>'.$day.'))?'
+            .'\s*(?:(?::|-|–|\bthat\b)\s*(?<text>.+))?[.!]?$/isu';
+        if (! preg_match($pattern, $text, $match, PREG_UNMATCHED_AS_NULL)) {
+            return null;
+        }
+
+        $said = trim((string) $match['text']);
+        if ($said === '' && strtolower($match['name']) === 'note') {
+            return null;
+        }
+
+        $date = $this->day($match['before'] ?? $match['after'], $today);
+
+        return $said === ''
+            ? $this->entry('journal', 'Journal for '.$date->format('l j F'), $date, ['draft' => true])
+            : $this->entry('journal', $said, $date);
+    }
+
+    private function day(?string $day, Carbon $today): Carbon
+    {
+        if ($day === null) {
+            return $today->copy();
+        }
+        if (preg_match('/^(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?('.self::MONTHS.')$/i', $day, $match)) {
+            $date = Carbon::parse("{$match[1]} {$match[2]} {$today->year}");
+
+            return $date->gt($today) ? $date->subYear() : $date;
+        }
+
+        return $this->takeDate(preg_match('/^(?:'.self::WEEKDAYS.')$/i', $day) ? "on {$day}" : $day, $today)[1] ?? $today->copy();
     }
 
     private function sentences(string $text): array

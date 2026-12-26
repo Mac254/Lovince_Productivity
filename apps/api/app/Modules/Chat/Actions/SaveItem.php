@@ -7,9 +7,11 @@ use App\Modules\Books\Models\BookReading;
 use App\Modules\Chat\Models\ChatItem;
 use App\Modules\Chat\Models\ChatMessage;
 use App\Modules\Chat\Services\Advisor;
+use App\Modules\Chat\Services\JournalDraft;
 use App\Modules\Chat\Services\Matcher;
 use App\Modules\Chat\Services\TrackedMinutes;
 use App\Modules\Journal\Models\JournalEntry;
+use App\Modules\Settings\Services\SettingsRegistry;
 use App\Modules\Tasks\Enums\TaskStatus;
 use App\Modules\Tasks\Models\Task;
 use App\Modules\Tasks\Models\TaskNote;
@@ -20,7 +22,7 @@ use Illuminate\Support\Str;
 
 final class SaveItem
 {
-    public function __construct(private readonly Matcher $matcher, private readonly Advisor $advisor, private readonly TrackedMinutes $tracked) {}
+    public function __construct(private readonly Matcher $matcher, private readonly Advisor $advisor, private readonly TrackedMinutes $tracked, private readonly JournalDraft $draft, private readonly SettingsRegistry $settings) {}
 
     public function handle(User $user, ChatMessage $message, array $entry): ChatItem
     {
@@ -36,7 +38,7 @@ final class SaveItem
 
         match ($entry['kind']) {
             'money' => $this->merge($item, $this->advisor->money($user, $entry['type'], $entry['title'], $entry['text'])),
-            'journal' => $this->journal($user, $item, $entry['title']),
+            'journal' => $this->journalEntry($user, $item, $entry),
             'reading' => $this->reading($user, $item),
             default => $this->activity($user, $item),
         };
@@ -52,6 +54,12 @@ final class SaveItem
         } else {
             $task ? $this->update($user, $item, $task) : $this->create($user, $item);
         }
+        $item->save();
+    }
+
+    public function confirmJournal(User $user, ChatItem $item, string $text): void
+    {
+        $this->journal($user, $item, $text);
         $item->save();
     }
 
@@ -81,18 +89,42 @@ final class SaveItem
 
     private function trackedTime(User $user, ChatItem $item): ?array
     {
-        return ($item->data['minutes'] ?? null) ? null : $this->tracked->suggest($user, $item->data['text'], $item->date);
+        $offered = $this->rules($user)['tracked_time'] && ! ($item->data['minutes'] ?? null);
+
+        return ! $offered ? null : $this->tracked->suggest($user, $item->data['text'], $item->date);
+    }
+
+    private function rules(User $user): array
+    {
+        return $this->settings->resolve($user->settings)['chat'];
+    }
+
+    private function asks(User $user): bool
+    {
+        return $this->rules($user)['saving'] === 'ask';
+    }
+
+    private function journalEntry(User $user, ChatItem $item, array $entry): void
+    {
+        $drafted = $entry['draft'] ?? false;
+        if ($drafted || $this->asks($user)) {
+            $this->merge($item, ['question' => 'journal', 'text' => $drafted ? $this->draft->for($user, $item->date) : $entry['title']]);
+        } else {
+            $this->journal($user, $item, $entry['title']);
+        }
     }
 
     private function activity(User $user, ChatItem $item): void
     {
-        $matches = $this->matcher->open($user, $item->title, $item->date);
-        if ($matches->count() > 1) {
+        $matches = $this->rules($user)['match_tasks'] ? $this->matcher->open($user, $item->title, $item->date) : collect();
+        if ($matches->count() > 1 || ($matches->isNotEmpty() && $this->asks($user))) {
             $this->merge($item, ['question' => 'which', 'choices' => $matches->take(5)->map->only(['id', 'title'])->all()]);
         } elseif ($matches->isNotEmpty()) {
             $this->update($user, $item, $matches->first());
         } elseif ($this->matcher->alreadyDone($user, $item->title, $item->date)) {
             $this->merge($item, ['question' => 'again']);
+        } elseif ($this->asks($user)) {
+            $this->merge($item, ['question' => 'save']);
         } else {
             $this->create($user, $item);
         }
@@ -100,7 +132,7 @@ final class SaveItem
 
     private function reading(User $user, ChatItem $item): void
     {
-        $book = $this->advisor->book($user, $item->data['text']);
+        $book = $this->rules($user)['reading'] ? $this->advisor->book($user, $item->data['text']) : null;
         if (! $book) {
             $item->kind = 'task';
             $this->activity($user, $item);
@@ -110,7 +142,9 @@ final class SaveItem
 
         $item->title = Str::limit($book->title, 190);
         $logged = BookReading::query()->whereBelongsTo($user)->whereBelongsTo($book)->whereDate('read_on', $item->date)->exists();
-        $logged ? $this->merge($item, ['question' => 'again', 'book_id' => $book->id]) : $this->log($user, $item, $book);
+        $logged || $this->asks($user)
+            ? $this->merge($item, ['question' => $logged ? 'again' : 'save', 'book_id' => $book->id])
+            : $this->log($user, $item, $book);
     }
 
     private function log(User $user, ChatItem $item, Book $book): void
@@ -130,7 +164,7 @@ final class SaveItem
 
     private function create(User $user, ChatItem $item): void
     {
-        $suggestion = $this->advisor->taskType($user, $item->title);
+        $suggestion = $this->rules($user)['suggest_types'] ? $this->advisor->taskType($user, $item->title) : null;
         $task = $user->tasks()->make([
             'title' => $item->title,
             'status' => TaskStatus::Completed,

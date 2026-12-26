@@ -5,6 +5,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ChatPage from '@/pages/ChatPage.vue';
 import { useOutboxStore } from '@/stores/outbox';
+import { useSettingsStore } from '@/stores/settings';
 
 const item: ChatItem = {
     id: 1,
@@ -18,6 +19,7 @@ const item: ChatItem = {
     created: true,
     suggested_type: null,
     suggested_time: null,
+    text: null,
     question: null,
     choices: [],
     amount: null,
@@ -36,7 +38,7 @@ const reply = (body: string, key: string): ChatMessage => ({
 });
 
 async function open() {
-    const page = mount(ChatPage, { attachTo: document.body });
+    const page = mount(ChatPage, { attachTo: document.body, global: { stubs: { RouterLink: true } } });
     await flushPromises();
     return page;
 }
@@ -86,6 +88,41 @@ describe('ChatPage', () => {
         await flushPromises();
         expect(add).toHaveBeenCalledWith(1);
         expect(page.text()).not.toContain('tracked on');
+        page.unmount();
+    });
+
+    it('can be turned off and on again', async () => {
+        const settings = useSettingsStore();
+        settings.set('chat', 'enabled', false);
+        const page = await open();
+        expect(page.find('textarea').exists()).toBe(false);
+
+        const button = page.findAll('button').find((entry) => entry.text() === 'Turn on Chat')!;
+        await button.trigger('click');
+        expect(settings.values.chat.enabled).toBe(true);
+        expect(page.find('textarea').exists()).toBe(true);
+        page.unmount();
+    });
+
+    it('lets you edit a journal draft before saving it', async () => {
+        const drafted: ChatItem = {
+            ...item,
+            kind: 'journal',
+            state: 'draft',
+            question: 'journal',
+            text: 'Done: a walk.',
+        };
+        vi.spyOn(api.chat, 'list').mockResolvedValue([{ ...reply('write my journal', 'key-2'), items: [drafted] }]);
+        const save = vi.spyOn(api.chat, 'saveJournal').mockResolvedValue({ ...drafted, state: 'saved' });
+        const page = await open();
+
+        const box = page.get<HTMLTextAreaElement>('li textarea');
+        expect(box.element.value).toBe('Done: a walk.');
+        await box.setValue('A long walk.');
+        await page.get('li form').trigger('submit');
+        await flushPromises();
+        expect(save).toHaveBeenCalledWith(1, 'A long walk.');
+        expect(page.text()).toContain('Added to your journal');
         page.unmount();
     });
 

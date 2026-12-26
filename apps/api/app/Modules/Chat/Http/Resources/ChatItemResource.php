@@ -23,6 +23,7 @@ class ChatItemResource extends JsonResource
             'created' => $data['created'] ?? false,
             'suggested_type' => $this->state === 'saved' ? ($data['suggested_type'] ?? null) : null,
             'suggested_time' => $this->state === 'saved' ? ($data['suggested_time'] ?? null) : null,
+            'text' => $this->kind === 'journal' ? ($data['text'] ?? null) : null,
             'question' => $data['question'] ?? null,
             'choices' => $data['choices'] ?? [],
             'amount' => $data['amount'] ?? null,

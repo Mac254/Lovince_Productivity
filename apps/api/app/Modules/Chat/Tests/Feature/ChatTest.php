@@ -194,6 +194,70 @@ class ChatTest extends TestCase
         $this->assertSame('Morning pages.', JournalEntry::query()->sole()->body);
     }
 
+    public function test_it_drafts_a_past_days_journal_from_what_was_recorded(): void
+    {
+        $this->say('Yesterday I painted the fence');
+        $tracked = new TrackedTime(['date' => '2026-12-26', 'kind' => 'project', 'name' => 'Acme site', 'seconds' => 6780]);
+        $tracked->user()->associate($this->user)->save();
+
+        $item = $this->say('write my journal for yesterday')
+            ->assertJsonPath('data.items.0.question', 'journal')
+            ->assertJsonPath('data.items.0.text', "Done: Painted the fence.\n\nTime on Acme site (1h 53m).")
+            ->json('data.items.0.id');
+        $this->assertSame(0, JournalEntry::query()->count());
+
+        $this->postJson("/api/v1/chat/items/{$item}/journal", ['body' => ' '])->assertUnprocessable();
+        $this->postJson("/api/v1/chat/items/{$item}/journal", ['body' => 'Painted all day.'])->assertOk()->assertJsonPath('data.state', 'saved');
+        $this->postJson("/api/v1/chat/items/{$item}/journal", ['body' => 'Again.'])->assertConflict();
+        $entry = JournalEntry::query()->sole();
+        $this->assertSame(['2026-12-26', 'Painted all day.'], [$entry->date->toDateString(), $entry->body]);
+
+        $this->undo($item)->assertOk();
+        $this->assertSame(0, JournalEntry::query()->count());
+    }
+
+    private function set(array $settings): void
+    {
+        $this->patchJson('/api/v1/settings', ['chat' => $settings])->assertOk();
+        $this->user->refresh();
+    }
+
+    public function test_always_ask_first_saves_nothing_until_confirmed(): void
+    {
+        $this->set(['saving' => 'ask']);
+        $task = Task::factory()->for($this->user)->create(['title' => 'Wash the dishes']);
+        $this->book('Atomic Habits');
+
+        $items = $this->say('Washed the dishes, cooked supper and read Atomic Habits for 20 minutes. Feeling rested')
+            ->assertJsonPath('data.items.*.state', ['draft', 'draft', 'draft', 'draft'])
+            ->assertJsonPath('data.items.*.question', ['which', 'save', 'save', 'journal'])
+            ->json('data.items.*.id');
+        $this->assertSame(0, Task::query()->where('status', 'completed')->count() + BookReading::query()->count() + JournalEntry::query()->count());
+
+        $this->postJson("/api/v1/chat/items/{$items[0]}/confirm", ['task_id' => $task->id])->assertOk();
+        $this->postJson("/api/v1/chat/items/{$items[1]}/confirm")->assertOk();
+        $this->postJson("/api/v1/chat/items/{$items[2]}/confirm")->assertOk();
+        $this->postJson("/api/v1/chat/items/{$items[3]}/journal", ['body' => 'Feeling rested'])->assertOk();
+        $this->assertSame(2, Task::query()->where('status', 'completed')->count());
+        $this->assertSame([20, 'Feeling rested'], [BookReading::query()->sole()->minutes, JournalEntry::query()->sole()->body]);
+    }
+
+    public function test_each_part_can_be_turned_off(): void
+    {
+        $this->set(['money' => false, 'journal' => false, 'reading' => false, 'match_tasks' => false, 'suggest_types' => false]);
+        $open = Task::factory()->for($this->user)->create(['title' => 'Wash the dishes', 'task_type_id' => TaskType::factory()->for($this->user)->create()->id]);
+        $this->book('Atomic Habits');
+
+        $reply = $this->say('spent 200 on lunch. Feeling rested')->assertJsonCount(0, 'data.items')->json('data.reply');
+        $this->assertStringContainsString('Money is turned off', $reply);
+        $this->assertStringContainsString('Journal is turned off', $reply);
+
+        $this->say('read Atomic Habits')->assertJsonPath('data.items.0.kind', 'task');
+        $this->say('washed the dishes')->assertJsonPath('data.items.0.created', true)->assertJsonPath('data.items.0.suggested_type', null);
+        $this->assertSame('not_started', $open->refresh()->status->value);
+        $this->assertSame(0, BookReading::query()->count() + JournalEntry::query()->count());
+    }
+
     public function test_plans_questions_and_things_not_done_are_never_saved(): void
     {
         $reply = $this->say("I didn't exercise. I need to buy sheets tomorrow. What did I do today?")
@@ -267,6 +331,9 @@ class ChatTest extends TestCase
         $this->say('built the Acme login yesterday')->assertJsonPath('data.items.0.suggested_time', null);
         $first = $this->say('built the Acme dashboard')
             ->assertJsonPath('data.items.0.suggested_time', ['project' => 'acme-web', 'minutes' => 95])->json('data.items.0.id');
+        $this->set(['tracked_time' => false]);
+        $this->say('tested the Acme footer')->assertJsonPath('data.items.0.suggested_time', null);
+        $this->set(['tracked_time' => true]);
         $second = $this->say('fixed the Acme header')->json('data.items.0.id');
         $this->assertSame(1, TaskNote::query()->count());
 

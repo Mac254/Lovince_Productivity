@@ -8,6 +8,7 @@ const props = defineProps<{ modules: SettingsModuleKey[]; skip?: string[] }>();
 
 const icons: Partial<Record<SettingsModuleKey, IconName>> = {
     tasks: 'tasks',
+    chat: 'chat',
     planner: 'calendar-clock',
     timer: 'hourglass',
     review: 'calendar-check',

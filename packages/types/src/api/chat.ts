@@ -16,7 +16,8 @@ export interface ChatItem {
     created: boolean;
     suggested_type: { id: number; name: string } | null;
     suggested_time: { project: string; minutes: number } | null;
-    question: 'which' | 'again' | 'full' | null;
+    text: string | null;
+    question: 'which' | 'again' | 'full' | 'journal' | 'save' | null;
     choices: { id: number; title: string }[];
     amount: string | null;
     transaction_type: TransactionType | null;

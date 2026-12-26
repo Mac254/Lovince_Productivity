@@ -10,6 +10,7 @@ use App\Modules\Chat\Http\Resources\ChatItemResource;
 use App\Modules\Chat\Models\ChatItem;
 use App\Modules\Tasks\Models\Task;
 use App\Shared\Http\Controllers\Controller;
+use App\Support\Contract;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -22,13 +23,24 @@ class ChatItemController extends Controller
 
         return $this->change($request, $item, function (ChatItem $item) use ($request, $input, $save) {
             $question = $item->data['question'] ?? null;
-            abort_unless($item->state === ChatItem::DRAFT && in_array($question, ['which', 'again'], true), 409, 'This was already handled.');
+            abort_unless($item->state === ChatItem::DRAFT && in_array($question, ['which', 'again', 'save'], true), 409, 'This was already handled.');
 
             $task = isset($input['task_id'])
                 ? Task::query()->whereBelongsTo($request->user())->open()
                     ->whereIn('id', array_column($item->data['choices'] ?? [], 'id'))->findOrFail($input['task_id'])
                 : null;
             $save->confirm($request->user(), $item, $task);
+        });
+    }
+
+    public function journal(Request $request, int $item, SaveItem $save): ChatItemResource
+    {
+        $input = $request->validate(['body' => ['required', 'string', 'max:'.Contract::JOURNAL_MAX]]);
+
+        return $this->change($request, $item, function (ChatItem $item) use ($request, $input, $save) {
+            abort_unless($item->state === ChatItem::DRAFT && ($item->data['question'] ?? null) === 'journal', 409, 'This was already handled.');
+
+            $save->confirmJournal($request->user(), $item, trim($input['body']));
         });
     }
 

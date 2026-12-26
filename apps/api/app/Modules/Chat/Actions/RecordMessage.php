@@ -5,6 +5,7 @@ namespace App\Modules\Chat\Actions;
 use App\Modules\Chat\Models\ChatItem;
 use App\Modules\Chat\Models\ChatMessage;
 use App\Modules\Chat\Services\Parser;
+use App\Modules\Settings\Services\SettingsRegistry;
 use App\Modules\Users\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
@@ -21,7 +22,9 @@ final class RecordMessage
         'unclear' => 'I couldn’t tell what you did here',
     ];
 
-    public function __construct(private readonly Parser $parser, private readonly SaveItem $save) {}
+    private const SWITCHES = ['money' => 'Money', 'journal' => 'Journal'];
+
+    public function __construct(private readonly Parser $parser, private readonly SaveItem $save, private readonly SettingsRegistry $settings) {}
 
     public function handle(User $user, string $body, string $key, Carbon $day): ChatMessage
     {
@@ -42,11 +45,14 @@ final class RecordMessage
         $message = new ChatMessage(['body' => $body, 'client_key' => $key, 'reply' => '']);
         $message->user()->associate($user)->save();
 
+        $rules = $this->settings->resolve($user->settings)['chat'];
         $left = [];
         $states = [];
         foreach ($this->parser->parse($body, $day) as $entry) {
             if (isset(self::UNSAVED[$entry['kind']])) {
                 $left[] = self::UNSAVED[$entry['kind']].': “'.Str::limit($entry['title'], 80).'”.';
+            } elseif (isset(self::SWITCHES[$entry['kind']]) && ! $rules[$entry['kind']]) {
+                $left[] = self::SWITCHES[$entry['kind']].' is turned off in the Chat settings, so I left this out: “'.Str::limit($entry['title'], 80).'”.';
             } elseif ($entry['kind'] !== 'greeting') {
                 $states[] = $this->save->handle($user, $message, $entry)->state;
             }

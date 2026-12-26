@@ -6,6 +6,7 @@ import ChatItemCard from '@/features/chat/ChatItemCard.vue';
 import { todayIso } from '@/lib/dates';
 
 const outbox = useOutboxStore();
+const settings = useSettingsStore();
 const dashboard = useDashboard();
 const goals = useGoalsStore();
 const toast = useToast();
@@ -79,9 +80,25 @@ function replace(item: ChatItem): void {
 
 <template>
     <div class="flex h-(--conversation-height) min-h-96 flex-col gap-6">
-        <PageHeader title="Chat" title-id="page-title" description="Say what you did and it’s recorded for you." />
+        <PageHeader title="Chat" title-id="page-title" description="Say what you did and it’s recorded for you.">
+            <template #actions>
+                <IconButton
+                    icon="settings"
+                    label="Chat settings"
+                    :to="{ name: 'account', query: { tab: 'features' } }"
+                />
+            </template>
+        </PageHeader>
 
-        <ErrorState v-if="error && !messages.length && !waiting.length" :message="error" @retry="run" />
+        <EmptyState
+            v-if="!settings.values.chat.enabled"
+            icon="chat"
+            title="Chat is turned off"
+            message="Everything it recorded is still saved. Turn it back on whenever you like."
+        >
+            <Button @click="settings.set('chat', 'enabled', true)">Turn on Chat</Button>
+        </EmptyState>
+        <ErrorState v-else-if="error && !messages.length && !waiting.length" :message="error" @retry="run" />
         <Conversation v-else ref="conversation" :count="count" :busy="!!sending" label="Chat messages" class="flex-1">
             <Skeleton v-if="loading && !messages.length" class="h-32" />
             <EmptyState

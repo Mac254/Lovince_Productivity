@@ -18,6 +18,10 @@ export function chatEndpoints(http: HttpClient) {
             });
             return data.data;
         },
+        async saveJournal(id: number, body: string): Promise<ChatItem> {
+            const { data } = await http.post<Resource<ChatItem>>(`/chat/items/${id}/journal`, { body });
+            return data.data;
+        },
         async saveMoney(id: number, input: TransactionInput): Promise<ChatItem> {
             const { data } = await http.post<Resource<ChatItem>>(`/chat/items/${id}/transaction`, input, {
                 headers: { 'Idempotency-Key': `chat-item-${id}` },

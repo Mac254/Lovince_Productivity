@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { api, errorMessage } from '@focus/api-client';
-import type { AccountingCategory, ChatItem, FinancialAccount } from '@focus/types';
+import { LIMITS, type AccountingCategory, type ChatItem, type FinancialAccount } from '@focus/types';
 import type { IconName } from '@focus/ui';
 import { formatDate, formatMinutes, todayIso } from '@/lib/dates';
 import MoneyDraft from './MoneyDraft.vue';
@@ -10,6 +10,8 @@ const emit = defineEmits<{ changed: [item: ChatItem] }>();
 
 const toast = useToast();
 const busy = ref(false);
+const journal = ref(props.item.text ?? '');
+const journalId = useId();
 
 const icons: Record<ChatItem['kind'], IconName> = {
     task: 'check-circle',
@@ -27,6 +29,10 @@ const outcome = computed(() => {
     return { reading: 'Added to the reading log', journal: 'Added to your journal', money: 'Recorded' }[
         props.item.kind
     ];
+});
+const confirmLabel = computed(() => {
+    if (props.item.question === 'which') return 'Something else, add it';
+    return props.item.question === 'save' ? 'Save' : 'Add again';
 });
 const account = computed(() => props.accounts.find((entry) => entry.id === props.item.account_id));
 const category = computed(() => props.categories.find((entry) => entry.id === props.item.category_id));
@@ -60,6 +66,7 @@ async function run(work: () => Promise<ChatItem>, failure: string): Promise<void
 const confirm = (taskId?: number) => run(() => api.chat.confirm(props.item.id, taskId), 'Could not save it.');
 const acceptType = () => run(() => api.chat.acceptType(props.item.id), 'Could not set the type.');
 const addTime = () => run(() => api.chat.addTrackedTime(props.item.id), 'Could not add the time.');
+const saveJournal = () => run(() => api.chat.saveJournal(props.item.id, journal.value.trim()), 'Could not save it.');
 const undo = () => run(() => api.chat.undo(props.item.id), 'Could not undo it.');
 </script>
 
@@ -123,10 +130,25 @@ const undo = () => run(() => api.chat.undo(props.item.id), 'Could not undo it.')
                 @saved="emit('changed', $event)"
                 @discard="undo"
             />
+            <form v-else-if="item.question === 'journal'" class="flex flex-col gap-3" @submit.prevent="saveJournal">
+                <Textarea
+                    :id="journalId"
+                    v-model="journal"
+                    label="Your entry"
+                    hint="Change anything before you save."
+                    rows="6"
+                    :maxlength="LIMITS.journal"
+                />
+                <div class="flex flex-wrap gap-2">
+                    <Button type="submit" size="sm" :loading="busy" :disabled="!journal.trim()">Save to journal</Button>
+                    <Button variant="outline" size="sm" :disabled="busy" @click="undo">Don’t save</Button>
+                </div>
+            </form>
             <div v-else class="flex flex-col gap-3">
                 <p class="text-label">
                     <template v-if="item.question === 'which'">Which task did you finish?</template>
                     <template v-else-if="item.question === 'full'">That day’s journal entry is full.</template>
+                    <template v-else-if="item.question === 'save'">Save this?</template>
                     <template v-else>You already recorded this for that day. Add it again?</template>
                 </p>
                 <div class="flex flex-wrap gap-2">
@@ -141,7 +163,7 @@ const undo = () => run(() => api.chat.undo(props.item.id), 'Could not undo it.')
                         {{ choice.title }}
                     </Button>
                     <Button v-if="item.question !== 'full'" size="sm" :disabled="busy" @click="confirm()">
-                        {{ item.question === 'which' ? 'Something else, add it' : 'Add again' }}
+                        {{ confirmLabel }}
                     </Button>
                     <Button variant="outline" size="sm" :disabled="busy" @click="undo">Don’t save</Button>
                 </div>
