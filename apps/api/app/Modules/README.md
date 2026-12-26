@@ -26,6 +26,7 @@ Goals, Tasks, Accounting ← Roadmap
 Goals, Tasks ← Books
 Tasks ← Clock
 Tasks ← Planner
+Books ← Tracker
 Tasks, Goals, Blockers, Journal, Clock ← Reviews
 Tasks, Goals, Blockers, Journal, Achievements, Books, Roadmap, Suggestions, Reviews, Planner ← Search
 Tasks, Goals, Suggestions ← Achievements

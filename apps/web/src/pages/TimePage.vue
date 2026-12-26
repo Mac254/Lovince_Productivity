@@ -3,6 +3,7 @@ import { api } from '@focus/api-client';
 import type { TimeRange } from '@focus/types';
 import { formatDate, formatLongDate, formatMinutes, parseDate, todayIso } from '@/lib/dates';
 import TimeChart from '@/features/time/TimeChart.vue';
+import TrackedTimeCard from '@/features/time/TrackedTimeCard.vue';
 import { categoryClass, change } from '@/features/time/tones';
 
 const range = ref<TimeRange>('week');
@@ -144,6 +145,8 @@ const categoryOf = (key: string) => categories.value.find((c) => c.key === key);
                     </dl>
                 </template>
             </Card>
+
+            <TrackedTimeCard :from="data.from" :to="data.to" />
 
             <div v-if="data.total" class="grid gap-6 lg:grid-cols-2">
                 <Card as="section" aria-labelledby="categories-heading">

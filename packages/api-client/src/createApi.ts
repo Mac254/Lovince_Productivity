@@ -14,6 +14,7 @@ import { journalEndpoints } from './endpoints/journal';
 import { metricEndpoints } from './endpoints/metrics';
 import { habitEndpoints } from './endpoints/habits';
 import { timeEndpoints } from './endpoints/time';
+import { trackedTimeEndpoints } from './endpoints/trackedTime';
 import { profileEndpoints } from './endpoints/profile';
 import { quoteEndpoints } from './endpoints/quotes';
 import { reportEndpoints } from './endpoints/reports';
@@ -44,6 +45,7 @@ export function createApi(http: HttpClient) {
         reviews: reviewEndpoints(http),
         metrics: metricEndpoints(http),
         time: timeEndpoints(http),
+        trackedTime: trackedTimeEndpoints(http),
         habits: habitEndpoints(http),
         search: searchEndpoints(http),
         backup: backupEndpoints(http),

@@ -176,6 +176,7 @@ declare module 'vue' {
     ToolbarButton: typeof import('@focus/ui')['ToolbarButton']
     ToolbarSeparator: typeof import('@focus/ui')['ToolbarSeparator']
     Tooltip: typeof import('@focus/ui')['Tooltip']
+    TrackedTimeCard: typeof import('./features/time/TrackedTimeCard.vue')['default']
     TransactionConfirms: typeof import('./features/accounting/TransactionConfirms.vue')['default']
     TransactionFormDialog: typeof import('./features/accounting/TransactionFormDialog.vue')['default']
     TransactionTable: typeof import('./features/accounting/TransactionTable.vue')['default']
