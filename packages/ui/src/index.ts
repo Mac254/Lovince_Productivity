@@ -72,6 +72,9 @@ export type { ButtonSize, ButtonVariant } from './components/Button/variants';
 
 // Patterns — product problems solved once
 export { default as Alert } from './patterns/Alert/Alert.vue';
+export { default as Conversation } from './patterns/Conversation/Conversation.vue';
+export { default as ConversationMessage } from './patterns/Conversation/ConversationMessage.vue';
+export { default as ConversationComposer } from './patterns/Conversation/ConversationComposer.vue';
 export { default as EmptyState } from './patterns/EmptyState/EmptyState.vue';
 export { default as ErrorState } from './patterns/ErrorState/ErrorState.vue';
 export { default as ConfirmDialog } from './patterns/ConfirmDialog/ConfirmDialog.vue';

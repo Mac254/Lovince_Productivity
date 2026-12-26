@@ -16,7 +16,9 @@ import IconCalendarCheck from '~icons/solar/calendar-mark-linear';
 import IconCalendarClock from '~icons/solar/alarm-linear';
 import IconCalendarRange from '~icons/solar/calendar-date-linear';
 import IconCamera from '~icons/solar/camera-linear';
+import IconChat from '~icons/solar/chat-round-line-linear';
 import IconCheck from '~icons/solar/check-linear';
+import IconSend from '~icons/solar/arrow-up-linear';
 import IconCheckCircle from '~icons/solar/check-circle-linear';
 import IconChecklist from '~icons/solar/checklist-minimalistic-linear';
 import IconChevronDown from '~icons/solar/alt-arrow-down-linear';
@@ -109,6 +111,7 @@ export const icons = {
     'calendar-range': IconCalendarRange,
     camera: IconCamera,
     card: IconCard,
+    chat: IconChat,
     check: IconCheck,
     'check-circle': IconCheckCircle,
     checklist: IconChecklist,
@@ -169,6 +172,7 @@ export const icons = {
     tasks: IconTasks,
     transfer: IconTransfer,
     trash: IconTrash,
+    send: IconSend,
     undo: IconUndo,
     upload: IconUpload,
     user: IconUser,
