@@ -51,6 +51,28 @@ test('keeps a message while offline and records it once back online', async ({ p
     await expect(page.getByText('Kept on this device.', { exact: false })).toHaveCount(0);
 });
 
+test('settings control the chat', async ({ page }) => {
+    await openChat(page);
+    await page.getByRole('link', { name: 'Chat settings' }).click();
+    const section = page.locator('#module-chat');
+    const saved = page.waitForResponse(
+        (response) => response.url().endsWith('/settings') && response.request().method() === 'PATCH',
+    );
+    await section.getByRole('switch', { name: 'Money' }).click();
+    await saved;
+
+    await page.goto('/chat');
+    await say(page, 'spent 90 on tea');
+    await expect(page.getByText(/^Money is turned off in the Chat settings/)).toBeVisible();
+
+    await page.goto('/account?tab=features');
+    const restored = page.waitForResponse(
+        (response) => response.url().endsWith('/settings') && response.request().method() === 'PATCH',
+    );
+    await section.getByRole('switch', { name: 'Money' }).click();
+    await restored;
+});
+
 test('money waits for confirmation', async ({ page }) => {
     await openChat(page);
     await say(page, 'spent 250 on snacks');
