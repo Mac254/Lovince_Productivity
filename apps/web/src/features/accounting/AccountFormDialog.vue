@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import { api, errorMessage, isApiError } from '@focus/api-client';
-import { CURRENCIES, LIMITS, type AccountInput, type Currency, type FinancialAccount, type FinancialAccountType } from '@focus/types';
+import {
+    CURRENCIES,
+    LIMITS,
+    type AccountInput,
+    type Currency,
+    type FinancialAccount,
+    type FinancialAccountType,
+} from '@focus/types';
 import { accountTypeOptions, currencyOptions, toDecimal } from './money';
 
 const props = defineProps<{ account?: FinancialAccount | null; defaultCurrency?: Currency }>();
@@ -78,7 +85,13 @@ async function submit(): Promise<void> {
                 autofocus
             />
             <div class="grid gap-6 sm:grid-cols-2">
-                <Select id="account-type" v-model="form.type" label="Type" :options="accountTypeOptions" :error="errors.type" />
+                <Select
+                    id="account-type"
+                    v-model="form.type"
+                    label="Type"
+                    :options="accountTypeOptions"
+                    :error="errors.type"
+                />
                 <Select
                     id="account-currency"
                     v-model="form.currency"

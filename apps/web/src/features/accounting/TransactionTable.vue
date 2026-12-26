@@ -5,7 +5,11 @@ import { formatDate } from '@/lib/dates';
 import { flowOf, signedAmount, transactionStatusLabels, transactionStatusTones, transactionTypeLabels } from './money';
 
 const props = defineProps<{ transactions: Transaction[]; accountId?: number | null; compact?: boolean }>();
-const emit = defineEmits<{ edit: [transaction: Transaction]; void: [transaction: Transaction]; reverse: [transaction: Transaction] }>();
+const emit = defineEmits<{
+    edit: [transaction: Transaction];
+    void: [transaction: Transaction];
+    reverse: [transaction: Transaction];
+}>();
 
 const amountClass = (t: Transaction) =>
     ({ in: 'text-success-fg', out: 'text-fg', transfer: 'text-fg-muted' })[flowOf(t, props.accountId)];
@@ -44,7 +48,9 @@ function where(t: Transaction): string {
             </TableHeader>
             <TableBody>
                 <TableRow v-for="t in transactions" :key="t.id" :class="t.status === 'voided' && 'opacity-60'">
-                    <TableCell numeric class="hidden whitespace-nowrap text-fg-muted sm:table-cell">{{ formatDate(t.date) }}</TableCell>
+                    <TableCell numeric class="hidden whitespace-nowrap text-fg-muted sm:table-cell">{{
+                        formatDate(t.date)
+                    }}</TableCell>
                     <TableCell>
                         <div class="flex flex-col sm:min-w-48">
                             <span class="font-medium" :class="t.status === 'voided' && 'line-through'">{{
@@ -63,9 +69,13 @@ function where(t: Transaction): string {
                             </Text>
                         </div>
                     </TableCell>
-                    <TableCell v-if="!compact" class="hidden whitespace-nowrap text-fg-muted xl:table-cell">{{ where(t) }}</TableCell>
+                    <TableCell v-if="!compact" class="hidden whitespace-nowrap text-fg-muted xl:table-cell">{{
+                        where(t)
+                    }}</TableCell>
                     <TableCell v-if="!compact" class="hidden md:table-cell">
-                        <Badge dot :tone="transactionStatusTones[t.status]">{{ transactionStatusLabels[t.status] }}</Badge>
+                        <Badge dot :tone="transactionStatusTones[t.status]">{{
+                            transactionStatusLabels[t.status]
+                        }}</Badge>
                     </TableCell>
                     <TableCell numeric align="end" class="font-semibold whitespace-nowrap" :class="amountClass(t)">
                         {{ signedAmount(t, accountId) }}

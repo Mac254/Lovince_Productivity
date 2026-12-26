@@ -6,7 +6,9 @@ const emit = defineEmits<{ toggle: [task: Task] }>();
 
 const done = computed(() => props.task.status === 'completed');
 const previewing = ref(false);
-const label = computed(() => (done.value ? `Mark “${props.task.title}” as not done` : `Mark “${props.task.title}” complete`));
+const label = computed(() =>
+    done.value ? `Mark “${props.task.title}” as not done` : `Mark “${props.task.title}” complete`,
+);
 
 function preview(event: PointerEvent, on: boolean): void {
     if (event.pointerType === 'mouse') previewing.value = on;

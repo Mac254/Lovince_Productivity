@@ -55,7 +55,16 @@ function menu(account: FinancialAccount): MenuItem[] {
         account.archived
             ? { label: 'Restore', icon: 'undo', onSelect: () => setArchived(account, false) }
             : { label: 'Archive', icon: 'lock', onSelect: () => setArchived(account, true) },
-        ...(empty ? [{ label: 'Delete', icon: 'trash' as const, destructive: true, onSelect: () => (deleting.value = account) }] : []),
+        ...(empty
+            ? [
+                  {
+                      label: 'Delete',
+                      icon: 'trash' as const,
+                      destructive: true,
+                      onSelect: () => (deleting.value = account),
+                  },
+              ]
+            : []),
     ];
 }
 
@@ -75,15 +84,26 @@ onMounted(run);
         </PageHeader>
 
         <ErrorState v-if="error" :message="error" @retry="run" />
-        <div v-else-if="loading && !lists.accounts.value.length" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-hidden="true">
+        <div
+            v-else-if="loading && !lists.accounts.value.length"
+            class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+            aria-hidden="true"
+        >
             <Skeleton v-for="n in 3" :key="n" class="h-44" />
         </div>
         <template v-else-if="lists.accounts.value.length">
             <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                <Card v-for="account in visible" :key="account.id" class="group flex flex-col gap-4" :class="account.archived && 'opacity-70'">
+                <Card
+                    v-for="account in visible"
+                    :key="account.id"
+                    class="group flex flex-col gap-4"
+                    :class="account.archived && 'opacity-70'"
+                >
                     <div class="flex items-start justify-between gap-3">
                         <div class="flex min-w-0 items-center gap-3">
-                            <span class="inline-flex size-(--control-md) shrink-0 items-center justify-center rounded-md bg-surface-raised text-highlight-fg">
+                            <span
+                                class="inline-flex size-(--control-md) shrink-0 items-center justify-center rounded-md bg-surface-raised text-highlight-fg"
+                            >
                                 <Icon :name="accountTypeIcons[account.type]" size="md" motion="pop" />
                             </span>
                             <div class="min-w-0">
@@ -105,17 +125,22 @@ onMounted(run);
                             {{ formatMoney(account.balance, account.currency) }}
                         </p>
                         <Text v-if="account.available_balance !== account.balance" as="p" role="caption" tone="muted">
-                            {{ formatMoney(account.available_balance, account.currency) }} available after pending payments
+                            {{ formatMoney(account.available_balance, account.currency) }} available after pending
+                            payments
                         </Text>
                     </div>
                     <dl class="grid grid-cols-2 gap-3 text-label">
                         <div>
                             <dt class="text-fg-muted">Money in</dt>
-                            <dd class="font-semibold tabular">{{ formatMoney(account.total_inflows, account.currency) }}</dd>
+                            <dd class="font-semibold tabular">
+                                {{ formatMoney(account.total_inflows, account.currency) }}
+                            </dd>
                         </div>
                         <div>
                             <dt class="text-fg-muted">Money out</dt>
-                            <dd class="font-semibold tabular">{{ formatMoney(account.total_outflows, account.currency) }}</dd>
+                            <dd class="font-semibold tabular">
+                                {{ formatMoney(account.total_outflows, account.currency) }}
+                            </dd>
                         </div>
                     </dl>
                 </Card>

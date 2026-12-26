@@ -30,9 +30,21 @@ defineExpose({ open: viewer.open });
             class="grid min-h-0 min-w-0 flex-1 touch-none place-items-center overflow-clip *:h-auto *:max-h-full *:w-auto *:max-w-full *:rounded-lg"
         />
         <div class="flex items-center justify-between gap-3">
-            <IconButton v-if="items.length > 1" data-viewer="previous" icon="arrow-left" label="Previous image" variant="secondary" />
+            <IconButton
+                v-if="items.length > 1"
+                data-viewer="previous"
+                icon="arrow-left"
+                label="Previous image"
+                variant="secondary"
+            />
             <p data-viewer="caption" class="text-label" />
-            <IconButton v-if="items.length > 1" data-viewer="next" icon="arrow-right" label="Next image" variant="secondary" />
+            <IconButton
+                v-if="items.length > 1"
+                data-viewer="next"
+                icon="arrow-right"
+                label="Next image"
+                variant="secondary"
+            />
         </div>
         <p data-viewer="status" role="status" class="sr-only" />
     </dialog>

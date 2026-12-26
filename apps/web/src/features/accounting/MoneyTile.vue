@@ -3,7 +3,14 @@ import type { IconName, IconMotion } from '@focus/ui';
 
 /** A money figure with its label and one supporting line. */
 withDefaults(
-    defineProps<{ label: string; value: string; icon: IconName; motion?: IconMotion; hint?: string; emphasis?: boolean }>(),
+    defineProps<{
+        label: string;
+        value: string;
+        icon: IconName;
+        motion?: IconMotion;
+        hint?: string;
+        emphasis?: boolean;
+    }>(),
     { motion: 'pop' },
 );
 </script>

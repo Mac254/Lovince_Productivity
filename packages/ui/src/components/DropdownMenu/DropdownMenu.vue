@@ -39,7 +39,12 @@ const layer = useLayer();
         <Tooltip :label="label" :disabled="open">
             <LvDropdownMenuTrigger
                 :aria-label="label"
-                :class="[interactive, controlSquares[size], buttonVariants[triggerVariant], open && 'bg-border text-fg']"
+                :class="[
+                    interactive,
+                    controlSquares[size],
+                    buttonVariants[triggerVariant],
+                    open && 'bg-border text-fg',
+                ]"
             >
                 <slot name="trigger">
                     <MorphIcon v-if="icon === 'more'" :name="open ? 'close' : 'more'" />

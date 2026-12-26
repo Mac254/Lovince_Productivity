@@ -12,7 +12,9 @@ export function routeDirection(to: RoutePath, from: RoutePath): ViewDirection {
 }
 
 export function canTransitionRoutes(): boolean {
-    return typeof document !== 'undefined' && typeof document.startViewTransition === 'function' && !prefersReducedMotion();
+    return (
+        typeof document !== 'undefined' && typeof document.startViewTransition === 'function' && !prefersReducedMotion()
+    );
 }
 
 export { focusPage, viewTransition, type ViewDirection };

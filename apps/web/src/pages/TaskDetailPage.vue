@@ -21,11 +21,15 @@ const blockerOpen = ref(false);
 const deleting = ref(false);
 const deleteBusy = ref(false);
 const completeOnOpen = ref(false);
-const coverViewer = useTemplateRef<{ open: (index: number, from?: HTMLElement | null) => Promise<void> }>('coverViewer');
+const coverViewer = useTemplateRef<{ open: (index: number, from?: HTMLElement | null) => Promise<void> }>(
+    'coverViewer',
+);
 const coverItems = computed(() => {
     const src = task.value?.cover ? taskCoverUrl(task.value.cover) : null;
     if (!src || !task.value) return [];
-    return [{ id: 'cover', type: 'image' as const, src, alt: `Cover for “${task.value.title}”`, width: 1200, height: 800 }];
+    return [
+        { id: 'cover', type: 'image' as const, src, alt: `Cover for “${task.value.title}”`, width: 1200, height: 800 },
+    ];
 });
 const openCover = (event: MouseEvent) => {
     const from = event.currentTarget instanceof HTMLElement ? event.currentTarget.querySelector('img') : null;

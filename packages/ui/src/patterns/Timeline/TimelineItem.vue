@@ -1,13 +1,20 @@
 <script setup lang="ts">
-import { LvTimelineConnector, LvTimelineContent, LvTimelineItem, LvTimelineMarker, LvTimelineTime } from '@lovince/ui-vue';
+import {
+    LvTimelineConnector,
+    LvTimelineContent,
+    LvTimelineItem,
+    LvTimelineMarker,
+    LvTimelineTime,
+} from '@lovince/ui-vue';
 import type { BadgeTone } from '../../components/Badge/tones';
 import type { IconName } from '../../icons/registry';
 import Icon from '../../primitives/Icon/Icon.vue';
 
-withDefaults(
-    defineProps<{ index: number; icon: IconName; tone?: BadgeTone; datetime?: string; last?: boolean }>(),
-    { tone: 'neutral', datetime: undefined, last: false },
-);
+withDefaults(defineProps<{ index: number; icon: IconName; tone?: BadgeTone; datetime?: string; last?: boolean }>(), {
+    tone: 'neutral',
+    datetime: undefined,
+    last: false,
+});
 
 const markers: Record<BadgeTone, string> = {
     neutral: 'bg-surface-raised text-fg-muted ring-border',

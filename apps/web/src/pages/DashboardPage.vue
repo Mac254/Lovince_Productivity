@@ -314,10 +314,14 @@ const spentThisMonth = computed(() =>
                                         </dd>
                                         <Text as="dt" role="caption" tone="muted">Dev done</Text>
                                     </div>
-                                    <div class="flex flex-col gap-1 rounded-md bg-highlight px-2 py-3 text-highlight-ink">
+                                    <div
+                                        class="flex flex-col gap-1 rounded-md bg-highlight px-2 py-3 text-highlight-ink"
+                                    >
                                         <dd class="font-display text-heading font-semibold tabular">
                                             <span aria-hidden="true">{{ integration.pending }}</span>
-                                            <span class="sr-only">{{ data.integration.integration_pending.length }}</span>
+                                            <span class="sr-only">{{
+                                                data.integration.integration_pending.length
+                                            }}</span>
                                         </dd>
                                         <dt class="text-caption">To integrate</dt>
                                     </div>
@@ -363,11 +367,7 @@ const spentThisMonth = computed(() =>
                         >
                         <div class="grid grid-cols-2 gap-3">
                             <Button icon-start="add" class="w-full" @click="create()">Add task</Button>
-                            <Button
-                                variant="outline"
-                                icon-start="calendar-check"
-                                class="w-full"
-                                :to="{ name: 'today' }"
+                            <Button variant="outline" icon-start="calendar-check" class="w-full" :to="{ name: 'today' }"
                                 >Plan my day</Button
                             >
                         </div>

@@ -45,7 +45,13 @@ async function confirmDelete(): Promise<void> {
                 {{ type.tasks_count ?? 0 }} {{ type.tasks_count === 1 ? 'task' : 'tasks' }}
             </Text>
             <div class="flex items-center gap-1">
-                <IconButton icon="edit" :label="`Edit ${type.name}`" size="sm" variant="ghost" @click="emit('edit', type)" />
+                <IconButton
+                    icon="edit"
+                    :label="`Edit ${type.name}`"
+                    size="sm"
+                    variant="ghost"
+                    @click="emit('edit', type)"
+                />
                 <IconButton
                     icon="trash"
                     :label="`Delete ${type.name}`"

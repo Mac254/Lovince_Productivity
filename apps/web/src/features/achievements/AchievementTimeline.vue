@@ -58,7 +58,10 @@ async function confirmDelete(): Promise<void> {
             class="flex flex-col gap-6"
         >
             <div class="flex items-baseline justify-between gap-3 border-b border-border pb-2">
-                <h2 :id="`achievements-${year.year}`" class="font-display text-title font-semibold tracking-tight tabular">
+                <h2
+                    :id="`achievements-${year.year}`"
+                    class="font-display text-title font-semibold tracking-tight tabular"
+                >
                     {{ year.year }}
                 </h2>
                 <Text role="label" tone="muted" tabular>{{ wins(year.count) }}</Text>
@@ -99,11 +102,7 @@ async function confirmDelete(): Promise<void> {
                                     trigger-variant="ghost"
                                 />
                             </div>
-                            <Text
-                                v-if="achievement.description"
-                                tone="muted"
-                                class="break-words whitespace-pre-line"
-                            >
+                            <Text v-if="achievement.description" tone="muted" class="break-words whitespace-pre-line">
                                 {{ achievement.description }}
                             </Text>
                             <p
@@ -113,7 +112,9 @@ async function confirmDelete(): Promise<void> {
                                 <Badge
                                     v-if="achievement.category"
                                     :tone="suggestionCategoryTones[achievement.category]"
-                                    :icon="day.items.length > 1 ? suggestionCategoryIcons[achievement.category] : undefined"
+                                    :icon="
+                                        day.items.length > 1 ? suggestionCategoryIcons[achievement.category] : undefined
+                                    "
                                 >
                                     {{ suggestionCategoryLabels[achievement.category] }}
                                 </Badge>

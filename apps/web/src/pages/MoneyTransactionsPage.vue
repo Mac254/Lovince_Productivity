@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { api, errorMessage } from '@focus/api-client';
-import { LIMITS, type Transaction, type TransactionFilters, type TransactionStatus, type TransactionType } from '@focus/types';
+import {
+    LIMITS,
+    type Transaction,
+    type TransactionFilters,
+    type TransactionStatus,
+    type TransactionType,
+} from '@focus/types';
 import { useAccountingLists, useTransactionActions } from '@/features/accounting/useAccounting';
 import { transactionStatusLabels, transactionTypeOptions } from '@/features/accounting/money';
 
@@ -91,7 +97,9 @@ onMounted(refresh);
             description="Everything you’ve recorded. Mistakes are voided or reversed, never deleted."
         >
             <template #actions>
-                <Button variant="outline" icon-start="download" :loading="exporting" @click="exportCsv">Export CSV</Button>
+                <Button variant="outline" icon-start="download" :loading="exporting" @click="exportCsv"
+                    >Export CSV</Button
+                >
                 <Button icon-start="add" :disabled="!lists.accounts.value.length" @click="record(null)"
                     >New transaction</Button
                 >

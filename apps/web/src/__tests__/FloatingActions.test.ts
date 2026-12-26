@@ -12,7 +12,11 @@ vi.mock('@focus/api-client', async (original) => {
 async function mountActions() {
     const router = createRouter({
         history: createMemoryHistory(),
-        routes: ['dashboard', 'suggestions', 'schedules', 'journal'].map((name) => ({ path: `/${name}`, name, component: {} })),
+        routes: ['dashboard', 'suggestions', 'schedules', 'journal'].map((name) => ({
+            path: `/${name}`,
+            name,
+            component: {},
+        })),
     });
     await router.push('/dashboard');
     const wrapper = mount(FloatingActions, {

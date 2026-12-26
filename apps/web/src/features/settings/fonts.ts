@@ -20,7 +20,8 @@ const faces = {
     bitter: () => import('@fontsource-variable/bitter'),
     bricolage: () => import('@fontsource-variable/bricolage-grotesque'),
     comfortaa: () => import('@fontsource-variable/comfortaa'),
-    courierPrime: () => Promise.all([import('@fontsource/courier-prime/400.css'), import('@fontsource/courier-prime/700.css')]),
+    courierPrime: () =>
+        Promise.all([import('@fontsource/courier-prime/400.css'), import('@fontsource/courier-prime/700.css')]),
     crimson: () => import('@fontsource-variable/crimson-pro'),
     dancing: () => import('@fontsource-variable/dancing-script'),
     dmSans: () => import('@fontsource-variable/dm-sans'),

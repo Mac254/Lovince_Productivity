@@ -28,7 +28,9 @@ const descriptionId = useId();
             :model-value="model"
             :aria-labelledby="labelId"
             :aria-describedby="description ? descriptionId : undefined"
-            :class="layout === 'cards' ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4' : 'flex flex-wrap gap-2'"
+            :class="
+                layout === 'cards' ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4' : 'flex flex-wrap gap-2'
+            "
             @update:model-value="model = $event as T"
         >
             <LvRadioGroupItem

@@ -29,7 +29,8 @@ const end = defineModel<string>('end', { default: '' });
 const open = ref(false);
 const layer = useLayer();
 
-const toDate = (iso: string) => new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)));
+const toDate = (iso: string) =>
+    new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)));
 const format = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 const summary = computed(() => {
     if (start.value && end.value) return format.formatRange(toDate(start.value), toDate(end.value));
@@ -113,7 +114,12 @@ const pager =
                                 </thead>
                                 <tbody>
                                     <tr v-for="(week, w) in month.weeks" :key="w">
-                                        <LvCalendarCell v-for="day in week" :key="day.date" :date="day.date" class="p-0">
+                                        <LvCalendarCell
+                                            v-for="day in week"
+                                            :key="day.date"
+                                            :date="day.date"
+                                            class="p-0"
+                                        >
                                             <LvCalendarDay
                                                 :date="day.date"
                                                 :month="month.month"
@@ -127,7 +133,9 @@ const pager =
                     </template>
                 </LvCalendarRoot>
                 <div class="flex items-center justify-between gap-3 border-t border-border pt-3">
-                    <span class="text-caption text-fg-muted">{{ start && !end ? 'Now pick the last day' : 'Pick the first day' }}</span>
+                    <span class="text-caption text-fg-muted">{{
+                        start && !end ? 'Now pick the last day' : 'Pick the first day'
+                    }}</span>
                     <button
                         v-if="start || end"
                         type="button"

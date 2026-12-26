@@ -7,7 +7,11 @@ defineProps<{ title: string; count?: number | null; titleId?: string }>();
 
 <template>
     <div class="flex flex-col items-start gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <LvHeading :id="titleId" :level="2" class="inline-flex items-center gap-2 font-display text-title font-semibold tracking-tight">
+        <LvHeading
+            :id="titleId"
+            :level="2"
+            class="inline-flex items-center gap-2 font-display text-title font-semibold tracking-tight"
+        >
             {{ title }}
             <span
                 v-if="count !== undefined && count !== null"

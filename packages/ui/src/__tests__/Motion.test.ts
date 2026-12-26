@@ -52,7 +52,9 @@ describe('Card', () => {
 
 describe('CoverImage', () => {
     it('frames the image and shows the fallback when it fails', async () => {
-        const wrapper = mount(CoverImage, { props: { src: '/covers/missing.webp', alt: '', frameClass: 'rounded-lg' } });
+        const wrapper = mount(CoverImage, {
+            props: { src: '/covers/missing.webp', alt: '', frameClass: 'rounded-lg' },
+        });
         expect(wrapper.attributes('data-frame')).toBe('');
         expect(wrapper.classes()).toContain('rounded-lg');
         const img = wrapper.find('img');

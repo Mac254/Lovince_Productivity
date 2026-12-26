@@ -60,8 +60,8 @@ onBeforeUnmount(() => {
         </ImageChoiceGroup>
         <Text v-if="error" role="caption" tone="danger">{{ error }}</Text>
         <Text v-else role="caption" tone="muted">
-            Photos from <a href="https://www.pexels.com" target="_blank" rel="noopener" class="underline">Pexels</a>,
-            or your own JPG, PNG or WebP.
+            Photos from <a href="https://www.pexels.com" target="_blank" rel="noopener" class="underline">Pexels</a>, or
+            your own JPG, PNG or WebP.
         </Text>
     </div>
 </template>
