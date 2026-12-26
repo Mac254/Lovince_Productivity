@@ -70,6 +70,8 @@ final class Contract
 
     public const TASK_NOTE_MAX = 5000;
 
+    public const CHAT_MESSAGE_MAX = 2000;
+
     /** Twelve hours: the most one log entry can claim. */
     public const TASK_NOTE_MINUTES_MAX = 720;
 
@@ -220,6 +222,7 @@ final class Contract
             'journal' => self::JOURNAL_MAX,
             'notes' => self::NOTES_MAX,
             'blocker' => self::BLOCKER_MAX,
+            'chatMessage' => self::CHAT_MESSAGE_MAX,
             'taskNote' => ['body' => self::TASK_NOTE_MAX, 'minutes' => self::TASK_NOTE_MINUTES_MAX],
             'taskType' => ['name' => self::TASK_TYPE_NAME_MAX, 'max' => self::TASK_TYPE_LIMIT],
             'avatarKb' => self::AVATAR_MAX_KB,

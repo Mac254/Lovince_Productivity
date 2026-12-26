@@ -6,6 +6,7 @@ import { roadmapEndpoints } from './endpoints/roadmap';
 import { authEndpoints } from './endpoints/auth';
 import { backupEndpoints } from './endpoints/backup';
 import { blockerEndpoints } from './endpoints/blockers';
+import { chatEndpoints } from './endpoints/chat';
 import { checklistEndpoints } from './endpoints/checklist';
 import { dashboardEndpoints } from './endpoints/dashboard';
 import { focusSessionEndpoints, focusTimerEndpoints } from './endpoints/focusSessions';
@@ -56,6 +57,7 @@ export function createApi(http: HttpClient) {
         focusTimer: focusTimerEndpoints(http),
         taskTypes: taskTypeEndpoints(http),
         taskNotes: taskNoteEndpoints(http),
+        chat: chatEndpoints(http),
         checklist: checklistEndpoints(http),
         timeBlocks: timeBlockEndpoints(http),
         schedules: scheduleEndpoints(http),

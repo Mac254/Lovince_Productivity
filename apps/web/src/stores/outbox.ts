@@ -1,5 +1,6 @@
 import type {
     BlockerInput,
+    ChatMessageInput,
     ChecklistItemInput,
     GoalInput,
     IsoDate,
@@ -35,8 +36,10 @@ export type QueuedChange =
                 }
               | { kind: 'remove'; resource: R; id: number; title: string };
       }[OutboxResource]
-    | { kind: 'journal'; date: IsoDate; body: string; base_updated_at: string | null };
+    | { kind: 'journal'; date: IsoDate; body: string; base_updated_at: string | null }
+    | { kind: 'chat'; input: ChatMessageInput };
 
+type RecordChange = Exclude<QueuedChange, { kind: 'journal' | 'chat' }>;
 type TaskCreate = Extract<QueuedChange, { kind: 'create'; resource: 'tasks' }>;
 type TaskChange = Extract<QueuedChange, { kind: 'update'; resource: 'tasks' }>;
 
@@ -56,6 +59,8 @@ type EarlierShape =
     | { kind: 'task-update'; id: number; title: string; input: TaskUpdateInput; base_updated_at?: string }
     | { kind: 'task-create'; key: string; title: string; input: TaskInput }
     | QueuedChange;
+
+const isRecord = (change: QueuedChange): change is RecordChange => change.kind !== 'journal' && change.kind !== 'chat';
 
 let lastLocalId = 0;
 
@@ -189,7 +194,7 @@ export const useOutboxStore = defineStore('outbox', () => {
     );
 
     const targets = (change: QueuedChange, resource: OutboxResource, id: number) =>
-        change.kind !== 'journal' && change.resource === resource && change.id === id;
+        isRecord(change) && change.resource === resource && change.id === id;
 
     function queueCreate<R extends OutboxResource>(
         resource: R,
@@ -263,7 +268,7 @@ export const useOutboxStore = defineStore('outbox', () => {
         const key = `cover-${localId()}`;
         if (!(await saveFile(key, file))) return false;
         const earlier = (change: QueuedChange) =>
-            change.kind !== 'journal' &&
+            isRecord(change) &&
             change.resource === 'taskCovers' &&
             (change.kind === 'create' ? change.parent === task.id : change.id === task.id);
         coverFiles(pending.value.filter(earlier)).forEach((stale) => void dropFile(stale));
@@ -279,6 +284,10 @@ export const useOutboxStore = defineStore('outbox', () => {
             ...pending.value.filter((change) => change !== earlier),
             { kind: 'journal', date, body, base_updated_at: kept },
         ];
+    }
+
+    function queueChat(input: ChatMessageInput): void {
+        pending.value = [...pending.value, { kind: 'chat', input }];
     }
 
     /** Tasks as this device has them: queued edits applied, queued deletes left out, tasks made offline first. */
@@ -303,6 +312,10 @@ export const useOutboxStore = defineStore('outbox', () => {
 
     /** Sends one change; for a create, resolves to the id the server gave the new record. */
     async function send(change: QueuedChange): Promise<number | void> {
+        if (change.kind === 'chat') {
+            await api.chat.send(change.input);
+            return;
+        }
         if (change.kind === 'journal') {
             try {
                 await api.journal.save(change.date, change.body, change.base_updated_at);
@@ -348,7 +361,7 @@ export const useOutboxStore = defineStore('outbox', () => {
     /** Points the changes queued after a record made offline at the id the server gave it. */
     function adopt(local: number, id: number): void {
         pending.value = pending.value.map((change) => {
-            if (change.kind === 'journal') return change;
+            if (!isRecord(change)) return change;
             const parent = change.kind === 'create' && change.parent === local;
             if (change.id !== local && !parent) return change;
             return {
@@ -409,6 +422,7 @@ export const useOutboxStore = defineStore('outbox', () => {
         queueTaskCreate,
         queueCover,
         queueJournal,
+        queueChat,
         withPending,
         flush,
         clear,

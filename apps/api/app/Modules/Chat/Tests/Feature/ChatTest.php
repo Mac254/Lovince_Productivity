@@ -1,0 +1,301 @@
+<?php
+
+namespace App\Modules\Chat\Tests\Feature;
+
+use App\Modules\Accounting\Models\Category;
+use App\Modules\Accounting\Models\FinancialAccount;
+use App\Modules\Accounting\Models\Transaction;
+use App\Modules\Books\Models\Book;
+use App\Modules\Books\Models\BookReading;
+use App\Modules\Chat\Models\ChatMessage;
+use App\Modules\Chat\Services\ProjectModel;
+use App\Modules\Journal\Models\JournalEntry;
+use App\Modules\Tasks\Models\Task;
+use App\Modules\Tasks\Models\TaskNote;
+use App\Modules\Tasks\Models\TaskType;
+use App\Modules\Tracker\Models\TrackedTime;
+use App\Modules\Users\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
+use Tests\TestCase;
+
+class ChatTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $user;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['chat.project_model' => '/nowhere/model.json']);
+        $this->travelTo('2026-12-27 15:00:00');
+        $this->user = User::factory()->create();
+        $this->actingAs($this->user);
+    }
+
+    private function say(string $body, array $extra = []): TestResponse
+    {
+        return $this->postJson('/api/v1/chat/messages', ['body' => $body, 'client_key' => (string) Str::uuid(), ...$extra]);
+    }
+
+    private function undo(int $item): TestResponse
+    {
+        return $this->postJson("/api/v1/chat/items/{$item}/undo");
+    }
+
+    private function book(string $title, string $kind = 'book'): Book
+    {
+        $book = new Book(['title' => $title, 'kind' => $kind]);
+        $book->user()->associate($this->user)->save();
+
+        return $book;
+    }
+
+    public function test_it_records_finished_work_with_its_time_and_undoes_it(): void
+    {
+        $item = $this->say('Yesterday I designed the Atlas poster for 2 hours')
+            ->assertCreated()
+            ->assertJsonPath('data.reply', 'Saved.')
+            ->assertJsonPath('data.items.0.minutes', 120)
+            ->json('data.items.0');
+
+        $task = Task::query()->sole();
+        $this->assertSame('Designed the Atlas poster', $task->title);
+        $this->assertSame('completed', $task->status->value);
+        $this->assertSame('2026-12-26', $task->completed_at->toDateString());
+        $this->assertSame(120, TaskNote::query()->sole()->minutes);
+
+        $this->undo($item['id'])->assertOk()->assertJsonPath('data.state', 'undone');
+        $this->assertSame(0, Task::query()->count() + TaskNote::query()->count());
+        $this->undo($item['id'])->assertOk();
+    }
+
+    public function test_it_completes_the_open_task_and_undo_reopens_it(): void
+    {
+        $task = Task::factory()->for($this->user)->create(['title' => 'Wash the dishes']);
+
+        $item = $this->say('washed the dishes')->assertJsonPath('data.items.0.created', false)->json('data.items.0.id');
+        $this->assertSame('completed', $task->refresh()->status->value);
+        $this->assertSame(1, Task::query()->count());
+
+        $this->undo($item)->assertOk();
+        $this->assertSame('not_started', $task->refresh()->status->value);
+        $this->assertNull($task->completed_at);
+    }
+
+    public function test_worked_on_logs_time_without_finishing_the_task(): void
+    {
+        $task = Task::factory()->for($this->user)->create(['title' => 'Acme payments page']);
+
+        $this->say('worked on Acme payments page for 45 minutes')->assertJsonPath('data.items.0.ongoing', true);
+
+        $this->assertSame('in_progress', $task->refresh()->status->value);
+        $this->assertSame(45, $task->notes()->sole()->minutes);
+    }
+
+    public function test_it_only_ticks_the_habit_for_the_day_you_said(): void
+    {
+        $today = Task::factory()->for($this->user)->dueOn('2026-12-27')->create(['title' => 'Exercise', 'habit' => 'Exercise']);
+        $yesterday = Task::factory()->for($this->user)->dueOn('2026-12-26')->create(['title' => 'Exercise', 'habit' => 'Exercise']);
+
+        $this->say('exercised yesterday')->assertCreated();
+
+        $this->assertSame('completed', $yesterday->refresh()->status->value);
+        $this->assertSame('not_started', $today->refresh()->status->value);
+    }
+
+    public function test_it_asks_which_task_when_two_fit_equally(): void
+    {
+        $first = Task::factory()->for($this->user)->create(['title' => 'Harbor website header']);
+        Task::factory()->for($this->user)->create(['title' => 'Harbor website footer']);
+
+        $item = $this->say('finished the Harbor website')
+            ->assertJsonPath('data.items.0.state', 'draft')
+            ->assertJsonCount(2, 'data.items.0.choices')
+            ->json('data.items.0.id');
+        $this->assertSame(0, Task::query()->where('status', 'completed')->count());
+
+        $other = Task::factory()->for($this->user)->create(['title' => 'Something else']);
+        $this->postJson("/api/v1/chat/items/{$item}/confirm", ['task_id' => $other->id])->assertNotFound();
+        $this->postJson("/api/v1/chat/items/{$item}/confirm", ['task_id' => $first->id])->assertOk()->assertJsonPath('data.state', 'saved');
+        $this->assertSame('completed', $first->refresh()->status->value);
+        $this->postJson("/api/v1/chat/items/{$item}/confirm")->assertConflict();
+    }
+
+    public function test_it_asks_before_recording_the_same_thing_twice(): void
+    {
+        $this->say('cooked lunch')->assertJsonPath('data.items.0.state', 'saved');
+        $item = $this->say('cooked lunch')->assertJsonPath('data.items.0.question', 'again')->json('data.items.0.id');
+        $this->assertSame(1, Task::query()->count());
+
+        $this->postJson("/api/v1/chat/items/{$item}/confirm")->assertOk();
+        $this->assertSame(2, Task::query()->count());
+    }
+
+    public function test_money_waits_for_confirmation_and_undo_voids_it(): void
+    {
+        $account = FinancialAccount::factory()->for($this->user)->create(['name' => 'Mobile', 'currency' => 'KES']);
+        $food = Category::factory()->for($this->user)->create(['kind' => 'expense', 'name' => 'Food']);
+        $input = ['type' => 'expense', 'account_id' => $account->id, 'category_id' => $food->id, 'amount' => '1250.50', 'description' => 'Lunch', 'date' => '2026-12-27'];
+        $past = Transaction::query()->findOrFail($this->postJson('/api/v1/accounting/transactions', $input, ['Idempotency-Key' => 'earlier-lunch'])->json('data.id'));
+
+        $item = $this->say('spent 1,250.50 on lunch')
+            ->assertJsonPath('data.items.0.state', 'draft')
+            ->assertJsonPath('data.items.0.amount', '1250.50')
+            ->assertJsonPath('data.items.0.account_id', $account->id)
+            ->assertJsonPath('data.items.0.category_id', $food->id)
+            ->json('data.items.0.id');
+        $this->assertSame(1, Transaction::query()->count());
+
+        $save = fn (array $changes = []) => $this->postJson("/api/v1/chat/items/{$item}/transaction", [...$input, ...$changes], ['Idempotency-Key' => "chat-item-{$item}"]);
+        $save(['amount' => '0'])->assertUnprocessable();
+        $save()->assertOk()->assertJsonPath('data.state', 'saved');
+        $save()->assertConflict();
+
+        $saved = Transaction::query()->whereKeyNot($past->id)->sole();
+        $this->assertSame(125050, $saved->amount);
+        $unbalanced = DB::table('accounting_journal_lines')->groupBy('journal_entry_id')->havingRaw('SUM(debit) <> SUM(credit)')->pluck('journal_entry_id');
+        $this->assertCount(0, $unbalanced);
+
+        $this->undo($item)->assertOk();
+        $this->assertSame('voided', $saved->refresh()->status->value);
+        $this->assertSame('posted', $past->refresh()->status->value);
+    }
+
+    public function test_reading_goes_to_the_book_and_a_second_sitting_is_checked(): void
+    {
+        $book = $this->book('The Long Walk');
+
+        $item = $this->say('read 2 chapters of The Long Walk for 40 minutes')
+            ->assertJsonPath('data.items.0.kind', 'reading')->json('data.items.0.id');
+        $reading = BookReading::query()->whereBelongsTo($book)->sole();
+        $this->assertSame([2, 40], [$reading->chapters, $reading->minutes]);
+        $this->assertSame(0, Task::query()->count());
+
+        $this->say('read The Long Walk for 10 minutes')->assertJsonPath('data.items.0.question', 'again');
+        $this->assertSame(1, BookReading::query()->count());
+
+        $this->undo($item)->assertOk();
+        $this->assertSame(0, BookReading::query()->count());
+    }
+
+    public function test_a_journal_note_is_added_below_and_undo_removes_only_it(): void
+    {
+        $this->user->journalEntries()->create(['date' => '2026-12-27', 'body' => 'Morning pages.']);
+
+        $item = $this->say('journal: Grateful for home')->json('data.items.0.id');
+        $this->assertSame("Morning pages.\n\nGrateful for home", JournalEntry::query()->sole()->body);
+
+        $this->undo($item)->assertOk();
+        $this->assertSame('Morning pages.', JournalEntry::query()->sole()->body);
+    }
+
+    public function test_plans_questions_and_things_not_done_are_never_saved(): void
+    {
+        $reply = $this->say("I didn't exercise. I need to buy sheets tomorrow. What did I do today?")
+            ->assertCreated()->assertJsonCount(0, 'data.items')->json('data.reply');
+
+        $this->assertStringContainsString('didn’t happen', $reply);
+        $this->assertSame(0, Task::query()->count());
+    }
+
+    public function test_undo_keeps_a_task_you_edited_since(): void
+    {
+        $item = $this->say('cleaned the house')->json('data.items.0.id');
+        $this->travel(1)->minutes();
+        Task::query()->sole()->update(['title' => 'Cleaned the whole house']);
+
+        $this->undo($item)->assertConflict();
+        $this->assertSame(1, Task::query()->count());
+    }
+
+    public function test_a_message_sent_twice_is_saved_once_on_the_day_it_was_said(): void
+    {
+        $extra = ['client_key' => 'offline-message-1', 'said_on' => '2026-12-25'];
+
+        $first = $this->say('ironed clothes', $extra)->json('data.id');
+        $this->say('ironed clothes', $extra)->assertCreated()->assertJsonPath('data.id', $first);
+
+        $this->assertSame(1, ChatMessage::query()->count());
+        $this->assertSame('2026-12-25', Task::query()->sole()->completed_at->toDateString());
+        $this->say('ironed clothes', ['said_on' => '2026-12-28'])->assertUnprocessable();
+    }
+
+    public function test_it_suggests_a_task_type_learned_from_your_own_tasks(): void
+    {
+        $chores = TaskType::factory()->for($this->user)->create(['name' => 'Chores']);
+        $work = TaskType::factory()->for($this->user)->create(['name' => 'Work']);
+        foreach (['Wash clothes', 'Wash dishes', 'Clean kitchen', 'Clean the house'] as $title) {
+            Task::factory()->for($this->user)->completed()->create(['title' => $title, 'task_type_id' => $chores->id]);
+        }
+        foreach (['Orbit website', 'Orbit poster', 'Atlas report'] as $title) {
+            Task::factory()->for($this->user)->completed()->create(['title' => $title, 'task_type_id' => $work->id]);
+        }
+
+        $item = $this->say('washed the car')->assertJsonPath('data.items.0.suggested_type.name', 'Chores')->json('data.items.0.id');
+        $task = Task::query()->where('title', 'Washed the car')->sole();
+        $this->assertNull($task->task_type_id);
+
+        $this->travel(1)->minutes();
+        $this->postJson("/api/v1/chat/items/{$item}/type")->assertOk()->assertJsonPath('data.suggested_type', null);
+        $this->assertSame($chores->id, $task->refresh()->task_type_id);
+        $this->postJson("/api/v1/chat/items/{$item}/type")->assertConflict();
+        $this->undo($item)->assertOk();
+        $this->assertModelMissing($task);
+
+        $this->say('met a friend')->assertJsonPath('data.items.0.suggested_type', null);
+    }
+
+    public function test_it_offers_tracked_time_for_the_project_the_trained_model_recognises(): void
+    {
+        $model = tempnam(sys_get_temp_dir(), 'model');
+        file_put_contents($model, json_encode(['temperature' => 1, 'word_counts' => [
+            'acme-web' => ['acme' => 30, 'web' => 5], 'PosterMaker' => ['poster' => 20, 'maps' => 10],
+        ]]));
+        config(['chat.project_model' => $model]);
+        $tracked = new TrackedTime(['date' => '2026-12-27', 'kind' => 'project', 'name' => 'acme-web', 'seconds' => 5700]);
+        $tracked->user()->associate($this->user)->save();
+
+        $this->say('built the Acme payments for 20 minutes')->assertJsonPath('data.items.0.suggested_time', null);
+        $this->say('made a poster')->assertJsonPath('data.items.0.suggested_time', null);
+        $this->assertSame('PosterMaker', app(ProjectModel::class)->project('worked on postermaker', 0.99));
+        $this->assertSame('PosterMaker', app(ProjectModel::class)->project('worked on Poster maker', 0.99));
+        $this->say('built the Acme login yesterday')->assertJsonPath('data.items.0.suggested_time', null);
+        $first = $this->say('built the Acme dashboard')
+            ->assertJsonPath('data.items.0.suggested_time', ['project' => 'acme-web', 'minutes' => 95])->json('data.items.0.id');
+        $second = $this->say('fixed the Acme header')->json('data.items.0.id');
+        $this->assertSame(1, TaskNote::query()->count());
+
+        $this->postJson("/api/v1/chat/items/{$first}/time")->assertOk()->assertJsonPath('data.minutes', 95);
+        $this->assertSame(95, TaskNote::query()->latest('id')->first()->minutes);
+        $this->postJson("/api/v1/chat/items/{$first}/time")->assertConflict();
+        $this->postJson("/api/v1/chat/items/{$second}/time")->assertConflict();
+
+        $this->undo($first)->assertOk();
+        $this->assertSame(1, TaskNote::query()->count());
+        $this->postJson("/api/v1/chat/items/{$second}/time")->assertOk();
+        unlink($model);
+    }
+
+    public function test_messages_and_items_belong_to_their_owner(): void
+    {
+        $item = $this->say('cooked supper')->json('data.items.0.id');
+
+        $this->actingAs(User::factory()->create());
+        $this->getJson('/api/v1/chat/messages')->assertOk()->assertJsonCount(0, 'data');
+        $this->undo($item)->assertNotFound();
+        $this->postJson("/api/v1/chat/items/{$item}/confirm")->assertNotFound();
+        $this->assertSame(1, Task::query()->count());
+    }
+
+    public function test_signing_in_is_required(): void
+    {
+        $this->app['auth']->forgetGuards();
+
+        $this->getJson('/api/v1/chat/messages')->assertUnauthorized();
+    }
+}

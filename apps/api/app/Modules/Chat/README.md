@@ -1,0 +1,15 @@
+# Chat
+
+Say what you did in plain words and it is recorded. Everything runs in this app on this computer: no language model, no network.
+
+- `POST /api/v1/chat/messages` (`body`, `client_key`, optional `said_on`) reads a message and records it; sending the same `client_key` again returns the first result. `GET chat/messages` lists the newest 50.
+- `Parser` splits a message into entries with rules: days, durations, amounts and what kind of thing each one is. Plans, questions and things that did not happen are never saved.
+- Finished work completes the one open task it matches, or is added as a completed task; time goes to the work log. "Worked on…" adds time to a matching open task and leaves it open. Books and podcasts on the shelf go to their reading log, "journal: …" and feelings to the day's journal entry.
+- When two open tasks fit, or the day already has the same entry, the item stays a draft until `POST chat/items/{item}/confirm`.
+- Money is always a draft until `POST chat/items/{item}/transaction`, which uses the Accounting validation and ledger.
+- `POST chat/items/{item}/undo` takes an entry back (money is voided) unless you have edited it since.
+- `Learner` is a small Naive Bayes model built from your own tasks and transactions on each message, so correcting a task's type or a transaction's category teaches it. Its guess at a task's type is only a suggestion (`POST chat/items/{item}/type` accepts it): on past entries it was right about 60% of the time, against about 90% for spending categories.
+- `ProjectModel` reads the project model trained by the `lovincetracker` tool (`chat.project_model`, `LOVINCETRACKER_MODEL`) and gives the same answers as the tool. When you mention a project without saying how long, and that project has tracked time that day, the item offers it (`POST chat/items/{item}/time` adds it, once per project and day). Without the file, nothing is offered.
+- Owns `chat_messages` and `chat_items`. Backups leave them out; what they recorded is backed up with its own module.
+
+Depends on Users, Tasks, Books, Journal, Accounting and Tracker.

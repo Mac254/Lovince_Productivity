@@ -97,6 +97,12 @@ export const router = createRouter({
                     meta: { title: 'Achievements' },
                 },
                 {
+                    path: 'chat',
+                    name: 'chat',
+                    component: () => import('@/pages/ChatPage.vue'),
+                    meta: { title: 'Chat' },
+                },
+                {
                     path: 'time',
                     name: 'time',
                     component: () => import('@/pages/TimePage.vue'),

@@ -376,7 +376,7 @@ function onQuickTaskSaved(): void {
         <SidebarNav @navigate="drawerOpen = false" />
     </Sheet>
 
-    <FloatingActions />
+    <FloatingActions v-if="$route.name !== 'chat'" />
     <CommandPalette v-model:open="paletteOpen" @new-task="quickTaskOpen = true" @created="onQuickTaskSaved" />
     <CancelTaskDialog />
     <TaskFormDialog v-model:open="quickTaskOpen" :defaults="{ due_date: todayIso() }" @saved="onQuickTaskSaved" />

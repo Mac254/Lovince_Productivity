@@ -109,6 +109,7 @@ export const LIMITS = {
     journal: 20000,
     notes: 20000,
     blocker: 1000,
+    chatMessage: 2000,
     taskNote: {
         body: 5000,
         minutes: 720,
