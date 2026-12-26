@@ -27,6 +27,8 @@ class ChatItemResource extends JsonResource
             'question' => $data['question'] ?? null,
             'choices' => $data['choices'] ?? [],
             'amount' => $data['amount'] ?? null,
+            'amounts' => $data['amounts'] ?? [],
+            'notice' => $this->state === 'draft' ? ($data['notice'] ?? null) : null,
             'transaction_type' => $this->kind === 'money' ? $data['type'] : null,
             'account_id' => $data['account_id'] ?? null,
             'to_account_id' => $data['to_account_id'] ?? null,

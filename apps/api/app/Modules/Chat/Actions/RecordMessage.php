@@ -4,6 +4,8 @@ namespace App\Modules\Chat\Actions;
 
 use App\Modules\Chat\Models\ChatItem;
 use App\Modules\Chat\Models\ChatMessage;
+use App\Modules\Chat\Services\Advisor;
+use App\Modules\Chat\Services\MoneyAnswers;
 use App\Modules\Chat\Services\Parser;
 use App\Modules\Settings\Services\SettingsRegistry;
 use App\Modules\Users\Models\User;
@@ -17,14 +19,13 @@ final class RecordMessage
     private const UNSAVED = [
         'missed' => 'You said this didn’t happen, so I left it out',
         'plan' => 'This sounds like a plan, not something done, so add it in Tasks',
-        'question' => 'I only record what you did, so I can’t answer this',
-        'loan' => 'Borrowed and lent money needs both accounts, so record it in Money',
+        'question' => 'I can answer questions about your spending, income, budgets, balances and debts, but not this one',
         'unclear' => 'I couldn’t tell what you did here',
     ];
 
     private const SWITCHES = ['money' => 'Money', 'journal' => 'Journal'];
 
-    public function __construct(private readonly Parser $parser, private readonly SaveItem $save, private readonly SettingsRegistry $settings) {}
+    public function __construct(private readonly Parser $parser, private readonly SaveItem $save, private readonly SettingsRegistry $settings, private readonly Advisor $advisor, private readonly MoneyAnswers $answers) {}
 
     public function handle(User $user, string $body, string $key, Carbon $day): ChatMessage
     {
@@ -48,8 +49,12 @@ final class RecordMessage
         $rules = $this->settings->resolve($user->settings)['chat'];
         $left = [];
         $states = [];
-        foreach ($this->parser->parse($body, $day) as $entry) {
-            if (isset(self::UNSAVED[$entry['kind']])) {
+        $answers = [];
+        foreach ($this->entries($user, $body, $day, $rules['money']) as $entry) {
+            $answer = $entry['kind'] === 'question' && $rules['money'] ? $this->answers->answer($user, $entry['title'], $day) : null;
+            if ($answer !== null) {
+                $answers[] = $answer;
+            } elseif (isset(self::UNSAVED[$entry['kind']])) {
                 $left[] = self::UNSAVED[$entry['kind']].': “'.Str::limit($entry['title'], 80).'”.';
             } elseif (isset(self::SWITCHES[$entry['kind']]) && ! $rules[$entry['kind']]) {
                 $left[] = self::SWITCHES[$entry['kind']].' is turned off in the Chat settings, so I left this out: “'.Str::limit($entry['title'], 80).'”.';
@@ -58,12 +63,21 @@ final class RecordMessage
             }
         }
 
-        $message->update(['reply' => Str::limit($this->reply($states, $left), 990)]);
+        $message->update(['reply' => Str::limit($this->reply($states, $left, $answers), 990)]);
 
         return $message;
     }
 
-    private function reply(array $states, array $left): string
+    private function entries(User $user, string $body, Carbon $day, bool $money): array
+    {
+        return collect($this->parser->parse($body, $day))->flatMap(function (array $entry) use ($user, $money) {
+            $spending = $money ? $entry['spending'] ?? [] : [];
+
+            return $spending && collect($spending)->every(fn (array $item) => $this->advisor->spends($user, $item['title'])) ? $spending : [$entry];
+        })->all();
+    }
+
+    private function reply(array $states, array $left, array $answers): string
     {
         $counts = array_count_values($states);
         $saved = $counts[ChatItem::SAVED] ?? 0;
@@ -75,6 +89,8 @@ final class RecordMessage
             ...$left,
         ]);
 
-        return $lines ? implode(' ', $lines) : 'Tell me what you did, like “worked on Acme for 2 hours” or “spent 200 on lunch”.';
+        $reply = implode("\n\n", array_filter([...$answers, implode(' ', $lines)]));
+
+        return $reply !== '' ? $reply : 'Tell me what you did, like “worked on Acme for 2 hours” or “spent 200 on lunch”.';
     }
 }

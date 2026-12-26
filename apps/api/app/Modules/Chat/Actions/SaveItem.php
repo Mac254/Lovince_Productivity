@@ -31,13 +31,13 @@ final class SaveItem
             'state' => ChatItem::DRAFT,
             'title' => Str::limit($entry['title'], 190),
             'date' => $entry['date'],
-            'data' => collect($entry)->except(['kind', 'title', 'date'])->all(),
+            'data' => collect($entry)->except(['kind', 'title', 'date', 'spending'])->all(),
         ]);
         $item->user()->associate($user);
         $item->message()->associate($message);
 
         match ($entry['kind']) {
-            'money' => $this->merge($item, $this->advisor->money($user, $entry['type'], $entry['title'], $entry['text'])),
+            'money' => $this->merge($item, $this->advisor->money($user, $entry)),
             'journal' => $this->journalEntry($user, $item, $entry),
             'reading' => $this->reading($user, $item),
             default => $this->activity($user, $item),

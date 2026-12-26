@@ -37,7 +37,7 @@ class ChatSettings extends SettingsModule
             ], 'clear', 'Money, repeats and unclear matches are always checked with you first.'),
             Setting::toggle('match_tasks', 'Tick off open tasks', true, 'Finish the open task your message matches. When off, a new finished task is added instead.'),
             Setting::toggle('reading', 'Reading and podcasts', true, 'Log books and podcasts on your shelf. When off, they’re added as finished tasks.'),
-            Setting::toggle('money', 'Money', true, 'Prepare a transaction when you mention money you spent, received or moved.'),
+            Setting::toggle('money', 'Money', true, 'Prepare transactions and debts you mention, and answer questions about your spending, budgets and balances.'),
             Setting::toggle('journal', 'Journal', true, 'Write to your journal, and draft an entry from what a day has recorded.'),
             Setting::toggle('tracked_time', 'Use my trained model', true, 'It recognises the project you mention and offers the time tracked on it that day.'),
             Setting::toggle('suggest_types', 'Suggest task types', true, 'Offer a type learned from your own tasks.'),

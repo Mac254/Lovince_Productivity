@@ -3,10 +3,12 @@
 Say what you did in plain words and it is recorded. Everything runs in this app on this computer: no language model, no network.
 
 - `POST /api/v1/chat/messages` (`body`, `client_key`, optional `said_on`) reads a message and records it; sending the same `client_key` again returns the first result. `GET chat/messages` lists the newest 50.
-- `Parser` splits a message into entries with rules: days, durations, amounts and what kind of thing each one is. Plans, questions and things that did not happen are never saved.
+- `Parser` splits a message into entries with rules: days, durations, amounts and what kind of thing each one is. Plans, questions and things that did not happen are never saved as entries.
 - Finished work completes the one open task it matches, or is added as a completed task; time goes to the work log. "Worked on…" adds time to a matching open task and leaves it open. Books and podcasts on the shelf go to their reading log, "journal: …" and feelings to the day's journal entry.
 - "Add to my journal for Friday: …" writes to that day. "Write my journal for yesterday" without text drafts one from what that day has recorded (finished tasks, work log, tracked projects); `POST chat/items/{item}/journal` saves the draft as you edited it.
 - When two open tasks fit, or the day already has the same entry, the item stays a draft until `POST chat/items/{item}/confirm`.
+- `MoneyParser` reads one or several amounts from a message; when it can't tell which amount is meant the draft lists them. Borrowing, lending and repayments become transfers with your credit (“Owed to…”) and other (“Owed by…”) accounts.
+- `MoneyAnswers` answers questions about spending, income, budgets, balances and debts with the Accounting module's own `Statement` and `Ledger`, so the figures match the Money pages.
 - Money is always a draft until `POST chat/items/{item}/transaction`, which uses the Accounting validation and ledger.
 - `POST chat/items/{item}/undo` takes an entry back (money is voided) unless you have edited it since.
 - `Learner` is a small Naive Bayes model built from your own tasks and transactions on each message, so correcting a task's type or a transaction's category teaches it. Its guess at a task's type is only a suggestion (`POST chat/items/{item}/type` accepts it): on past entries it was right about 60% of the time, against about 90% for spending categories.

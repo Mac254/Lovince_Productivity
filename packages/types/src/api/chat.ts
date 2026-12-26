@@ -20,6 +20,8 @@ export interface ChatItem {
     question: 'which' | 'again' | 'full' | 'journal' | 'save' | null;
     choices: { id: number; title: string }[];
     amount: string | null;
+    amounts: string[];
+    notice: string | null;
     transaction_type: TransactionType | null;
     account_id: number | null;
     to_account_id: number | null;

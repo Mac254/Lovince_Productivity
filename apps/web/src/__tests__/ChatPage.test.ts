@@ -23,6 +23,8 @@ const item: ChatItem = {
     question: null,
     choices: [],
     amount: null,
+    amounts: [],
+    notice: null,
     transaction_type: null,
     account_id: null,
     to_account_id: null,
@@ -88,6 +90,26 @@ describe('ChatPage', () => {
         await flushPromises();
         expect(add).toHaveBeenCalledWith(1);
         expect(page.text()).not.toContain('tracked on');
+        page.unmount();
+    });
+
+    it('asks which amount was meant and says when a debt account is missing', async () => {
+        const draft: ChatItem = {
+            ...item,
+            kind: 'money',
+            state: 'draft',
+            amounts: ['13', '1000'],
+            notice: 'Add an account for this debt.',
+        };
+        vi.spyOn(api.chat, 'list').mockResolvedValue([{ ...reply('spent 13 on 1000', 'key-1'), items: [draft] }]);
+        const page = await open();
+        expect(page.text()).toContain('Add an account for this debt.');
+
+        await page
+            .findAll('button')
+            .find((entry) => entry.text() === 'KES 1000')!
+            .trigger('click');
+        expect(page.findAll('input').some((input) => (input.element as HTMLInputElement).value === '1000')).toBe(true);
         page.unmount();
     });
 

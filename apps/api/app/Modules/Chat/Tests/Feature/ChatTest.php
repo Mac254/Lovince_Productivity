@@ -216,6 +216,87 @@ class ChatTest extends TestCase
         $this->assertSame(0, JournalEntry::query()->count());
     }
 
+    private function account(string $name, string $type, array $extra = []): FinancialAccount
+    {
+        return FinancialAccount::factory()->for($this->user)->create(['name' => $name, 'type' => $type, 'currency' => 'KES', ...$extra]);
+    }
+
+    private function record(array $input): void
+    {
+        $this->postJson('/api/v1/accounting/transactions', ['date' => '2026-12-20', 'description' => 'Entry', ...$input], ['Idempotency-Key' => (string) Str::uuid()])->assertCreated();
+    }
+
+    public function test_several_amounts_and_bare_everyday_spending_become_drafts(): void
+    {
+        $this->account('Mobile', 'mobile_money');
+
+        $this->say('bought airtime 50 and lunch 200')
+            ->assertJsonPath('data.items.*.amount', ['50', '200'])
+            ->assertJsonPath('data.items.*.state', ['draft', 'draft']);
+        $this->say('lunch 250')->assertJsonPath('data.items.0.kind', 'money')->assertJsonPath('data.items.0.amount', '250');
+        $this->say('Meeting room 250')->assertJsonPath('data.items.0.kind', 'task');
+        $this->say('spent 13 on a charge for the KES 1000 sent to Sam')
+            ->assertJsonCount(1, 'data.items')
+            ->assertJsonPath('data.items.0.amount', null)
+            ->assertJsonPath('data.items.0.amounts', ['13', '1000']);
+        $this->assertSame(0, Transaction::query()->count());
+    }
+
+    public function test_debts_move_between_the_right_accounts(): void
+    {
+        $mobile = $this->account('Mobile', 'mobile_money');
+        $owed = $this->account('Owed to Sam', 'credit');
+        $lent = $this->account('Owed by Ann', 'other', ['archived_at' => now()]);
+        $this->record(['type' => 'income', 'account_id' => $mobile->id, 'amount' => '5000']);
+
+        foreach (['borrowed 300 from Sam' => [$owed->id, $mobile->id], 'paid Sam back 300' => [$mobile->id, $owed->id]] as $text => [$from, $to]) {
+            $this->say($text)
+                ->assertJsonPath('data.items.0.transaction_type', 'transfer')
+                ->assertJsonPath('data.items.0.account_id', $from)
+                ->assertJsonPath('data.items.0.to_account_id', $to)
+                ->assertJsonPath('data.items.0.notice', null);
+        }
+        $this->assertStringContainsString($lent->name, $this->say('lent Ann 200')->assertJsonPath('data.items.0.to_account_id', null)->json('data.items.0.notice'));
+        $this->assertStringContainsString('Owed by Joe', $this->say('lent Joe 200')->json('data.items.0.notice'));
+    }
+
+    public function test_it_answers_money_questions_from_the_users_own_ledger(): void
+    {
+        $mobile = $this->account('Mobile', 'mobile_money');
+        $owed = $this->account('Owed to Sam', 'credit');
+        $food = Category::factory()->for($this->user)->create(['kind' => 'expense', 'name' => 'Food']);
+        $this->record(['type' => 'income', 'account_id' => $mobile->id, 'amount' => '5000']);
+        $this->record(['type' => 'expense', 'account_id' => $mobile->id, 'category_id' => $food->id, 'amount' => '1250.50', 'description' => 'Pilau']);
+        $this->record(['type' => 'expense', 'account_id' => $mobile->id, 'category_id' => $food->id, 'amount' => '99', 'date' => '2026-11-20']);
+        $this->record(['type' => 'transfer', 'account_id' => $owed->id, 'to_account_id' => $mobile->id, 'amount' => '400']);
+        $this->postJson('/api/v1/accounting/budgets', ['category_id' => $food->id, 'amount' => '1000', 'currency' => 'KES'])->assertCreated();
+
+        $stranger = User::factory()->create();
+        $theirs = FinancialAccount::factory()->for($stranger)->create(['name' => 'Secret', 'currency' => 'KES']);
+        $this->actingAs($stranger);
+        $this->record(['type' => 'expense', 'account_id' => $theirs->id, 'amount' => '7777', 'description' => 'Pilau']);
+        $this->actingAs($this->user);
+
+        foreach ([
+            'how much did I spend on food this month?' => 'You spent KES 1,250.50 on Food this month.',
+            'how much did I spend on food in November?' => 'You spent KES 99 on Food in November 2026.',
+            'how much did I spend on pilau?' => 'You spent KES 1,250.50 this month across 1 entry that mentions “pilau”.',
+            'am I over budget on food?' => 'Food: KES 1,250.50 of KES 1,000, KES 250.50 over',
+            'how much do I have?' => 'Mobile: KES 4,050.50',
+            'what do I owe Sam?' => 'Owed to Sam: you owe KES 400',
+            'how much did I earn this month?' => 'You received KES 5,000 this month.',
+            'how much did I spend three weeks ago?' => 'but not this one',
+            'what is the weather?' => 'but not this one',
+        ] as $question => $expected) {
+            $reply = $this->say($question)->assertJsonCount(0, 'data.items')->json('data.reply');
+            $this->assertStringContainsString($expected, $reply, $question);
+            $this->assertStringNotContainsString('Secret', $reply);
+        }
+
+        $this->set(['money' => false]);
+        $this->assertStringNotContainsString('KES', $this->say('how much do I have?')->json('data.reply'));
+    }
+
     private function set(array $settings): void
     {
         $this->patchJson('/api/v1/settings', ['chat' => $settings])->assertOk();

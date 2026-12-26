@@ -81,6 +81,21 @@ async function submit(): Promise<void> {
 
 <template>
     <form class="flex flex-col gap-4" novalidate @submit.prevent="submit">
+        <Alert v-if="item.notice" tone="warning">{{ item.notice }}</Alert>
+        <div v-if="item.amounts.length" class="flex flex-col gap-3">
+            <p class="text-label">You mentioned more than one amount. Which is it?</p>
+            <div class="flex flex-wrap gap-2">
+                <Button
+                    v-for="amount in item.amounts"
+                    :key="amount"
+                    variant="outline"
+                    size="sm"
+                    @click="form.amount = amount"
+                >
+                    {{ currency }} {{ amount }}
+                </Button>
+            </div>
+        </div>
         <SegmentedControl v-model="form.type" label="Kind of transaction" :options="kinds" />
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Input

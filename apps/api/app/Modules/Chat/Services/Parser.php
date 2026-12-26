@@ -2,6 +2,7 @@
 
 namespace App\Modules\Chat\Services;
 
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -19,6 +20,8 @@ final class Parser
 
     private const LONGEST = 720;
 
+    public function __construct(private readonly MoneyParser $money = new MoneyParser) {}
+
     public function parse(string $text, Carbon $today): array
     {
         $text = trim((string) preg_replace(['/\b([ap])\.m\.?/i', '/[ \t]+/', '/[’‘]/u'], ['$1m', ' ', "'"], $text));
@@ -32,8 +35,7 @@ final class Parser
         $date = $today->copy();
         foreach ($this->sentences($text) as $sentence) {
             foreach ($this->clauses($sentence) as $clause) {
-                $entry = $this->clause($clause, $date, $today);
-                if ($entry) {
+                foreach ($this->clause($clause, $date, $today) as $entry) {
                     $date = $entry['date']->copy();
                     $entries[] = $entry;
                 }
@@ -98,6 +100,11 @@ final class Parser
 
         $clauses = [];
         foreach ($pieces as $piece) {
+            if ($clauses && preg_match('/^(?:paid|sent)\s+(?:to|by|via|from|with)\b[^\d]*$|^(?:paid|sent)$/i', $piece) && preg_match('/\d/', $clauses[count($clauses) - 1])) {
+                $clauses[count($clauses) - 1] .= ", {$piece}";
+
+                continue;
+            }
             if ($clauses && str_word_count($clauses[count($clauses) - 1]) < 2) {
                 $clauses[count($clauses) - 1] .= " and {$piece}";
 
@@ -116,42 +123,45 @@ final class Parser
         })->map(fn (string $clause) => trim($clause))->filter()->values()->all();
     }
 
-    private function clause(string $clause, Carbon $date, Carbon $today): ?array
+    private function clause(string $clause, Carbon $date, Carbon $today): array
     {
         $original = trim($clause, " \t.!,");
         if ($original === '') {
-            return null;
+            return [];
         }
-        if (str_ends_with($clause, '?') || preg_match('/^(?:what|how|when|why|who|where|which|show|can you|could you|did i|have i)\b/i', $original)) {
-            return $this->entry('question', $original, $date);
+        if (str_ends_with($clause, '?') || preg_match('/^(?:what|how|when|why|who|where|which|show|who|am i|do i|does|is my|are my|can you|could you|did i|have i)\b|^(?:my\s+)?(?:balances?|budgets?)$/i', $original)) {
+            return [$this->entry('question', $original, $date)];
         }
         if (preg_match('/^(?:hi|hello|hey|yo|thanks|thank you|ok|okay|good (?:morning|afternoon|evening|night))\b[\s\w]{0,12}$/i', $original)) {
-            return $this->entry('greeting', $original, $date);
+            return [$this->entry('greeting', $original, $date)];
         }
         if (preg_match('/\b(?:didn\'?t|did not|haven\'?t|have not|couldn\'?t|could not|wasn\'?t able|never|forgot to|skipped)\b/i', $original)) {
-            return $this->entry('missed', $original, $date);
+            return [$this->entry('missed', $original, $date)];
         }
         if (preg_match('/\b(?:tomorrow|next (?:week|month|'.self::WEEKDAYS.')|i will|i\'ll|will|going to|gonna|need to|have to|must|plan to|planning to|remind me|should|want to)\b/i', $original)) {
-            return $this->entry('plan', $original, $date);
+            return [$this->entry('plan', $original, $date)];
         }
 
         [$rest, $day] = $this->takeDate($original, $today);
         $day ??= $date;
 
         if (preg_match('/^(?:i\s+)?(?:feel|feeling|felt|i\'m|am|it was|today was|today is|yesterday was|the day was|grateful|thankful)\b/i', $original)) {
-            return $this->entry('journal', $original, $day);
+            return [$this->entry('journal', $original, $day)];
         }
 
         [$rest, $minutes] = $this->takeDuration($rest);
         $rest = $this->trimLead($rest);
 
-        $money = $this->money($rest);
-        if ($money) {
-            return $this->entry($money['kind'], $money['title'], $day, ['amount' => $money['amount'], 'type' => $money['type'], 'text' => $original]);
+        $spending = array_map(
+            fn (array $money) => $this->entry('money', $money['title'], $day, [...Arr::except($money, 'title'), 'text' => $original]),
+            $this->money->read($rest),
+        );
+        if ($spending && $this->mentionsMoney($rest)) {
+            return $spending;
         }
 
         if ($rest === '' || ! preg_match('/[a-z]{2}/i', $rest)) {
-            return $this->entry('unclear', $original, $day);
+            return [$this->entry('unclear', $original, $day)];
         }
 
         $reading = preg_match('/^(?:finished\s+)?(?:read|reading|listened|listening)\b/i', $rest) === 1;
@@ -160,9 +170,15 @@ final class Parser
             : 0;
         $ongoing = preg_match('/^(?:worked on|working on|continued|continuing|started|starting)\b/i', $rest) === 1;
 
-        return $this->entry($reading ? 'reading' : 'activity', Str::ucfirst($rest), $day, [
+        return [$this->entry($reading ? 'reading' : 'activity', Str::ucfirst($rest), $day, [
             'minutes' => $minutes, 'chapters' => $chapters, 'ongoing' => $ongoing, 'text' => Str::ucfirst($original),
-        ]);
+            ...($spending && ! $reading ? ['spending' => $spending] : []),
+        ])];
+    }
+
+    private function mentionsMoney(string $text): bool
+    {
+        return preg_match('/\b(?:'.MoneyParser::VERBS.')\b|(?<![a-z])(?:kes|kshs?|sh)\.?\s*\d|\d\s*(?:(?:kes|kshs?|bob|shillings?)\b|\/[=-])/i', $text) === 1;
     }
 
     private function takeDate(string $text, Carbon $today): array
@@ -235,38 +251,6 @@ final class Parser
         }
 
         return $hour * 60 + $minute;
-    }
-
-    private function money(string $text): ?array
-    {
-        $verbs = '/\b(spent|paid|bought|cost|sent|received|earned|collected|got|borrowed|lent|repaid|withdrew|moved|transferred|saved)\b/i';
-        if (! preg_match($verbs, $text, $verb)) {
-            return null;
-        }
-
-        $marked = '/'.self::CURRENCY.'\s*('.self::NUMBER.')|('.self::NUMBER.')\s*(?:kes|kshs?|bob|shillings?|\/=|\/-)(?!\w)/i';
-        $bare = '/\b(?:spent|paid|cost|sent|received|earned|collected|got|borrowed|lent|repaid|withdrew|moved|transferred|saved|for|at)\s+('.self::NUMBER.')(?!\s*(?::|am\b|pm\b|%))|('.self::NUMBER.')$/i';
-        if (! preg_match($marked, $text, $match) && ! preg_match($bare, $text, $match)) {
-            return null;
-        }
-
-        $raw = strtolower(str_replace([',', ' '], '', ($match[1] ?? '') !== '' ? $match[1] : $match[2]));
-        $amount = str_ends_with($raw, 'k') ? (string) ((float) $raw * 1000) : $raw;
-        $word = strtolower($verb[1]);
-        $type = match (true) {
-            in_array($word, ['received', 'earned', 'collected'], true) || ($word === 'got' && ! preg_match('/\bfor\s/i', $text)) || preg_match('/\b(?:got|was) paid\b/i', $text) => 'income',
-            in_array($word, ['moved', 'transferred', 'saved', 'withdrew'], true) => 'transfer',
-            default => 'expense',
-        };
-
-        $number = ($match[1] ?? '') !== '' ? $match[1] : $match[2];
-        $title = preg_replace('/(?:\b(?:for|at|of)\s+)?(?:'.self::CURRENCY.'\s*)?'.preg_quote($number, '/').'\s*(?:kes|kshs?|bob|shillings?|\/=|\/-)?/i', ' ', $text, 1);
-        if (in_array($word, ['spent', 'paid', 'bought', 'cost', 'got'], true)) {
-            $title = preg_replace('/^\s*(?:spent|paid|bought|cost|got(?: paid)?)\b\s*(?:on|for)?/i', '', $title);
-        }
-        $title = Str::ucfirst($this->tidy($title)) ?: ['income' => 'Money received', 'transfer' => 'Transfer', 'expense' => 'Expense'][$type];
-
-        return ['kind' => in_array($word, ['borrowed', 'lent', 'repaid'], true) ? 'loan' : 'money', 'amount' => $amount, 'type' => $type, 'title' => $title];
     }
 
     private function trimLead(string $text): string
