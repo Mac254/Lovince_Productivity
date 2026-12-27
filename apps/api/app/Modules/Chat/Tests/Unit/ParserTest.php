@@ -104,6 +104,10 @@ class ParserTest extends TestCase
             ['just now washed clothes', ['activity|Washed clothes|Sun']],
             ['watched a movie', ['moment|Watched a movie|Sun']],
             ['went for a walk', ['moment|Went for a walk|Sun']],
+            ['i learned alot today', ['moment|Learned alot|Sun']],
+            ['spent time with family from 7:50 pm to 9:35 pm', ['moment|Spent time with family|Sun|105']],
+            ['family time 7:25 - 9 55 pm', ['moment|Family time|Sun|150']],
+            ['prepared my self and went to look for a gift', ['moment|Prepared my self|Sun', 'moment|Went to look for a gift|Sun']],
         ]);
     }
 
