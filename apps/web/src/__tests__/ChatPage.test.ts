@@ -17,6 +17,9 @@ const item: ChatItem = {
     chapters: 0,
     ongoing: false,
     created: true,
+    planned: false,
+    due: null,
+    likely_work: false,
     suggested_type: null,
     suggested_time: null,
     text: null,
@@ -37,6 +40,7 @@ const reply = (body: string, key: string): ChatMessage => ({
     reply: 'Saved.',
     created_at: '2026-12-20T10:00:00Z',
     items: [item],
+    changed: [],
 });
 
 async function open() {
@@ -76,6 +80,22 @@ describe('ChatPage', () => {
         await page.get('button[aria-label="Undo Washed the car"]').trigger('click');
         await flushPromises();
         expect(page.text()).toContain('Not saved');
+        page.unmount();
+    });
+
+    it('offers to keep a moment and updates an earlier card from a later message', async () => {
+        const moment: ChatItem = { ...item, kind: 'moment', state: 'draft', question: 'keep', created: false };
+        const send = vi.spyOn(api.chat, 'send');
+        send.mockResolvedValueOnce({ ...reply('my friend came over', 'k1'), items: [moment] });
+        const page = await open();
+        await say(page, 'my friend came over');
+        expect(page.findAll('button').some((button) => button.text() === 'Add to journal')).toBe(true);
+
+        const kept: ChatItem = { ...moment, kind: 'journal', state: 'saved', question: null };
+        send.mockResolvedValueOnce({ ...reply('yes', 'k2'), id: 2, items: [], changed: [kept] });
+        await say(page, 'yes');
+        expect(page.text()).toContain('Added to your journal');
+        expect(page.findAll('button').some((button) => button.text() === 'Add to journal')).toBe(false);
         page.unmount();
     });
 

@@ -18,7 +18,12 @@ const draft = ref('');
 const conversation = ref<{ toEnd: () => Promise<void> } | null>(null);
 const toEnd = () => conversation.value?.toEnd();
 const sending = ref<string | null>(null);
-const examples = ['Worked on the website for 2 hours', 'Spent 200 on lunch', 'Yesterday I cleaned the house'];
+const examples = [
+    'Worked on the website for 2 hours',
+    'Spent 200 on lunch',
+    'Remind me to call Sam tomorrow',
+    'How was my week?',
+];
 
 const waiting = computed(() => outbox.pending.filter((change) => change.kind === 'chat'));
 const count = computed(() => messages.value.length * 2 + waiting.value.length + (sending.value ? 1 : 0));
@@ -57,7 +62,9 @@ async function send(body: string): Promise<void> {
     sending.value = body;
     void toEnd();
     try {
-        messages.value = [...messages.value, await api.chat.send(input)];
+        const message = await api.chat.send(input);
+        message.changed.forEach(swap);
+        messages.value = [...messages.value, message];
         void toEnd();
         refresh();
     } catch (e) {
@@ -69,18 +76,31 @@ async function send(body: string): Promise<void> {
     }
 }
 
-function replace(item: ChatItem): void {
+function swap(item: ChatItem): void {
     messages.value = messages.value.map((message) => ({
         ...message,
         items: message.items.map((entry) => (entry.id === item.id ? item : entry)),
     }));
+}
+
+function replace(item: ChatItem): void {
+    swap(item);
     refresh();
 }
+
+const shown = (message: ChatMessage) =>
+    message.items.filter(
+        (item) => item.kind !== 'moment' || (item.state === 'draft' && message.id === messages.value.at(-1)?.id),
+    );
 </script>
 
 <template>
     <div class="flex h-(--conversation-height) min-h-96 flex-col gap-6">
-        <PageHeader title="Chat" title-id="page-title" description="Say what you did and it’s recorded for you.">
+        <PageHeader
+            title="Chat"
+            title-id="page-title"
+            description="Talk about your day, and ask about it. What you finish, plan and spend is recorded for you."
+        >
             <template #actions>
                 <IconButton
                     icon="settings"
@@ -104,18 +124,18 @@ function replace(item: ChatItem): void {
             <EmptyState
                 v-else-if="empty"
                 icon="chat"
-                title="What did you do today?"
-                message="Write it the way you’d say it. Several things in one message is fine."
+                title="How’s your day going?"
+                message="Write it the way you’d say it. You can also ask what’s left or for a report on your week."
             />
 
             <template v-for="message in messages" :key="message.id">
                 <ConversationMessage from="user">{{ message.body }}</ConversationMessage>
                 <ConversationMessage from="assistant">
                     {{ message.reply }}
-                    <template v-if="message.items.length" #attachments>
+                    <template v-if="shown(message).length" #attachments>
                         <ul class="flex w-full max-w-form flex-col gap-3">
                             <ChatItemCard
-                                v-for="item in message.items"
+                                v-for="item in shown(message)"
                                 :key="item.id"
                                 :item="item"
                                 :accounts="accounts"
@@ -139,8 +159,8 @@ function replace(item: ChatItem): void {
             <template #composer>
                 <ConversationComposer
                     v-model="draft"
-                    label="What did you do?"
-                    placeholder="What did you do?"
+                    label="Message"
+                    placeholder="Tell me about your day"
                     :busy="!!sending"
                     :max-length="LIMITS.chatMessage"
                     :suggestions="empty ? examples : []"

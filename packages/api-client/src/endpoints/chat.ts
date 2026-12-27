@@ -18,6 +18,10 @@ export function chatEndpoints(http: HttpClient) {
             });
             return data.data;
         },
+        async keep(id: number, as: 'journal' | 'task'): Promise<ChatItem> {
+            const { data } = await http.post<Resource<ChatItem>>(`/chat/items/${id}/keep`, { as });
+            return data.data;
+        },
         async saveJournal(id: number, body: string): Promise<ChatItem> {
             const { data } = await http.post<Resource<ChatItem>>(`/chat/items/${id}/journal`, { body });
             return data.data;

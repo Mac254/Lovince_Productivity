@@ -18,17 +18,24 @@ const icons: Record<ChatItem['kind'], IconName> = {
     reading: 'book',
     journal: 'journal',
     money: 'wallet',
+    moment: 'chat',
+    moved: 'calendar-check',
 };
 const outcome = computed(() => {
     if (props.item.state === 'undone') return 'Not saved';
     if (props.item.state === 'draft') return 'Needs your OK';
     if (props.item.kind === 'task') {
+        if (props.item.planned) return props.item.due ? 'Added to your tasks' : 'Added to your tasks, no date yet';
         if (props.item.ongoing) return 'Time added to the open task';
         return props.item.created ? 'Added as done' : 'Ticked off';
     }
-    return { reading: 'Added to the reading log', journal: 'Added to your journal', money: 'Recorded' }[
-        props.item.kind
-    ];
+    return {
+        reading: 'Added to the reading log',
+        journal: 'Added to your journal',
+        money: 'Recorded',
+        moment: 'Not saved',
+        moved: 'Due today now',
+    }[props.item.kind];
 });
 const confirmLabel = computed(() => {
     if (props.item.question === 'which') return 'Something else, add it';
@@ -36,10 +43,15 @@ const confirmLabel = computed(() => {
 });
 const account = computed(() => props.accounts.find((entry) => entry.id === props.item.account_id));
 const category = computed(() => props.categories.find((entry) => entry.id === props.item.category_id));
+const day = computed(() => {
+    const date = props.item.planned ? props.item.due : props.item.date;
+    if (!date) return null;
+    return date === todayIso() ? 'Today' : formatDate(date);
+});
 const details = computed(() =>
     [
         outcome.value,
-        props.item.date === todayIso() ? 'Today' : formatDate(props.item.date),
+        day.value,
         props.item.minutes && formatMinutes(props.item.minutes),
         props.item.chapters && `${props.item.chapters} ${props.item.chapters === 1 ? 'chapter' : 'chapters'}`,
         props.item.amount &&
@@ -66,12 +78,27 @@ async function run(work: () => Promise<ChatItem>, failure: string): Promise<void
 const confirm = (taskId?: number) => run(() => api.chat.confirm(props.item.id, taskId), 'Could not save it.');
 const acceptType = () => run(() => api.chat.acceptType(props.item.id), 'Could not set the type.');
 const addTime = () => run(() => api.chat.addTrackedTime(props.item.id), 'Could not add the time.');
+const keep = (as: 'journal' | 'task') => run(() => api.chat.keep(props.item.id, as), 'Could not save it.');
 const saveJournal = () => run(() => api.chat.saveJournal(props.item.id, journal.value.trim()), 'Could not save it.');
 const undo = () => run(() => api.chat.undo(props.item.id), 'Could not undo it.');
 </script>
 
 <template>
-    <li class="flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-surface p-4">
+    <li v-if="item.kind === 'moment'" class="flex flex-wrap gap-2">
+        <Button
+            :variant="item.likely_work ? 'primary' : 'outline'"
+            size="sm"
+            icon-start="check"
+            :disabled="busy"
+            @click="keep('task')"
+            >Save as done</Button
+        >
+        <Button variant="outline" size="sm" icon-start="journal" :disabled="busy" @click="keep('journal')"
+            >Add to journal</Button
+        >
+        <Button variant="ghost" size="sm" :disabled="busy" @click="undo">Don’t keep it</Button>
+    </li>
+    <li v-else class="flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-surface p-4">
         <div class="flex min-w-0 items-start gap-3">
             <Icon :name="icons[item.kind]" size="md" class="shrink-0 text-fg-muted" />
             <div class="flex min-w-0 flex-1 flex-col gap-1">
