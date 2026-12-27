@@ -73,10 +73,47 @@ export interface RoleInput {
     permissions: string[];
 }
 
+export interface UserSession {
+    ip: string | null;
+    device: string;
+    last_active_at: string;
+    is_this_one: boolean;
+}
+
+export interface UserProfile {
+    user: ManagedUser;
+    permissions: string[];
+    sessions: UserSession[] | null;
+}
+
+export const ACTIVITY_TYPES = ['sign-ins', 'accounts', 'roles'] as const;
+export type ActivityType = (typeof ACTIVITY_TYPES)[number];
+
+export interface ActivityFilters {
+    search?: string;
+    type?: ActivityType;
+    user?: number;
+    page?: number;
+}
+
+export interface ResourceUse {
+    id: number;
+    user: { id: number; name: string; email: string };
+    area: string;
+    ip: string;
+    device: string;
+    views: number;
+    changes: number;
+    last_used_at: string;
+}
+
 export interface AccessEvent {
     id: number;
     action: string;
     actor: string | null;
+    actor_role: string | null;
+    ip: string | null;
+    device: string | null;
     subject: string | null;
     details: Record<string, string | string[] | null> | null;
     created_at: string;

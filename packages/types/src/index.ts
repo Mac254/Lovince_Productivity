@@ -1,20 +1,25 @@
 export * from './generated/contract';
 
 export type { AuthSession, Me, Notes, User } from './models/user';
-export { ACCOUNT_STATUSES, REGISTRATION_MODES } from './models/access';
+export { ACCOUNT_STATUSES, ACTIVITY_TYPES, REGISTRATION_MODES } from './models/access';
 export type {
     Access,
     AccessEvent,
     AccountStatus,
+    ActivityFilters,
+    ActivityType,
     ManagedUser,
     ManagedUserInput,
     ManagedUserPage,
     PermissionGroup,
     RegistrationMode,
+    ResourceUse,
     Role,
     RoleInput,
     RoleRef,
     UserFilters,
+    UserProfile,
+    UserSession,
     UserWithPassword,
 } from './models/access';
 export type { GoalRef, IsoDate, IsoDateTime, Task, TaskCover } from './models/task';

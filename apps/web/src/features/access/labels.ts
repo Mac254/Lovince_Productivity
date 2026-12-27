@@ -1,4 +1,4 @@
-import type { AccessEvent, AccountStatus, RegistrationMode } from '@focus/types';
+import type { AccessEvent, AccountStatus, ActivityType, RegistrationMode } from '@focus/types';
 import type { BadgeTone } from '@focus/ui';
 
 export const accountStatusLabels: Record<AccountStatus, string> = {
@@ -25,7 +25,23 @@ export const registrationHelp: Record<RegistrationMode, string> = {
     open: 'Anyone who can open the app can create an account and start using it at once, as a Member.',
 };
 
+export const activityTypeLabels: Record<ActivityType, string> = {
+    'sign-ins': 'Sign-ins',
+    accounts: 'Accounts',
+    roles: 'Roles and sign-ups',
+};
+
+export const actionTone = (action: string): BadgeTone => {
+    if (/failed|locked_out|deleted|suspended/.test(action)) return 'danger';
+    return /created|approved|restored|registered|signed_in/.test(action) ? 'success' : 'neutral';
+};
+
 const actions: Record<string, string> = {
+    'auth.signed_in': 'Signed in',
+    'auth.signed_out': 'Signed out',
+    'auth.failed': 'Wrong password or email',
+    'auth.locked_out': 'Too many sign-in attempts',
+    'auth.password_changed': 'Changed their password',
     'user.registered': 'Signed up',
     'user.created': 'Account created',
     'user.updated': 'Details changed',

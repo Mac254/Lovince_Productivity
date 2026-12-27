@@ -11,7 +11,7 @@ import type { StartPage, ThemeChoice } from '@/stores/preferences';
 
 type FontPairing = Settings['appearance']['font'];
 
-type SettingsTab = 'account' | 'preferences' | 'features' | 'data';
+type SettingsTab = 'account' | 'preferences' | 'features' | 'data' | 'sign-ups';
 
 const auth = useAuthStore();
 const preferences = usePreferencesStore();
@@ -29,6 +29,9 @@ const tabs: TabItem<SettingsTab>[] = [
         : []),
     ...(['backup.export', 'backup.import', 'settings.update'].some(auth.can)
         ? ([{ value: 'data', label: 'Data', icon: 'download' }] as const)
+        : []),
+    ...(auth.can('access.manage_registration')
+        ? ([{ value: 'sign-ups', label: 'Sign-ups', icon: 'user-add' }] as const)
         : []),
 ];
 const tab = useTabQuery<SettingsTab>(
@@ -576,6 +579,7 @@ onMounted(() => void auth.refresh().catch(() => undefined));
                     :skip="['timer.chime', 'timer.auto_break', 'journal.font']"
                 />
             </template>
+            <template #sign-ups><RegistrationSettings /></template>
             <template #data>
                 <SettingsSection
                     id="data"

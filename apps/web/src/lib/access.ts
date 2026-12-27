@@ -34,7 +34,11 @@ export const pageAccess: Record<string, PageAccess> = {
     journal: 'journal.view',
     achievements: 'achievements.view',
     review: 'reviews.view',
-    users: ['access.view_users', 'access.manage_registration', 'access.view_activity'],
+    users: 'access.view_users',
+    'user-detail': 'access.view_users',
+    roles: 'access.view_users',
+    activity: 'access.view_activity',
+    'resource-use': 'access.view_activity',
 };
 
 type Can = (permission: string) => boolean;

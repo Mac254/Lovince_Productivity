@@ -2,6 +2,7 @@ import type { HttpClient } from '../client/createHttpClient';
 import type {
     AccessEvent,
     AccountStatus,
+    ActivityFilters,
     ManagedUser,
     ManagedUserInput,
     ManagedUserPage,
@@ -9,9 +10,11 @@ import type {
     PermissionGroup,
     RegistrationMode,
     Resource,
+    ResourceUse,
     Role,
     RoleInput,
     UserFilters,
+    UserProfile,
     UserWithPassword,
 } from '@focus/types';
 import type { RequestOptions } from './types';
@@ -31,6 +34,13 @@ export function accessEndpoints(http: HttpClient) {
         async users(filters: UserFilters = {}, options: RequestOptions = {}): Promise<ManagedUserPage> {
             const { data } = await http.get<ManagedUserPage>('/admin/users', { params: filters, ...options });
             return data;
+        },
+        async user(id: number, options: RequestOptions = {}): Promise<UserProfile> {
+            const { data } = await http.get<{ data: ManagedUser; meta: Omit<UserProfile, 'user'> }>(
+                `/admin/users/${id}`,
+                options,
+            );
+            return { user: data.data, ...data.meta };
         },
         async createUser(input: ManagedUserInput): Promise<UserWithPassword> {
             const { data } = await http.post<PasswordResponse>('/admin/users', input);
@@ -80,11 +90,15 @@ export function accessEndpoints(http: HttpClient) {
             const { data } = await http.put<Resource<{ mode: RegistrationMode }>>('/admin/registration', { mode });
             return data.data.mode;
         },
-        async activity(page: number, options: RequestOptions = {}): Promise<Paginated<AccessEvent>> {
-            const { data } = await http.get<Paginated<AccessEvent>>('/admin/activity', {
-                params: { page },
-                ...options,
-            });
+        async activity(filters: ActivityFilters = {}, options: RequestOptions = {}): Promise<Paginated<AccessEvent>> {
+            const { data } = await http.get<Paginated<AccessEvent>>('/admin/activity', { params: filters, ...options });
+            return data;
+        },
+        async usage(
+            filters: Omit<ActivityFilters, 'type'> = {},
+            options: RequestOptions = {},
+        ): Promise<Paginated<ResourceUse>> {
+            const { data } = await http.get<Paginated<ResourceUse>>('/admin/usage', { params: filters, ...options });
             return data;
         },
     };

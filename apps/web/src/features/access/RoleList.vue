@@ -39,12 +39,9 @@ onMounted(run);
 
 <template>
     <div class="flex flex-col gap-6">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-            <Text tone="muted"
-                >Everyone has one role. It decides which pages and actions they get for their own data.</Text
-            >
-            <Button v-if="auth.can('access.manage_roles')" icon-start="add" @click="open(null)">New role</Button>
-        </div>
+        <Button v-if="auth.can('access.manage_roles')" icon-start="add" class="self-start" @click="open(null)"
+            >New role</Button
+        >
         <ErrorState v-if="error" :message="error" @retry="run" />
         <div v-else-if="!data" class="grid gap-6 md:grid-cols-2"><Skeleton v-for="n in 3" :key="n" class="h-40" /></div>
         <ul v-else class="grid gap-6 md:grid-cols-2" :class="loading && 'opacity-60'">

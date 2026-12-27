@@ -253,7 +253,31 @@ export const router = createRouter({
                     path: 'users',
                     name: 'users',
                     component: () => import('@/pages/UsersPage.vue'),
-                    meta: { title: 'Users and access' },
+                    meta: { title: 'Users' },
+                },
+                {
+                    path: 'users/:id(\\d+)',
+                    name: 'user-detail',
+                    component: () => import('@/pages/UserDetailPage.vue'),
+                    meta: { title: 'User' },
+                },
+                {
+                    path: 'roles',
+                    name: 'roles',
+                    component: () => import('@/pages/RolesPage.vue'),
+                    meta: { title: 'Roles' },
+                },
+                {
+                    path: 'activity',
+                    name: 'activity',
+                    component: () => import('@/pages/ActivityPage.vue'),
+                    meta: { title: 'Activity' },
+                },
+                {
+                    path: 'resource-use',
+                    name: 'resource-use',
+                    component: () => import('@/pages/ResourceUsePage.vue'),
+                    meta: { title: 'Resource use' },
                 },
                 {
                     path: 'no-access',

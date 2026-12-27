@@ -117,6 +117,7 @@ declare module 'vue' {
     ReadingLogDialog: typeof import('./features/books/ReadingLogDialog.vue')['default']
     ReflectionText: typeof import('./features/reviews/ReflectionText.vue')['default']
     RegistrationSettings: typeof import('./features/access/RegistrationSettings.vue')['default']
+    ResourceUseList: typeof import('./features/access/ResourceUseList.vue')['default']
     ReviewTaskList: typeof import('./features/reviews/ReviewTaskList.vue')['default']
     RoadmapCard: typeof import('./features/roadmap/RoadmapCard.vue')['default']
     RoadmapItemDialog: typeof import('./features/roadmap/RoadmapItemDialog.vue')['default']

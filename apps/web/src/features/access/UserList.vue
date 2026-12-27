@@ -6,6 +6,7 @@ import { formatDate } from '@/lib/dates';
 import { accountStatusLabels, accountStatusTones } from './labels';
 
 const auth = useAuthStore();
+const router = useRouter();
 const toast = useToast();
 
 const search = ref('');
@@ -95,7 +96,12 @@ const resetPassword = (user: ManagedUser) =>
     });
 
 function menu(user: ManagedUser): MenuItem[] {
-    if (!user.manageable) return [];
+    const view = {
+        label: 'View',
+        icon: 'eye' as const,
+        onSelect: () => void router.push({ name: 'user-detail', params: { id: user.id } }),
+    };
+    if (!user.manageable) return [view];
     const items: (MenuItem & { needs: string; when?: boolean })[] = [
         { label: 'Edit', icon: 'edit', needs: 'access.update_users', onSelect: () => edit(user) },
         {
@@ -134,7 +140,7 @@ function menu(user: ManagedUser): MenuItem[] {
             onSelect: () => (deleting.value = user),
         },
     ];
-    return items.filter((item) => auth.can(item.needs) && item.when !== false);
+    return [view, ...items.filter((item) => auth.can(item.needs) && item.when !== false)];
 }
 
 const lastSeen = (user: ManagedUser) =>
@@ -185,9 +191,12 @@ const lastSeen = (user: ManagedUser) =>
                                 <div class="flex min-w-0 items-center gap-3">
                                     <Avatar :name="user.name" size="sm" class="max-sm:hidden" />
                                     <div class="flex min-w-0 flex-col items-start gap-1">
-                                        <span class="font-medium break-words">
+                                        <RouterLink
+                                            :to="{ name: 'user-detail', params: { id: user.id } }"
+                                            class="font-medium break-words underline-offset-4 hover:underline"
+                                        >
                                             {{ user.name }}<template v-if="user.is_you"> (you)</template>
-                                        </span>
+                                        </RouterLink>
                                         <Text as="span" role="caption" tone="muted" class="break-all">{{
                                             user.email
                                         }}</Text>

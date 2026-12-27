@@ -123,6 +123,8 @@ function onQuickTaskSaved(): void {
     goals.reset();
     void dashboard.invalidate();
 }
+
+const plain = new Set(['chat', 'users', 'user-detail', 'roles', 'activity', 'resource-use']);
 </script>
 
 <template>
@@ -384,7 +386,7 @@ function onQuickTaskSaved(): void {
         <SidebarNav @navigate="drawerOpen = false" />
     </Sheet>
 
-    <FloatingActions v-if="$route.name !== 'chat' && $route.name !== 'users'" />
+    <FloatingActions v-if="!plain.has(String($route.name))" />
     <CommandPalette v-model:open="paletteOpen" @new-task="quickTaskOpen = true" @created="onQuickTaskSaved" />
     <CancelTaskDialog />
     <TaskFormDialog v-model:open="quickTaskOpen" :defaults="{ due_date: todayIso() }" @saved="onQuickTaskSaved" />

@@ -77,7 +77,12 @@ export const navigation: { label: string; items: NavItem[] }[] = [
     },
     {
         label: 'Admin',
-        items: [{ name: 'users', label: 'Users and access', icon: 'users', motion: 'pop' }],
+        items: [
+            { name: 'users', label: 'Users', icon: 'users', motion: 'pop' },
+            { name: 'roles', label: 'Roles', icon: 'shield-user', motion: 'pop' },
+            { name: 'activity', label: 'Activity', icon: 'history', motion: 'spin' },
+            { name: 'resource-use', label: 'Resource use', icon: 'metrics', motion: 'lift' },
+        ],
     },
 ];
 
