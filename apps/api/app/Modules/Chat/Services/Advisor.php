@@ -19,11 +19,9 @@ use Illuminate\Support\Str;
 
 final class Advisor
 {
-    public const TYPE_CONFIDENCE = 0.6;
+    public const TYPE_CONFIDENCE = 0.5;
 
     public const CATEGORY_CONFIDENCE = 0.5;
-
-    private const NO_TYPE = 0;
 
     private const EXAMPLE_WEIGHT = 3;
 
@@ -37,8 +35,9 @@ final class Advisor
     {
         $examples = Task::query()->whereBelongsTo($user)
             ->where('status', '!=', TaskStatus::Cancelled)
+            ->whereNotNull('task_type_id')
             ->distinct()->toBase()->get(['title', 'task_type_id'])
-            ->map(fn (object $task) => [$task->title, $task->task_type_id ?? self::NO_TYPE])
+            ->map(fn (object $task) => [$task->title, $task->task_type_id])
             ->concat($this->examples->labelled('task_types', TaskType::query()->whereBelongsTo($user)->pluck('name', 'id'), self::EXAMPLE_WEIGHT));
 
         $guess = (new Learner($examples))->guess($title, self::TYPE_CONFIDENCE);

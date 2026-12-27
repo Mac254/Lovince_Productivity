@@ -497,6 +497,19 @@ class ChatTest extends TestCase
         $this->say('met a friend')->assertJsonPath('data.items.0.suggested_type', null);
     }
 
+    public function test_tasks_without_a_type_do_not_silence_the_suggestion(): void
+    {
+        $work = TaskType::factory()->for($this->user)->create(['name' => 'Work']);
+        $chores = TaskType::factory()->for($this->user)->create(['name' => 'Chores']);
+        Task::factory()->for($this->user)->completed()->create(['title' => 'Orbit website', 'task_type_id' => $work->id]);
+        Task::factory()->for($this->user)->completed()->create(['title' => 'Clean kitchen', 'task_type_id' => $chores->id]);
+        foreach (['Orbit poster', 'Orbit banner', 'Orbit logo', 'Orbit flyer'] as $title) {
+            Task::factory()->for($this->user)->completed()->create(['title' => $title, 'task_type_id' => null]);
+        }
+
+        $this->say('designed the orbit brochure')->assertJsonPath('data.items.0.suggested_type.name', 'Work');
+    }
+
     public function test_it_offers_tracked_time_for_the_project_the_trained_model_recognises(): void
     {
         $model = tempnam(sys_get_temp_dir(), 'model');
