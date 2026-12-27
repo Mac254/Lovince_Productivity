@@ -4,6 +4,7 @@ namespace App\Modules\Chat\Actions;
 
 use App\Modules\Chat\Models\ChatItem;
 use App\Modules\Chat\Models\ChatMessage;
+use App\Modules\Chat\Reasoning\Reasoner;
 use App\Modules\Chat\Services\Advisor;
 use App\Modules\Chat\Services\MoneyAnswers;
 use App\Modules\Chat\Services\Parser;
@@ -38,7 +39,7 @@ final class RecordMessage
 
     private const SWITCHES = ['money' => 'Money', 'journal' => 'Journal'];
 
-    public function __construct(private readonly Parser $parser, private readonly SaveItem $save, private readonly SettingsRegistry $settings, private readonly Advisor $advisor, private readonly MoneyAnswers $answers, private readonly WorkAnswers $work, private readonly Voice $voice, private readonly FollowUp $followUp) {}
+    public function __construct(private readonly Parser $parser, private readonly SaveItem $save, private readonly SettingsRegistry $settings, private readonly Advisor $advisor, private readonly MoneyAnswers $answers, private readonly WorkAnswers $work, private readonly Voice $voice, private readonly FollowUp $followUp, private readonly Reasoner $reasoner) {}
 
     public function handle(User $user, string $body, string $key, Carbon $day): ChatMessage
     {
@@ -79,7 +80,7 @@ final class RecordMessage
         foreach ($this->entries($user, $body, $day, $rules['money']) as $entry) {
             $kind = $entry['kind'];
             $quoted = '“'.Str::limit($entry['title'], 80).'”';
-            $answer = $kind === 'question' ? $this->answer($user, $entry['title'], $day, $rules['money']) : null;
+            $answer = $kind === 'question' ? $this->answer($user, $entry['title'], $day, $rules['money']) ?? $this->reason($user, $entry['title'], $day, $rules) : null;
             if ($answer !== null) {
                 $talk[] = $answer;
             } elseif ($kind === 'greeting') {
@@ -123,6 +124,11 @@ final class RecordMessage
         }
 
         return WorkAnswers::isRequest($message->body) ? $this->answer($user, $message->body, $day, $money) : null;
+    }
+
+    private function reason(User $user, string $question, Carbon $day, array $rules): ?string
+    {
+        return $rules['reasoning'] ? $this->reasoner->answer($user, $question, $day, $rules['money']) : null;
     }
 
     private function answer(User $user, string $question, Carbon $day, bool $money): ?string

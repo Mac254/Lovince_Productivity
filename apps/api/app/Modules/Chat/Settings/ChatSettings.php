@@ -19,7 +19,7 @@ class ChatSettings extends SettingsModule
 
     public function description(): ?string
     {
-        return 'Say what you did and it’s recorded. Everything is read on this computer.';
+        return 'Say what you did and it’s recorded. Everything is read on this computer, except questions sent to Claude when that is on.';
     }
 
     public function order(): int
@@ -41,6 +41,7 @@ class ChatSettings extends SettingsModule
             Setting::toggle('journal', 'Journal', true, 'Write to your journal, and draft an entry from what a day has recorded.'),
             Setting::toggle('tracked_time', 'Use my trained model', true, 'It recognises the project you mention and offers the time tracked on it that day.'),
             Setting::toggle('suggest_types', 'Suggest task types', true, 'Offer a type learned from your own tasks.'),
+            Setting::toggle('reasoning', 'Answer harder questions with Claude', true, 'Questions the chat can’t answer itself are sent to Claude, with the figures it looks up from your records. Needs ANTHROPIC_API_KEY on the server.'),
         ];
     }
 }

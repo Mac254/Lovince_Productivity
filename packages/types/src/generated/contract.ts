@@ -223,6 +223,7 @@ export interface Settings {
         journal: boolean;
         tracked_time: boolean;
         suggest_types: boolean;
+        reasoning: boolean;
     };
     planner: {
         enabled: boolean;
@@ -313,6 +314,7 @@ export const SETTINGS_DEFAULTS: Settings = {
         journal: true,
         tracked_time: true,
         suggest_types: true,
+        reasoning: true,
     },
     planner: {
         enabled: true,
