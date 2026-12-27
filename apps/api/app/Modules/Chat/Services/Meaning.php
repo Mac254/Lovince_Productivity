@@ -10,9 +10,9 @@ final class Meaning
 
     private const MEETING = 'meeting|meet|call|interview|session|class|lesson|workout|stand-?up|review|exam|demo|sync';
 
-    private const LIVED = 'woke|woken|slept|overslept|napped|rested|relaxed|chilled|dreamt|dreamed|got|gotten|arrived|reached|came|left|been|stayed|returned|landed|travell?ed|commuted|ate|eaten|drank|showered|bathed|enjoyed|loved|liked|hated|missed|wanted|needed|wished|hoped|laughed|cried|smiled|survived|happened|died|rained|lost|forgot|forgotten|remembered|noticed|reali[sz]ed|thought|believed|decided|heard|seemed|waited|celebrated|gone|won'
+    private const LIVED = 'woke|woken|slept|overslept|napped|rested|relaxed|chilled|dreamt|dreamed|got|gotten|arrived|reached|came|left|been|stayed|returned|landed|travell?ed|commuted|ate|eaten|drank|showered|bathed|enjoyed|loved|liked|hated|missed|wanted|needed|wished|hoped|laughed|cried|smiled|survived|happened|died|rained|lost|forgot|forgotten|remembered|noticed|reali[sz]ed|thought|believed|decided|heard|seemed|waited|celebrated|gone|won|watched|partied|played'
         .'|looked (?!at\b|into\b|for\b|through\b|after\b|up\b)[a-z]+|turned \d+|started (?:raining|to rain|feeling)|learn(?:t|ed) (?:a lot|so much)'
-        .'|went (?:home|back|out|off|to (?:bed|sleep|work|town|school|church|the office))'
+        .'|went (?:home|back|out|off|for an? (?:walk|run|jog|swim|drive)|to (?:bed|sleep|work|town|school|church|the office))'
         .'|had (?!(?:[\w\'-]+ ){0,5}(?:'.self::MEETING.')\b)[a-z]+'
         .'|took (?:an? |the |my )?(?:[a-z]+ )?(?:nap|break|rest|shower|bath|bus|matatu|taxi)';
 

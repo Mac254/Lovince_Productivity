@@ -104,7 +104,7 @@ final class Parser
 
         $number = self::CURRENCY.'\s*'.self::NUMBER.'|'.self::NUMBER;
         $pieces = preg_split(
-            '/\s*,?\s+(?:and\s+then|and|then)\s+(?='.self::PAST.')|\s*,\s*(?:and\s+)?(?='.self::PAST.')/iu',
+            '/\s*,?\s+(?:and\s+then|and|then)\s+(?='.self::PAST.')|\s*,\s*(?:and\s+)?(?='.self::PAST.')|(?<=\d|am|pm)\s+(?=(?:i\s+|and\s+)?(?:woke|slept|got up|got out of bed|went to (?:bed|sleep))\b)/iu',
             $sentence,
         );
 
@@ -166,7 +166,7 @@ final class Parser
         }
 
         [$rest, $minutes] = $this->takeDuration($rest);
-        $rest = $this->trimLead($rest);
+        $rest = $this->trimLead($this->dropClock($rest));
 
         $spending = array_map(
             fn (array $money) => $this->entry('money', $money['title'], $day, [...Arr::except($money, 'title'), 'text' => $original]),
@@ -185,7 +185,7 @@ final class Parser
             ? (int) (['a' => 1, 'one' => 1, 'two' => 2, 'three' => 3, 'four' => 4, 'five' => 5][strtolower($match[1])] ?? $match[1])
             : 0;
         $now = preg_match('/^(?:i\'m|i am|we\'re|we are)\b/i', $original) === 1;
-        $ongoing = preg_match('/^(?:worked on|working on|continued|continuing|started|starting)\b/i', $rest) === 1;
+        $ongoing = preg_match('/^(?:worked on|working on|continued|continuing|started|starting|(?:wow\s+)?was\s+(?:doing|working on|practi[cs]ing|building|designing|coding|fixing))\b/i', $rest) === 1;
         $kind = match (true) {
             $now => 'moment',
             $reading => 'reading',
@@ -216,7 +216,8 @@ final class Parser
 
     private function mentionsMoney(string $text): bool
     {
-        return preg_match('/\b(?:'.MoneyParser::VERBS.')\b|(?<![a-z])(?:kes|kshs?|sh)\.?\s*\d|\d\s*(?:(?:kes|kshs?|bob|shillings?)\b|\/[=-])/i', $text) === 1;
+        return preg_match('/\b(?:'.MoneyParser::VERBS.')\b|(?<![a-z])(?:kes|kshs?|sh)\.?\s*\d|\d\s*(?:(?:kes|kshs?|bob|shillings?)\b|\/[=-])/i', $text) === 1
+            || preg_match('/\b(?:'.MoneyParser::SPENT_ON.')\b/i', $text) === 1 && preg_match('/\d{2,}/', $text) === 1 && ! preg_match('/\d\s*(?:am|pm)\b|\d:\d/i', $text);
     }
 
     private function takeDate(string $text, Carbon $today): array
@@ -267,13 +268,16 @@ final class Parser
     private function takeDuration(string $text): array
     {
         $lead = '(?:\b(?:spent|for|took|in)\s+)?(?:(?:about|around|almost|nearly)\s+)?';
-        $time = '(\d{1,2})(?::(\d{2}))?\s*(am|pm)?';
-        if (preg_match('/(?:\bfrom\s+)?\b'.$time.'\s*(?:-|–|to|until)\s*'.$time.'\b/iu', $text, $match, PREG_UNMATCHED_AS_NULL)
+        $time = '(\d{1,2})(?:(?::|\s)(\d{2}))?\s*(am|pm)?';
+        if (preg_match('/(?:\bfrom\s+)?\b'.$time.'\s*(?:-|–|to|until|till|upto|up to)\s*'.$time.'\b/iu', $text, $match, PREG_UNMATCHED_AS_NULL)
             && (($match[2] ?? null) !== null || ($match[3] ?? null) || ($match[6] ?? null))) {
             $end = $this->minuteOfDay($match[4], $match[5] ?? null, $match[6] ?? null);
-            $start = $this->minuteOfDay($match[1], $match[2] ?? null, $match[3] ?? $match[6] ?? null);
-            if (! ($match[3] ?? null) && $start !== null && $end !== null && $start > $end) {
+            $start = $this->minuteOfDay($match[1], $match[2] ?? null, $match[3] ?? ((int) $match[1] <= 12 ? $match[6] : null));
+            if (! ($match[3] ?? null) && $start !== null && $end !== null && $start > $end && $start >= 720) {
                 $start -= 720;
+            }
+            if (! ($match[6] ?? null) && $start !== null && $end !== null && $end < $start && $end + 720 > $start && $end < 720) {
+                $end += 720;
             }
             $minutes = $start === null || $end === null ? 0 : ($end - $start + 1440) % 1440;
             if ($minutes > 0 && $minutes <= self::LONGEST) {
@@ -314,11 +318,18 @@ final class Parser
         return $hour * 60 + $minute;
     }
 
+    private function dropClock(string $text): string
+    {
+        $clock = '(?:at|around|about)\s+\d{1,2}(?:[:\s]\d{2})?\s*(?:am|pm)?';
+
+        return $this->tidy((string) preg_replace('/^'.$clock.'\s+(?=[a-z])/i', '', $text));
+    }
+
     private function trimLead(string $text): string
     {
         do {
             $before = $text;
-            $text = $this->tidy(preg_replace('/^(?:so|then|and|also|just|well|i\'ve|i have|i|we)\s+(?!was\b)/i', '', $text));
+            $text = $this->tidy(preg_replace('/^(?:so|then|and|also|just|now|well|i\'ve|i have|i|we)\s+(?!was\b)/i', '', $text));
         } while ($text !== $before);
 
         return $text;

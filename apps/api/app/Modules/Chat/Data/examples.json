@@ -1,0 +1,208 @@
+{
+ "work_life": [
+  [
+   "Breakfast",
+   "life"
+  ],
+  [
+   "Clean the house",
+   "work"
+  ],
+  [
+   "Cook",
+   "work"
+  ],
+  [
+   "Family time",
+   "life"
+  ],
+  [
+   "Fetch clothes from the line, fold and organise them",
+   "work"
+  ],
+  [
+   "Have a shower",
+   "life"
+  ],
+  [
+   "Lunch",
+   "life"
+  ],
+  [
+   "Rest in bed",
+   "life"
+  ],
+  [
+   "Supper",
+   "life"
+  ],
+  [
+   "Walk",
+   "life"
+  ],
+  [
+   "Wash and wipe my shoes",
+   "work"
+  ],
+  [
+   "Wash clothes",
+   "work"
+  ],
+  [
+   "Wash utensils",
+   "work"
+  ],
+  [
+   "Watched a movie",
+   "life"
+  ],
+  [
+   "Watched a series",
+   "life"
+  ],
+  [
+   "Went to sleep around midnight",
+   "life"
+  ],
+  [
+   "Went to sleep at 11 pm",
+   "life"
+  ],
+  [
+   "Went to sleep at 12:30 am",
+   "life"
+  ],
+  [
+   "Woke up at 7:00 am",
+   "life"
+  ],
+  [
+   "Woke up at 8:20 am",
+   "life"
+  ]
+ ],
+ "task_types": [
+  [
+   "Clean the house",
+   "Chores"
+  ],
+  [
+   "Cook",
+   "Chores"
+  ],
+  [
+   "Fetch clothes from the line, fold and organise them",
+   "Chores"
+  ],
+  [
+   "Have a shower",
+   "Chores"
+  ],
+  [
+   "Wash and wipe my shoes",
+   "Chores"
+  ],
+  [
+   "Wash clothes",
+   "Chores"
+  ],
+  [
+   "Wash utensils",
+   "Chores"
+  ]
+ ],
+ "categories": [
+  [
+   "Airtime",
+   "Communication"
+  ],
+  [
+   "Data bundles",
+   "Communication"
+  ],
+  [
+   "FARE HOME",
+   "Transport"
+  ],
+  [
+   "Fare home",
+   "Transport"
+  ],
+  [
+   "Fare to work",
+   "Transport"
+  ],
+  [
+   "Groceries",
+   "Food"
+  ],
+  [
+   "Haircut",
+   "Personal"
+  ],
+  [
+   "KPLC tokens",
+   "Housing"
+  ],
+  [
+   "Lunch",
+   "Food"
+  ],
+  [
+   "Uber home",
+   "Transport"
+  ],
+  [
+   "Water",
+   "Housing"
+  ],
+  [
+   "airtime",
+   "Communication"
+  ],
+  [
+   "bought airtime",
+   "Communication"
+  ],
+  [
+   "bought food stuff",
+   "Food"
+  ],
+  [
+   "bundles",
+   "Communication"
+  ],
+  [
+   "fare back",
+   "Transport"
+  ],
+  [
+   "fare home",
+   "Transport"
+  ],
+  [
+   "kplc tokens",
+   "Housing"
+  ],
+  [
+   "lunch was",
+   "Food"
+  ],
+  [
+   "paid water",
+   "Housing"
+  ],
+  [
+   "shaved",
+   "Personal"
+  ],
+  [
+   "tokens",
+   "Housing"
+  ],
+  [
+   "uber",
+   "Transport"
+  ]
+ ]
+}

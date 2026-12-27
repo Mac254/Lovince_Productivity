@@ -91,6 +91,19 @@ class ParserTest extends TestCase
             ['remind me to call Sam on friday', ['plan|Call Sam|Sun']],
             ['it will rain tomorrow', ['moment|It will rain tomorrow|Sun']],
             ['been travelling and back at home now', ['moment|Been travelling and back at home now|Sun']],
+            ['fare 80', ['money|Fare|Sun|80|expense']],
+            ['90 fare back', ['money|Fare back|Sun|90|expense']],
+            ['airtime 120 and tokens 160', ['money|Airtime|Sun|120|expense', 'money|Tokens|Sun|160|expense']],
+            ['lunch was 330 also airtime 100', ['money|Lunch|Sun|330|expense', 'money|Airtime|Sun|100|expense']],
+            ['was doing orbit from 8:50 upto 11:10', ['activity|Was doing orbit|Sun|140']],
+            ['worked on atlas from 10:15am to 1:35', ['activity|Worked on atlas|Sun|200']],
+            ['summit poster from 2 25 pm - 19:00', ['activity|Summit poster|Sun|275']],
+            ['was doing comet from 16:55 upto 7:50 pm', ['activity|Was doing comet|Sun|175']],
+            ['slept at 12:30am woke at 10am', ['moment|Slept at 12:30am|Sun', 'moment|Woke at 10am|Sun']],
+            ['at 19:50 i made supper', ['activity|Made supper|Sun']],
+            ['just now washed clothes', ['activity|Washed clothes|Sun']],
+            ['watched a movie', ['moment|Watched a movie|Sun']],
+            ['went for a walk', ['moment|Went for a walk|Sun']],
         ]);
     }
 

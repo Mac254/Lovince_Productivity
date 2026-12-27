@@ -25,16 +25,21 @@ final class Advisor
 
     private const NO_TYPE = 0;
 
+    private const EXAMPLE_WEIGHT = 3;
+
     private const SEEN_BEFORE = 2;
 
     private const EVERYDAY = ['lunch', 'fare', 'airtime', 'rent', 'food', 'breakfast', 'supper', 'dinner', 'groceries', 'shopping', 'snacks', 'tokens', 'electricity', 'taxi', 'matatu', 'fuel', 'parking'];
+
+    public function __construct(private readonly Examples $examples = new Examples) {}
 
     public function taskType(User $user, string $title): ?array
     {
         $examples = Task::query()->whereBelongsTo($user)
             ->where('status', '!=', TaskStatus::Cancelled)
             ->distinct()->toBase()->get(['title', 'task_type_id'])
-            ->map(fn (object $task) => [$task->title, $task->task_type_id ?? self::NO_TYPE]);
+            ->map(fn (object $task) => [$task->title, $task->task_type_id ?? self::NO_TYPE])
+            ->concat($this->examples->labelled('task_types', TaskType::query()->whereBelongsTo($user)->pluck('name', 'id'), self::EXAMPLE_WEIGHT));
 
         $guess = (new Learner($examples))->guess($title, self::TYPE_CONFIDENCE);
 
@@ -124,12 +129,14 @@ final class Advisor
 
     private function category(User $user, TransactionType $type, string $title): ?int
     {
-        $open = Category::query()->whereBelongsTo($user)->whereNull('archived_at')->where('kind', $type->categoryKind())->pluck('id');
+        $names = Category::query()->whereBelongsTo($user)->whereNull('archived_at')->where('kind', $type->categoryKind())->pluck('name', 'id');
+        $open = $names->keys();
         $examples = Transaction::query()->whereBelongsTo($user)
             ->where('status', '!=', TransactionStatus::Voided)
             ->whereIn('category_id', $open)
             ->toBase()->get(['description', 'category_id'])
-            ->map(fn (object $row) => [$row->description, $row->category_id]);
+            ->map(fn (object $row) => [$row->description, $row->category_id])
+            ->concat($this->examples->labelled('categories', $names, self::EXAMPLE_WEIGHT));
 
         return (new Learner($examples))->guess($title, self::CATEGORY_CONFIDENCE);
     }

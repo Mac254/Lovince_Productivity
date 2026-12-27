@@ -32,6 +32,8 @@ final class Instinct
         'christmas is near', 'new year is coming', 'life is good', 'things are hard', 'nothing much', 'just chilling', 'the news is bad',
     ];
 
+    public function __construct(private readonly Examples $examples = new Examples) {}
+
     public function looksLikeWork(User $user, string $text): bool
     {
         $choices = $this->choices($user);
@@ -44,6 +46,7 @@ final class Instinct
             ...Task::query()->whereBelongsTo($user)->where('status', TaskStatus::Completed)->distinct()->pluck('title')
                 ->map(fn (string $title) => [$title, Meaning::isLived($title) ? self::LIFE : self::WORK]),
             ...array_map(fn (string $text) => [$text, self::LIFE], self::EVERYDAY),
+            ...$this->examples->workLife(),
             ...$choices->flatMap(fn (array $choice) => array_fill(0, self::CHOICE_WEIGHT, $choice)),
         ], everyWord: true, evenly: true);
 

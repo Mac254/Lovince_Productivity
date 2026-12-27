@@ -18,6 +18,8 @@ final class MoneyParser
 
     private const SMALLEST = 10;
 
+    public const SPENT_ON = 'fare|fares|airtime|tokens?|kplc|electricity|lunch|breakfast|supper|dinner|uber|taxi|matatu|boda|bodaboda|fuel|parking|groceries|shopping|rent|water|bundles?|data|haircut|shaved?|snacks|food|soap|bread|milk|tea';
+
     private const PERSON = '(?:my |the )?(?<who>[a-z][a-z\'-]*)';
 
     private const NOBODY = ['loan', 'loans', 'debt', 'money', 'it', 'them', 'him', 'her', 'for', 'on', 'in', 'me', 'back', 'i', 'we'];
@@ -41,7 +43,7 @@ final class MoneyParser
     private function verbless(string $text): array
     {
         $priced = preg_match('/(?:'.self::CURRENCY.'\s*'.self::NUMBER.'|\d\s*(?:(?:kes|kshs?|bob|shillings?)|\/[=-]))$/i', $text) === 1;
-        if (! $priced && (str_word_count($text) > 8 || preg_match('/^[a-z]+(?:ed|ing)\b/i', $text))) {
+        if (! $priced && (str_word_count($text) > 8 || preg_match('/^(?!(?:'.self::SPENT_ON.')\b)[a-z]+(?:ed|ing)\b/i', $text))) {
             return [];
         }
 
@@ -51,7 +53,7 @@ final class MoneyParser
     private function items(string $text, string $verb, int $expected): ?array
     {
         $groups = [];
-        foreach (preg_split('/\s*,\s+(?:and\s+)?|\s+(?:and|plus|&|then)\s+/iu', $text) as $index => $segment) {
+        foreach (preg_split('/\s*,\s+(?:and\s+)?|\s+(?:and|plus|&|then|also)\s+/iu', $text) as $index => $segment) {
             $spoken = $index && $verb !== '' && ! preg_match('/\b(?:'.self::VERBS.')\b/i', $segment) ? "{$verb} {$segment}" : $segment;
             $found = count($this->amounts($spoken));
             if ($found > 1) {
@@ -112,7 +114,8 @@ final class MoneyParser
             return false;
         }
 
-        return preg_match('/^\s*(?:$|[,.;!?)&+]|(?:'.self::LINKS.')\b)/i', $after) === 1
+        return preg_match('/^\s*(?:$|[,.;!?)&+]|(?:'.self::LINKS.'|also)\b)/i', $after) === 1
+            || preg_match('/^\s*(?:'.self::SPENT_ON.')\b/i', $after) === 1
             || ($value >= 50 && preg_match('/\b(?:spent|cost|paid|received|earned|got|sent|gave|borrowed|lent|repaid)\s*$/i', $before) === 1);
     }
 
@@ -196,6 +199,6 @@ final class MoneyParser
     {
         $text = preg_replace(['/\s+/', '/\s+([,.])/'], [' ', '$1'], $text);
 
-        return trim((string) preg_replace('/\s+(?:for|in|on|at|from|and|of|to)$/i', '', trim($text, " \t,.-")), " \t,.-");
+        return trim((string) preg_replace('/\s+(?:for|in|on|at|from|and|of|to|was|were|is)$/i', '', trim($text, " \t,.-")), " \t,.-");
     }
 }
