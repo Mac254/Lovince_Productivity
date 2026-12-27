@@ -502,6 +502,7 @@ class ChatTest extends TestCase
         $work = TaskType::factory()->for($this->user)->create(['name' => 'Work']);
         $chores = TaskType::factory()->for($this->user)->create(['name' => 'Chores']);
         Task::factory()->for($this->user)->completed()->create(['title' => 'Orbit website', 'task_type_id' => $work->id]);
+        Task::factory()->for($this->user)->completed()->create(['title' => 'Orbit app', 'task_type_id' => $work->id]);
         Task::factory()->for($this->user)->completed()->create(['title' => 'Clean kitchen', 'task_type_id' => $chores->id]);
         foreach (['Orbit poster', 'Orbit banner', 'Orbit logo', 'Orbit flyer'] as $title) {
             Task::factory()->for($this->user)->completed()->create(['title' => $title, 'task_type_id' => null]);

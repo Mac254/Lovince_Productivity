@@ -19,7 +19,7 @@ use Illuminate\Support\Str;
 
 final class Advisor
 {
-    public const TYPE_CONFIDENCE = 0.5;
+    public const TYPE_CONFIDENCE = 0.8;
 
     public const CATEGORY_CONFIDENCE = 0.5;
 
