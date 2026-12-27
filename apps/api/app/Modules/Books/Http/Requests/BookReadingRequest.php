@@ -2,7 +2,6 @@
 
 namespace App\Modules\Books\Http\Requests;
 
-use App\Modules\Books\Models\BookReading;
 use App\Support\Contract;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
@@ -12,17 +11,11 @@ class BookReadingRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        $reading = $this->route('reading');
-        if ($reading instanceof BookReading) {
-            Gate::authorize('update', $reading);
-        }
+        Gate::authorize('update', $this->route('reading') ?? $this->route('book'));
 
         return true;
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function rules(): array
     {
         $presence = $this->isMethod('POST') ? 'required' : 'sometimes';

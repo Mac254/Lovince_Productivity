@@ -2,7 +2,6 @@
 
 namespace App\Modules\Tasks\Http\Requests;
 
-use App\Modules\Tasks\Models\TaskNote;
 use App\Support\Contract;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
@@ -11,17 +10,11 @@ class TaskNoteRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        $note = $this->route('note');
-        if ($note instanceof TaskNote) {
-            Gate::authorize('update', $note);
-        }
+        Gate::authorize('update', $this->route('note') ?? $this->route('task'));
 
         return true;
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function rules(): array
     {
         $presence = $this->isMethod('POST') ? 'required' : 'sometimes';
@@ -33,9 +26,6 @@ class TaskNoteRequest extends FormRequest
         ];
     }
 
-    /**
-     * @return array<string, string>
-     */
     public function messages(): array
     {
         return ['logged_on.before_or_equal' => 'You can’t log work for a future day.'];
