@@ -1,26 +1,35 @@
 <?php
 
+use App\Modules\Auth\Http\Middleware\EnsureAccountMayContinue;
 use App\Modules\Auth\Http\Middleware\RenewRememberedLogin;
 use App\Shared\Http\Middleware\LogApiRequests;
 use App\Shared\Http\Middleware\SecurityHeaders;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
-    // API routes live in each module's Routes/api.php, loaded by its provider under /api/v1.
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
-        $middleware->appendToGroup('api', [LogApiRequests::class, RenewRememberedLogin::class]);
+        $middleware->appendToGroup('api', [LogApiRequests::class, RenewRememberedLogin::class, EnsureAccountMayContinue::class]);
+        $middleware->appendToPriorityList(AuthenticatesRequests::class, EnsureAccountMayContinue::class);
         $middleware->append(SecurityHeaders::class);
         $middleware->redirectGuestsTo(fn (Request $request) => $request->expectsJson() ? null : '/login');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->render(fn (HttpException $error, Request $request) => $request->is('api/*') && $error->getStatusCode() === 404
+            && ($error->getPrevious() instanceof ModelNotFoundException || $error->getPrevious() instanceof AuthorizationException)
+                ? response()->json(['message' => 'Not found.'], 404)
+                : null);
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

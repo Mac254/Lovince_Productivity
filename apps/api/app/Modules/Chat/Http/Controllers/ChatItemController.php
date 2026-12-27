@@ -14,6 +14,7 @@ use App\Support\Contract;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 class ChatItemController extends Controller
 {
@@ -29,6 +30,7 @@ class ChatItemController extends Controller
                 ? Task::query()->whereBelongsTo($request->user())->open()
                     ->whereIn('id', array_column($item->data['choices'] ?? [], 'id'))->findOrFail($input['task_id'])
                 : null;
+            Gate::authorize($item->kind === 'reading' ? 'books.create' : 'tasks.create');
             $save->confirm($request->user(), $item, $task);
         });
     }
@@ -40,6 +42,7 @@ class ChatItemController extends Controller
         return $this->change($request, $item, function (ChatItem $item) use ($request, $input, $save) {
             abort_unless($item->state === ChatItem::DRAFT && ($item->data['question'] ?? null) === 'journal', 409, 'This was already handled.');
 
+            Gate::authorize('journal.write');
             $save->confirmJournal($request->user(), $item, trim($input['body']));
         });
     }
@@ -49,6 +52,7 @@ class ChatItemController extends Controller
         return $this->change($request, $item, function (ChatItem $item) use ($request, $record) {
             abort_unless($item->state === ChatItem::DRAFT && $item->kind === 'money', 409, 'This was already handled.');
 
+            Gate::authorize('accounting.create');
             [$transaction] = $record->handle($request->user(), $request->fields(), "chat-item-{$item->id}");
             $item->fill([
                 'state' => ChatItem::SAVED,
@@ -72,6 +76,7 @@ class ChatItemController extends Controller
         return $this->change($request, $item, function (ChatItem $item) use ($request, $save) {
             abort_unless($item->state === ChatItem::SAVED && isset($item->data['suggested_type']), 409, 'This was already handled.');
 
+            Gate::authorize('tasks.update');
             $save->setType($request->user(), $item);
         });
     }
@@ -81,6 +86,7 @@ class ChatItemController extends Controller
         return $this->change($request, $item, function (ChatItem $item) use ($request, $save) {
             abort_unless($item->state === ChatItem::SAVED && isset($item->data['suggested_time']), 409, 'This was already handled.');
 
+            Gate::authorize('tasks.log_work');
             $save->addTrackedTime($request->user(), $item);
         });
     }

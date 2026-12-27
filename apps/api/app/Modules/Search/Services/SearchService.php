@@ -25,25 +25,23 @@ class SearchService
 
     public function __construct(private readonly SettingsRegistry $settings) {}
 
-    /**
-     * @return list<array{kind: string, id: int, title: string, excerpt: ?string, date: ?string, task_id: ?int}>
-     */
     public function for(User $user, string $query): array
     {
         $pattern = Like::pattern($query);
         $journal = $this->settings->resolve($user->settings)['journal']['searchable'];
+        $may = fn (string $permission, callable $find) => $user->can($permission) ? $find($user, $pattern, $query) : [];
 
         return [
-            ...$this->tasks($user, $pattern, $query),
-            ...$this->goals($user, $pattern, $query),
-            ...$this->blockers($user, $pattern, $query),
-            ...($journal ? $this->journal($user, $pattern, $query) : []),
-            ...$this->achievements($user, $pattern, $query),
-            ...$this->books($user, $pattern, $query),
-            ...$this->roadmap($user, $pattern, $query),
-            ...$this->suggestions($user, $pattern, $query),
-            ...$this->reviews($user, $pattern, $query),
-            ...$this->schedules($user, $pattern, $query),
+            ...$may('tasks.view', $this->tasks(...)),
+            ...$may('goals.view', $this->goals(...)),
+            ...$may('blockers.view', $this->blockers(...)),
+            ...($journal ? $may('journal.view', $this->journal(...)) : []),
+            ...$may('achievements.view', $this->achievements(...)),
+            ...$may('books.view', $this->books(...)),
+            ...$may('roadmap.view', $this->roadmap(...)),
+            ...$may('suggestions.view', $this->suggestions(...)),
+            ...$may('reviews.view', $this->reviews(...)),
+            ...$may('planner.view_schedules', $this->schedules(...)),
         ];
     }
 

@@ -103,6 +103,8 @@ export const LIMITS = {
     search: 100,
     searchMin: 2,
     profileName: 120,
+    roleName: 40,
+    roleDescription: 200,
     backupKb: 20480,
     perPage: 100,
     perPageDefault: 25,

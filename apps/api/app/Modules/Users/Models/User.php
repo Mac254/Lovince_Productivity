@@ -3,33 +3,35 @@
 namespace App\Modules\Users\Models;
 
 use App\Modules\Users\Database\Factories\UserFactory;
+use App\Modules\Users\Enums\AccountStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-/**
- * The account everything else belongs to. Each module adds the user's relation to its own records
- * (`tasks`, `goals`, `wallpapers`…) from its service provider, so Users depends on no other module.
- */
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token', 'avatar_path', 'settings', 'notes'])]
 #[UseFactory(UserFactory::class)]
 class User extends Authenticatable
 {
-    /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
-    /** @var array<string, mixed> */
-    protected $attributes = ['settings' => null, 'timezone' => null];
+    protected $attributes = [
+        'settings' => null,
+        'timezone' => null,
+        'status' => AccountStatus::Active->value,
+        'must_change_password' => false,
+        'last_login_at' => null,
+    ];
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
+    protected function email(): Attribute
+    {
+        return Attribute::set(fn (string $email) => mb_strtolower(trim($email)));
+    }
+
     protected function casts(): array
     {
         return [
@@ -37,6 +39,9 @@ class User extends Authenticatable
             'notes_updated_at' => 'datetime',
             'password' => 'hashed',
             'settings' => 'array',
+            'status' => AccountStatus::class,
+            'must_change_password' => 'boolean',
+            'last_login_at' => 'datetime',
         ];
     }
 }

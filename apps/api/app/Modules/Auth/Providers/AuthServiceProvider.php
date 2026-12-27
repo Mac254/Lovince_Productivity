@@ -21,6 +21,8 @@ class AuthServiceProvider extends ModuleProvider
 
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
 
+        RateLimiter::for('register', fn (Request $request) => [Limit::perMinute(5)->by($request->ip()), Limit::perDay(30)->by('day:'.$request->ip())]);
+
         Event::listen(Login::class, [LogAuthEvents::class, 'handleLogin']);
         Event::listen(Failed::class, [LogAuthEvents::class, 'handleFailed']);
         Event::listen(Lockout::class, [LogAuthEvents::class, 'handleLockout']);

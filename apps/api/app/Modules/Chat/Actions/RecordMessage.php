@@ -23,6 +23,13 @@ final class RecordMessage
         'unclear' => 'I couldn’t tell what you did here',
     ];
 
+    private const NEEDS = [
+        'money' => ['Money', ['accounting.create']],
+        'journal' => ['Journal', ['journal.write']],
+        'reading' => ['Books', ['books.create', 'tasks.create']],
+        'activity' => ['Tasks', ['tasks.create', 'tasks.update', 'tasks.log_work']],
+    ];
+
     private const SWITCHES = ['money' => 'Money', 'journal' => 'Journal'];
 
     public function __construct(private readonly Parser $parser, private readonly SaveItem $save, private readonly SettingsRegistry $settings, private readonly Advisor $advisor, private readonly MoneyAnswers $answers) {}
@@ -51,13 +58,15 @@ final class RecordMessage
         $states = [];
         $answers = [];
         foreach ($this->entries($user, $body, $day, $rules['money']) as $entry) {
-            $answer = $entry['kind'] === 'question' && $rules['money'] ? $this->answers->answer($user, $entry['title'], $day) : null;
+            $answer = $entry['kind'] === 'question' && $rules['money'] && $user->can('accounting.view') ? $this->answers->answer($user, $entry['title'], $day) : null;
             if ($answer !== null) {
                 $answers[] = $answer;
             } elseif (isset(self::UNSAVED[$entry['kind']])) {
                 $left[] = self::UNSAVED[$entry['kind']].': “'.Str::limit($entry['title'], 80).'”.';
             } elseif (isset(self::SWITCHES[$entry['kind']]) && ! $rules[$entry['kind']]) {
                 $left[] = self::SWITCHES[$entry['kind']].' is turned off in the Chat settings, so I left this out: “'.Str::limit($entry['title'], 80).'”.';
+            } elseif (isset(self::NEEDS[$entry['kind']]) && ! $user->can(self::NEEDS[$entry['kind']][1])) {
+                $left[] = 'Your account doesn’t have access to '.self::NEEDS[$entry['kind']][0].', so I left this out: “'.Str::limit($entry['title'], 80).'”.';
             } elseif ($entry['kind'] !== 'greeting') {
                 $states[] = $this->save->handle($user, $message, $entry)->state;
             }

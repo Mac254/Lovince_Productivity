@@ -23,7 +23,6 @@ class ProfileController extends Controller
 {
     private const AVATAR_DISK = 'local';
 
-    /** Changing `timezone` moves every stored time of the account to the new zone. */
     public function update(Request $request): UserResource
     {
         $validated = $request->validate([
@@ -42,7 +41,6 @@ class ProfileController extends Controller
 
     public function notes(Request $request): JsonResponse
     {
-        // The signed-in user may be a copy loaded before the notes existed, so read them fresh.
         $user = $request->user()->refresh();
         $current = ExpiredNotes::clear($user->notes ?? '', today());
         if ($current !== ($user->notes ?? '')) {
@@ -52,7 +50,6 @@ class ProfileController extends Controller
         return $this->notesResponse($user);
     }
 
-    /** Saves the whole page; an empty page is stored as no notes. */
     public function saveNotes(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -81,7 +78,7 @@ class ProfileController extends Controller
             'password' => ['required', 'string', 'confirmed', 'different:current_password', Password::defaults()],
         ]);
 
-        $request->user()->update(['password' => $validated['password']]);
+        $request->user()->forceFill(['password' => $validated['password'], 'must_change_password' => false])->save();
         if ($request->hasSession()) {
             $request->session()->regenerate();
         }
@@ -91,9 +88,6 @@ class ProfileController extends Controller
         return response()->noContent();
     }
 
-    /**
-     * Raster images only: SVG can carry script, so it is never accepted.
-     */
     public function storeAvatar(Request $request): UserResource
     {
         $request->validate([

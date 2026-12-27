@@ -2,6 +2,8 @@
 
 namespace App\Modules\Auth\Http\Requests;
 
+use App\Modules\Users\Enums\AccountStatus;
+use App\Modules\Users\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
@@ -13,9 +15,6 @@ class LoginRequest extends FormRequest
 {
     private const MAX_ATTEMPTS = 5;
 
-    /**
-     * @return array<string, mixed>
-     */
     public function rules(): array
     {
         return [
@@ -25,17 +24,35 @@ class LoginRequest extends FormRequest
         ];
     }
 
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->input('email'))) {
+            $this->merge(['email' => mb_strtolower(trim($this->input('email')))]);
+        }
+    }
+
     public function authenticate(): void
     {
         $this->ensureIsNotRateLimited();
 
         $credentials = $this->only('email', 'password');
 
-        if (! Auth::guard('web')->attempt($credentials, $this->boolean('remember'))) {
+        $status = null;
+        $active = function (User $user) use (&$status) {
+            $status = $user->status;
+
+            return $status === AccountStatus::Active;
+        };
+
+        if (! Auth::guard('web')->attemptWhen($credentials, $active, $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey(), 60);
 
             throw ValidationException::withMessages([
-                'email' => __('auth.failed'),
+                'email' => match ($status) {
+                    AccountStatus::Pending => 'Your account is waiting for an administrator to approve it.',
+                    AccountStatus::Suspended => 'Your account is suspended. Contact an administrator.',
+                    default => __('auth.failed'),
+                },
             ]);
         }
 

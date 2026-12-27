@@ -6,7 +6,7 @@ use App\Modules\Books\Http\Controllers\BookReadingController;
 use App\Modules\Books\Http\Controllers\BookTaskController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
+Route::middleware(['auth:sanctum', 'throttle:api', 'module:books'])->group(function () {
     Route::apiResource('books', BookController::class);
     Route::get('books/{book}/image', [BookImageController::class, 'show']);
     Route::post('books/{book}/image', [BookImageController::class, 'store'])->middleware('throttle:10,1,book-image');

@@ -27,10 +27,6 @@ use App\Modules\Tasks\Enums\TaskRecurrence;
 use App\Modules\Tasks\Enums\TaskStatus;
 use App\Modules\Tasks\Http\Requests\IndexTaskRequest;
 
-/**
- * The single source for values shared with the TypeScript apps.
- * `php artisan focus:types` writes it to packages/types.
- */
 final class Contract
 {
     public const TASK_TITLE_MAX = 200;
@@ -41,12 +37,14 @@ final class Contract
 
     public const SEARCH_MAX = 100;
 
-    /** Global search waits for this many characters. */
     public const SEARCH_MIN = 2;
 
     public const PROFILE_NAME_MAX = 120;
 
-    /** The most records one reorder request can place. */
+    public const ROLE_NAME_MAX = 40;
+
+    public const ROLE_DESCRIPTION_MAX = 200;
+
     public const REORDER_MAX = 500;
 
     public const BACKUP_MAX_KB = 20480;
@@ -59,7 +57,6 @@ final class Contract
 
     public const JOURNAL_MAX = 20000;
 
-    /** The personal notes page kept in the floating buttons. */
     public const NOTES_MAX = 20000;
 
     public const BLOCKER_MAX = 1000;
@@ -72,15 +69,12 @@ final class Contract
 
     public const CHAT_MESSAGE_MAX = 2000;
 
-    /** Twelve hours: the most one log entry can claim. */
     public const TASK_NOTE_MINUTES_MAX = 720;
 
     public const TASK_ESTIMATE_MINUTES_MAX = 6000;
 
-    /** Why a task was skipped, kept short enough to read on a schedule block. */
     public const TASK_CANCEL_REASON_MAX = 200;
 
-    /** The short version of a routine habit, done instead of skipping it on a late day. */
     public const FALLBACK_MAX = 120;
 
     public const TASK_TYPE_NAME_MAX = 40;
@@ -129,7 +123,6 @@ final class Contract
 
     public const BOOK_CHAPTERS_MAX = 1000;
 
-    /** The most chapters one sitting can claim. */
     public const BOOK_READING_CHAPTERS_MAX = 100;
 
     public const BOOK_READING_NOTE_MAX = 1000;
@@ -156,18 +149,12 @@ final class Contract
 
     public const ACCOUNTING_RULE_REASON_MAX = 500;
 
-    /** A dismissed rule suggestion's key, such as `merchant-groceries`. */
     public const ACCOUNTING_RULE_SUGGESTION_MAX = 60;
 
-    /** The largest single amount in minor units: just under 10 trillion in a two-decimal currency. */
     public const ACCOUNTING_AMOUNT_MAX = 999_999_999_999_999;
 
-    /** The currencies accounts can hold, with their minor-unit decimal places. */
     public const CURRENCY_DECIMALS = ['KES' => 2, 'UGX' => 0, 'TZS' => 2, 'RWF' => 0, 'ETB' => 2, 'NGN' => 2, 'ZAR' => 2, 'USD' => 2, 'EUR' => 2, 'GBP' => 2];
 
-    /**
-     * @return array<string, list<string>>
-     */
     public static function enums(): array
     {
         $values = fn (array $cases) => array_map(fn ($case) => $case->value, $cases);
@@ -205,9 +192,6 @@ final class Contract
         ];
     }
 
-    /**
-     * @return array<string, int|array<string, int>>
-     */
     public static function limits(): array
     {
         return [
@@ -216,6 +200,8 @@ final class Contract
             'search' => self::SEARCH_MAX,
             'searchMin' => self::SEARCH_MIN,
             'profileName' => self::PROFILE_NAME_MAX,
+            'roleName' => self::ROLE_NAME_MAX,
+            'roleDescription' => self::ROLE_DESCRIPTION_MAX,
             'backupKb' => self::BACKUP_MAX_KB,
             'perPage' => self::PER_PAGE_MAX,
             'perPageDefault' => self::PER_PAGE_DEFAULT,

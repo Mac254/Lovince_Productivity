@@ -2,16 +2,13 @@
 
 namespace App\Modules\Users\Database\Seeders;
 
+use App\Modules\Users\Events\AccountProvisioned;
 use App\Modules\Users\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
 use RuntimeException;
 
-/**
- * Creates the account configured in .env (FOCUS_OWNER_*). An existing account is never
- * modified, so re-seeding cannot reset a password that was changed later.
- */
 class OwnerSeeder extends Seeder
 {
     public function run(): void
@@ -24,7 +21,7 @@ class OwnerSeeder extends Seeder
             return;
         }
 
-        if (User::query()->where('email', $email)->exists()) {
+        if (User::query()->where('email', mb_strtolower(trim($email)))->exists()) {
             $this->command?->info("Account {$email} already exists — left unchanged.");
 
             return;
@@ -47,11 +44,11 @@ class OwnerSeeder extends Seeder
             $this->command?->warn('FOCUS_OWNER_PASSWORD does not meet the password policy ('.$validator->errors()->first('password').') Allowed locally only — change it before deploying.');
         }
 
-        User::create([
+        event(new AccountProvisioned(User::create([
             'name' => filled($name) ? $name : strtok($email, '@'),
             'email' => $email,
             'password' => $password,
-        ]);
+        ])));
 
         $this->command?->info("Created account {$email}.");
     }

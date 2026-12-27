@@ -2,6 +2,7 @@
 
 namespace App\Modules\Auth\Http\Controllers;
 
+use App\Modules\Access\Services\AccessControl;
 use App\Modules\Auth\Http\Requests\LoginRequest;
 use App\Modules\Auth\Services\AuthSession;
 use App\Modules\Settings\Services\SettingsRegistry;
@@ -16,7 +17,6 @@ class AuthController extends Controller
 {
     public function login(LoginRequest $request): JsonResponse
     {
-        // Session sign-in only exists for the first-party web app.
         abort_unless($request->hasSession(), 403, 'Sign in through the Focus web app.');
 
         $request->authenticate();
@@ -29,15 +29,16 @@ class AuthController extends Controller
         return $this->me($request);
     }
 
-    /**
-     * The signed-in user, the state of this device's sign-in and their settings, so the app
-     * applies them (theme, start page) before the first page renders.
-     */
     public function me(Request $request): JsonResponse
     {
         return UserResource::make($request->user())
             ->additional(['meta' => [
                 'session' => AuthSession::describe($request),
+                'access' => [
+                    'role' => $request->user()->role?->only(['key', 'name']),
+                    'permissions' => app(AccessControl::class)->permissions($request->user()),
+                    'must_change_password' => $request->user()->must_change_password,
+                ],
                 'settings' => app(SettingsRegistry::class)->resolve($request->user()->settings),
             ]])
             ->response();

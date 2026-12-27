@@ -2,6 +2,7 @@
 
 namespace App\Modules\Users\Console\Commands;
 
+use App\Modules\Users\Events\AccountProvisioned;
 use App\Modules\Users\Models\User;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -12,9 +13,6 @@ use Illuminate\Validation\Rules\Password;
 use function Laravel\Prompts\password;
 use function Laravel\Prompts\text;
 
-/**
- * Focus has no public sign-up page; accounts are created from the server.
- */
 #[Signature('focus:create-user')]
 #[Description('Create a Focus user account')]
 class CreateUser extends Command
@@ -39,7 +37,7 @@ class CreateUser extends Command
             return self::FAILURE;
         }
 
-        User::create(['name' => $name, 'email' => $email, 'password' => $password]);
+        event(new AccountProvisioned(User::create(['name' => $name, 'email' => $email, 'password' => $password])));
 
         $this->components->info("Account created for {$email}.");
 
