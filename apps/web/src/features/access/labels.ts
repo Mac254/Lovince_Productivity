@@ -1,0 +1,69 @@
+import type { AccessEvent, AccountStatus, RegistrationMode } from '@focus/types';
+import type { BadgeTone } from '@focus/ui';
+
+export const accountStatusLabels: Record<AccountStatus, string> = {
+    active: 'Active',
+    pending: 'Waiting for approval',
+    suspended: 'Suspended',
+};
+
+export const accountStatusTones: Record<AccountStatus, BadgeTone> = {
+    active: 'success',
+    pending: 'warning',
+    suspended: 'danger',
+};
+
+export const registrationLabels: Record<RegistrationMode, string> = {
+    closed: 'Closed',
+    approval: 'With approval',
+    open: 'Open',
+};
+
+export const registrationHelp: Record<RegistrationMode, string> = {
+    closed: 'Nobody can sign up. You create every account yourself.',
+    approval: 'Anyone who can open the app can ask for an account. They get in once you approve them.',
+    open: 'Anyone who can open the app can create an account and start using it at once, as a Member.',
+};
+
+const actions: Record<string, string> = {
+    'user.registered': 'Signed up',
+    'user.created': 'Account created',
+    'user.updated': 'Details changed',
+    'user.role_changed': 'Role changed',
+    'user.approved': 'Approved',
+    'user.suspended': 'Suspended',
+    'user.restored': 'Restored',
+    'user.password_reset': 'Password reset',
+    'user.signed_out': 'Signed out everywhere',
+    'user.deleted': 'Account deleted',
+    'user.super_admin': 'Made super admin',
+    'role.created': 'Role created',
+    'role.updated': 'Role changed',
+    'role.deleted': 'Role deleted',
+    'registration.changed': 'Sign-ups changed',
+};
+
+export const actionLabel = (action: string) => actions[action] ?? action.replace(/[._]/g, ' ');
+
+const count = (value: unknown) => (Array.isArray(value) ? value.length : 0);
+
+export function eventDetail({ action, details }: AccessEvent): string {
+    if (!details) return '';
+    if (action === 'registration.changed') {
+        const name = (mode: unknown) => registrationLabels[mode as RegistrationMode] ?? String(mode);
+        return `${name(details.from)} to ${name(details.to)}`;
+    }
+    if (action === 'user.role_changed') return `${details.from ?? 'No role'} to ${details.to}`;
+    if (action === 'user.updated') return [details.fields].flat().join(' and ');
+    if (action === 'role.updated') {
+        return (
+            [
+                count(details.added) && `${count(details.added)} added`,
+                count(details.removed) && `${count(details.removed)} removed`,
+            ]
+                .filter(Boolean)
+                .join(', ') || 'Name or description'
+        );
+    }
+    return typeof details.role === 'string' ? details.role : '';
+}

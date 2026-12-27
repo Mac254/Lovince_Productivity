@@ -1,5 +1,6 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useAuthStore } from '@/stores/auth';
 import { useDashboardStore } from '@/stores/dashboard';
 
 const get = vi.fn();
@@ -13,6 +14,7 @@ const snapshot = (date: string) => ({ date }) as never;
 describe('dashboard store', () => {
     beforeEach(() => {
         setActivePinia(createPinia());
+        useAuthStore().access = { role: null, permissions: ['dashboard.view'], must_change_password: false };
         vi.useFakeTimers();
         vi.setSystemTime(new Date('2026-10-28T09:00:00'));
         get.mockReset().mockResolvedValue(snapshot('2026-10-28'));

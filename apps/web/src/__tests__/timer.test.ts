@@ -171,6 +171,7 @@ describe('focus timer', () => {
         });
         saveTimer.mockResolvedValue({ revision: 4, server_time: Date.now(), state: null });
         useAuthStore().user = { id: 1 } as never;
+        useAuthStore().access = { role: null, permissions: ['clock.sync_timer'], must_change_password: false };
 
         const timer = useTimerStore();
         await vi.waitFor(() => expect(timer.status).toBe('running'));

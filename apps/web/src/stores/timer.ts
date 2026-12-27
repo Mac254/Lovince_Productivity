@@ -48,10 +48,6 @@ function read(): Partial<Persisted> {
     }
 }
 
-/**
- * A countdown measured against a stored end time, so it stays accurate in background tabs
- * and survives reloads. The countdown is per-device state, kept in localStorage and never sent to the server.
- */
 export const useTimerStore = defineStore('timer', () => {
     const saved = read();
 
@@ -62,7 +58,6 @@ export const useTimerStore = defineStore('timer', () => {
     const pausedRemainingMs = ref<number | null>(saved.pausedRemainingMs ?? null);
     const status = ref<TimerStatus>(saved.status ?? 'idle');
     const task = ref<Persisted['task']>(saved.task ?? null);
-    // The chime and auto-break are account settings; the countdown itself stays on this device.
     const settings = useSettingsStore();
     const sound = settings.bind('timer', 'chime');
     const autoBreak = settings.bind('timer', 'auto_break');
@@ -153,6 +148,19 @@ export const useTimerStore = defineStore('timer', () => {
         endsAt.value = null;
         pausedRemainingMs.value = null;
         status.value = 'idle';
+    }
+
+    function forget(): void {
+        window.clearTimeout(pushTimer);
+        applying = true;
+        startedAt.value = null;
+        reset();
+        task.value = null;
+        pending.value = [];
+        today.value = null;
+        choose(timerPresets[0]!);
+        applying = false;
+        revision = 0;
     }
 
     function addMinutes(minutes: number): void {
@@ -256,7 +264,6 @@ export const useTimerStore = defineStore('timer', () => {
         task.value = value;
     }
 
-    // Resume after a reload: a run that ended while away counts, quietly.
     if (status.value === 'running') {
         if (endsAt.value && endsAt.value <= Date.now()) finish(false);
         else startTicker();
@@ -282,7 +289,6 @@ export const useTimerStore = defineStore('timer', () => {
                 // Without storage the timer still works for this page view.
             }
         },
-        // Saved synchronously so a reload right after Start never loses the running timer.
         { deep: true, flush: 'sync' },
     );
 
@@ -321,7 +327,7 @@ export const useTimerStore = defineStore('timer', () => {
     }
 
     function canSync(): boolean {
-        return syncOn.value && auth.isAuthenticated;
+        return syncOn.value && auth.isAuthenticated && auth.can('clock.sync_timer');
     }
 
     async function pull(): Promise<void> {
@@ -369,7 +375,6 @@ export const useTimerStore = defineStore('timer', () => {
         }, SYNC_INTERVAL_MS);
     }
 
-    // The tab title shows the countdown while a timer runs.
     watch([display, status, baseTitle], () => {
         if (typeof document === 'undefined') return;
         document.title =
@@ -402,6 +407,7 @@ export const useTimerStore = defineStore('timer', () => {
         pause,
         toggle,
         reset,
+        forget,
         addMinutes,
         setTask,
         finish,

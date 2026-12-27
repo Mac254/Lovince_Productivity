@@ -5,11 +5,11 @@ defineProps<{ collapsed?: boolean }>();
 const emit = defineEmits<{ navigate: [] }>();
 const route = useRoute();
 const settings = useSettingsStore();
-const sections = computed(() => visibleNavigation(settings.values));
+const auth = useAuthStore();
+const sections = computed(() => visibleNavigation(settings.values, auth.opens));
 const nav = ref<HTMLElement | null>(null);
 useLiquid(nav);
 
-/** Only the group in use is open: the one holding the current page, or the one just opened. */
 const open = ref<string | null>(null);
 const current = computed(
     () => sections.value.find((section) => section.items.some((item) => isActive(item.name)))?.label ?? null,
@@ -24,7 +24,6 @@ function toggle(label: string): void {
 }
 const groupId = (label: string) => `nav-group-${label.toLowerCase().replace(/\W+/g, '-')}`;
 
-/** Detail pages (e.g. a task) keep their section highlighted. */
 function isActive(name: string): boolean {
     const current = String(route.name ?? '');
     return current === name || current.startsWith(`${name.replace(/s$/, '')}-`) || current.startsWith(`${name}-`);

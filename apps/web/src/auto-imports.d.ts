@@ -91,6 +91,7 @@ declare global {
   const useOnline: typeof import('./composables/useOnline').useOnline
   const useOutboxStore: typeof import('./stores/outbox').useOutboxStore
   const usePagedList: typeof import('@focus/ui').usePagedList
+  const usePasswordForm: typeof import('./composables/usePasswordForm').usePasswordForm
   const usePreferencesStore: typeof import('./stores/preferences').usePreferencesStore
   const useReminders: typeof import('./composables/useReminders').useReminders
   const useRoute: typeof import('vue-router').useRoute
@@ -218,6 +219,7 @@ declare module 'vue' {
     readonly useOnline: UnwrapRef<typeof import('./composables/useOnline')['useOnline']>
     readonly useOutboxStore: UnwrapRef<typeof import('./stores/outbox')['useOutboxStore']>
     readonly usePagedList: UnwrapRef<typeof import('@focus/ui')['usePagedList']>
+    readonly usePasswordForm: UnwrapRef<typeof import('./composables/usePasswordForm')['usePasswordForm']>
     readonly usePreferencesStore: UnwrapRef<typeof import('./stores/preferences')['usePreferencesStore']>
     readonly useReminders: UnwrapRef<typeof import('./composables/useReminders')['useReminders']>
     readonly useRoute: UnwrapRef<typeof import('vue-router')['useRoute']>

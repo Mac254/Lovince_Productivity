@@ -6,13 +6,10 @@ export interface NavItem {
     label: string;
     icon: IconName;
     motion: IconMotion;
-    /** A module whose `show_in_sidebar` setting can hide this item. */
     module?: { [K in keyof Settings]: Settings[K] extends { show_in_sidebar: boolean } ? K : never }[keyof Settings];
-    /** Shown only while this setting is on. */
     when?: (settings: Settings) => boolean;
 }
 
-/** Grouped by what you are doing: running the day, planning work, learning, money, then looking back. */
 export const navigation: { label: string; items: NavItem[] }[] = [
     {
         label: 'Overview',
@@ -78,16 +75,32 @@ export const navigation: { label: string; items: NavItem[] }[] = [
             { name: 'review', label: 'Reviews', icon: 'calendar-range', motion: 'lift' },
         ],
     },
+    {
+        label: 'Admin',
+        items: [{ name: 'users', label: 'Users and access', icon: 'users', motion: 'pop' }],
+    },
 ];
 
-/** The sidebar's sections without the items the account has hidden. */
-export function visibleNavigation(settings: Settings) {
+export function visibleNavigation(settings: Settings, opens: (page: string) => boolean) {
     return navigation
         .map((section) => ({
             ...section,
             items: section.items.filter(
-                (item) => (!item.module || settings[item.module].show_in_sidebar) && (item.when?.(settings) ?? true),
+                (item) =>
+                    opens(item.name) &&
+                    (!item.module || settings[item.module].show_in_sidebar) &&
+                    (item.when?.(settings) ?? true),
             ),
         }))
         .filter((section) => section.items.length);
+}
+
+export function openNavigation(opens: (page: string) => boolean) {
+    return navigation
+        .map((section) => ({ ...section, items: section.items.filter((item) => opens(item.name)) }))
+        .filter((section) => section.items.length);
+}
+
+export function homePage(startPage: string, opens: (page: string) => boolean): string {
+    return opens(startPage) ? startPage : (openNavigation(opens)[0]?.items[0]?.name ?? 'account');
 }

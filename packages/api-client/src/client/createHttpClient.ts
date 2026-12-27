@@ -7,9 +7,7 @@ import { readCookie } from './cookies';
 export interface HttpClientOptions {
     baseURL?: string;
     timeout?: number;
-    /** Swap the transport, e.g. in tests. */
     fetch?: typeof fetch;
-    /** Called when a request comes back 401 (the session has ended). */
     onUnauthorized?: () => void;
 }
 
@@ -32,7 +30,7 @@ interface HttpRequest extends RequestConfig {
 
 export interface HttpClient {
     get<T = unknown>(url: string, config?: RequestConfig): Promise<HttpResponse<T>>;
-    delete<T = unknown>(url: string, config?: RequestConfig): Promise<HttpResponse<T>>;
+    delete<T = unknown>(url: string, config?: RequestConfig & { body?: unknown }): Promise<HttpResponse<T>>;
     post<T = unknown>(url: string, body?: unknown, config?: RequestConfig): Promise<HttpResponse<T>>;
     put<T = unknown>(url: string, body?: unknown, config?: RequestConfig): Promise<HttpResponse<T>>;
     patch<T = unknown>(url: string, body?: unknown, config?: RequestConfig): Promise<HttpResponse<T>>;
@@ -72,12 +70,6 @@ async function read(response: Response, type: RequestConfig['responseType']): Pr
     }
 }
 
-/**
- * Same-origin, cookie-session client for the Focus API. It attaches the CSRF token,
- * strips empty query params, retries once after refreshing an expired CSRF token,
- * retries a read once after a transient server error,
- * and rejects with a normalised `ApiError`.
- */
 export function createHttpClient(options: HttpClientOptions = {}): HttpClient {
     const transport = options.fetch ?? ((input, init) => fetch(input, init));
     const baseURL = options.baseURL ?? '/api/v1';

@@ -8,6 +8,7 @@ import { todayIso } from '@/lib/dates';
 
 const route = useRoute();
 const settings = useSettingsStore();
+const auth = useAuthStore();
 const open = ref(false);
 const planOpen = ref(false);
 const planId = useId();
@@ -15,15 +16,27 @@ const notesOpen = ref(false);
 const notesId = useId();
 const today = ref(todayIso());
 const tasks = ref<Task[]>([]);
-const showPlan = computed(() => settings.values.planner.enabled && route.name !== 'today');
+const showPlan = computed(
+    () =>
+        settings.values.planner.enabled &&
+        auth.can('planner.view_time_blocks') &&
+        auth.can('tasks.view') &&
+        route.name !== 'today',
+);
 const root = ref<HTMLElement | null>(null);
 const menuId = useId();
 
-const actions: { label: string; icon: IconName; to: RouteLocationRaw }[] = [
-    { label: 'Suggestions', icon: 'lightbulb', to: { name: 'suggestions' } },
-    { label: 'New schedule', icon: 'calendar-clock', to: { name: 'schedules', query: { new: '1' } } },
-    { label: "Today's journal", icon: 'journal', to: { name: 'journal' } },
+const everyAction: { label: string; icon: IconName; needs: string; to: RouteLocationRaw }[] = [
+    { label: 'Suggestions', icon: 'lightbulb', needs: 'suggestions.view', to: { name: 'suggestions' } },
+    {
+        label: 'New schedule',
+        icon: 'calendar-clock',
+        needs: 'planner.manage_schedules',
+        to: { name: 'schedules', query: { new: '1' } },
+    },
+    { label: "Today's journal", icon: 'journal', needs: 'journal.view', to: { name: 'journal' } },
 ];
+const actions = computed(() => everyAction.filter((action) => auth.can(action.needs)));
 
 function onOutside(event: PointerEvent): void {
     if (!root.value || root.value.contains(event.target as Node)) return;
@@ -135,6 +148,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside));
             />
         </button>
         <button
+            v-if="actions.length"
             type="button"
             :aria-expanded="open"
             :aria-controls="menuId"

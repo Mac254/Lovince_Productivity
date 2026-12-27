@@ -21,11 +21,23 @@ const toast = useToast();
 
 const tabs: TabItem<SettingsTab>[] = [
     { value: 'account', label: 'Account', icon: 'user' },
-    { value: 'preferences', label: 'Preferences', icon: 'palette' },
-    { value: 'features', label: 'Features', icon: 'tasks' },
-    { value: 'data', label: 'Data', icon: 'download' },
+    ...(auth.can('settings.update')
+        ? ([
+              { value: 'preferences', label: 'Preferences', icon: 'palette' },
+              { value: 'features', label: 'Features', icon: 'tasks' },
+          ] as const)
+        : []),
+    ...(['backup.export', 'backup.import', 'settings.update'].some(auth.can)
+        ? ([{ value: 'data', label: 'Data', icon: 'download' }] as const)
+        : []),
 ];
-const tab = useTabQuery(['account', 'preferences', 'features', 'data'] as const, 'account');
+const tab = useTabQuery<SettingsTab>(
+    tabs.map((item) => item.value),
+    'account',
+);
+const emailHelp = computed(() =>
+    auth.can('access.update_users') ? 'Another administrator can change this.' : 'Ask an administrator to change this.',
+);
 
 const themeOptions: { value: ThemeChoice; label: string; icon: IconName }[] = [
     { value: 'dark', label: 'Dark', icon: 'moon' },
@@ -295,33 +307,17 @@ async function saveZone(): Promise<void> {
 }
 
 const passwordOpen = ref(false);
-const password = reactive({ current_password: '', password: '', password_confirmation: '' });
-const passwordErrors = ref<Record<string, string>>({});
-const savingPassword = ref(false);
+const {
+    fields: password,
+    errors: passwordErrors,
+    saving: savingPassword,
+    clear: clearPassword,
+    save: changePassword,
+} = usePasswordForm(() => (passwordOpen.value = false));
 
 function editPassword(): void {
-    Object.assign(password, { current_password: '', password: '', password_confirmation: '' });
-    passwordErrors.value = {};
+    clearPassword();
     passwordOpen.value = true;
-}
-
-async function changePassword(): Promise<void> {
-    passwordErrors.value = {};
-    if (password.password !== password.password_confirmation) {
-        passwordErrors.value.password_confirmation = 'The passwords don’t match.';
-        return;
-    }
-    savingPassword.value = true;
-    try {
-        await api.profile.changePassword({ ...password });
-        passwordOpen.value = false;
-        toast.success('Password changed');
-    } catch (e) {
-        if (isApiError(e) && e.isValidation) passwordErrors.value = e.fieldErrors();
-        else toast.error(errorMessage(e));
-    } finally {
-        savingPassword.value = false;
-    }
 }
 
 onMounted(() => void auth.refresh().catch(() => undefined));
@@ -337,12 +333,17 @@ onMounted(() => void auth.refresh().catch(() => undefined));
 
         <Tabs v-model="tab" label="Settings sections" :tabs="tabs">
             <template #account>
-                <SettingsSection id="profile" title="Profile" icon="user" description="Only you can see these.">
+                <SettingsSection
+                    id="profile"
+                    title="Profile"
+                    icon="user"
+                    description="Administrators see your name and email. Everything else stays yours alone."
+                >
                     <SettingRow label="Photo" description="JPG, PNG or WebP, up to 2 MB.">
                         <Avatar :name="auth.user?.name ?? ''" :src="auth.user?.avatar_url" size="lg" />
                         <template #action>
                             <Button
-                                v-if="auth.user?.avatar_url"
+                                v-if="auth.user?.avatar_url && auth.can('users.manage_avatar')"
                                 variant="ghost"
                                 size="sm"
                                 icon-start="trash"
@@ -350,6 +351,7 @@ onMounted(() => void auth.refresh().catch(() => undefined));
                                 >Remove</Button
                             >
                             <FilePicker
+                                v-if="auth.can('users.manage_avatar')"
                                 v-slot="{ open }"
                                 accept="image/jpeg,image/png,image/webp"
                                 label="Choose a profile photo"
@@ -366,13 +368,23 @@ onMounted(() => void auth.refresh().catch(() => undefined));
                             </FilePicker>
                         </template>
                     </SettingRow>
+                    <SettingRow label="Role">
+                        <Text class="min-w-0 truncate">{{ auth.access?.role?.name ?? 'No role' }}</Text>
+                    </SettingRow>
                     <SettingRow label="Name">
                         <Text class="min-w-0 truncate">{{ auth.user?.name }}</Text>
                         <template #action>
-                            <Button variant="outline" size="sm" icon-start="edit" @click="editName">Edit</Button>
+                            <Button
+                                v-if="auth.can('users.update_profile')"
+                                variant="outline"
+                                size="sm"
+                                icon-start="edit"
+                                @click="editName"
+                                >Edit</Button
+                            >
                         </template>
                     </SettingRow>
-                    <SettingRow label="Email" description="Changed on the server only.">
+                    <SettingRow label="Email" :description="emailHelp">
                         <Text class="min-w-0 truncate">{{ auth.user?.email }}</Text>
                     </SettingRow>
                     <SettingRow
@@ -381,7 +393,14 @@ onMounted(() => void auth.refresh().catch(() => undefined));
                     >
                         <Text class="min-w-0 truncate">{{ auth.user?.timezone.replaceAll('_', ' ') }}</Text>
                         <template #action>
-                            <Button variant="outline" size="sm" icon-start="edit" @click="editZone">Change</Button>
+                            <Button
+                                v-if="auth.can('users.update_profile')"
+                                variant="outline"
+                                size="sm"
+                                icon-start="edit"
+                                @click="editZone"
+                                >Change</Button
+                            >
                         </template>
                     </SettingRow>
                 </SettingsSection>
@@ -565,6 +584,7 @@ onMounted(() => void auth.refresh().catch(() => undefined));
                     description="A single JSON file with everything you’ve written."
                 >
                     <SettingRow
+                        v-if="auth.can('backup.export')"
                         label="Export"
                         description="Settings, tasks with their work log and checklists, goals, blockers, journal, focus sessions, reviews and time blocks."
                     >
@@ -580,6 +600,7 @@ onMounted(() => void auth.refresh().catch(() => undefined));
                         </template>
                     </SettingRow>
                     <SettingRow
+                        v-if="auth.can('backup.import')"
                         label="Import"
                         description="Adds a backup’s records to this account. Days that already have a journal entry or review keep theirs."
                     >
@@ -596,7 +617,7 @@ onMounted(() => void auth.refresh().catch(() => undefined));
                     </SettingRow>
                 </SettingsSection>
 
-                <SettingsSection id="reset" title="Reset" icon="undo">
+                <SettingsSection v-if="auth.can('settings.update')" id="reset" title="Reset" icon="undo">
                     <SettingRow
                         label="All settings"
                         description="Theme, motion, start page, quotes, journal font, clock and timer go back to their defaults on every device. Your tasks and account aren’t touched."

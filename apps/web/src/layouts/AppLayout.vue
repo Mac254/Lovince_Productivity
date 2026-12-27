@@ -328,8 +328,16 @@ function onQuickTaskSaved(): void {
                     class="max-sm:hidden"
                     :to="{ name: 'focus', query: { mode: 'timer' } }"
                 />
-                <Button icon-start="add" size="sm" class="max-sm:hidden" @click="quickTaskOpen = true">New task</Button>
+                <Button
+                    v-if="auth.can('tasks.create')"
+                    icon-start="add"
+                    size="sm"
+                    class="max-sm:hidden"
+                    @click="quickTaskOpen = true"
+                    >New task</Button
+                >
                 <IconButton
+                    v-if="auth.can('tasks.create')"
                     icon="add"
                     label="New task"
                     variant="primary"
@@ -376,7 +384,7 @@ function onQuickTaskSaved(): void {
         <SidebarNav @navigate="drawerOpen = false" />
     </Sheet>
 
-    <FloatingActions v-if="$route.name !== 'chat'" />
+    <FloatingActions v-if="$route.name !== 'chat' && $route.name !== 'users'" />
     <CommandPalette v-model:open="paletteOpen" @new-task="quickTaskOpen = true" @created="onQuickTaskSaved" />
     <CancelTaskDialog />
     <TaskFormDialog v-model:open="quickTaskOpen" :defaults="{ due_date: todayIso() }" @saved="onQuickTaskSaved" />

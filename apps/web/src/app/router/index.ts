@@ -2,6 +2,7 @@ import { isApiError } from '@focus/api-client';
 import { canTransitionRoutes, routeDirection, viewTransition } from '@focus/motion';
 import { nextTick } from 'vue';
 import { createRouter, createWebHistory, START_LOCATION, type RouteLocationNormalized } from 'vue-router';
+import { homePage } from '@/lib/navigation';
 import UnavailablePage from '@/pages/UnavailablePage.vue';
 import { clearReloadGuard, isChunkLoadError, reloadOnce } from '@/lib/chunkReload';
 
@@ -25,6 +26,18 @@ export const router = createRouter({
             name: 'login',
             component: () => import('@/pages/LoginPage.vue'),
             meta: { guest: true, title: 'Sign in' },
+        },
+        {
+            path: '/register',
+            name: 'register',
+            component: () => import('@/pages/RegisterPage.vue'),
+            meta: { guest: true, title: 'Create an account' },
+        },
+        {
+            path: '/new-password',
+            name: 'new-password',
+            component: () => import('@/pages/NewPasswordPage.vue'),
+            meta: { title: 'Choose a password' },
         },
         {
             path: '/',
@@ -236,6 +249,18 @@ export const router = createRouter({
                     component: () => import('@/pages/AccountPage.vue'),
                     meta: { title: 'Settings' },
                 },
+                {
+                    path: 'users',
+                    name: 'users',
+                    component: () => import('@/pages/UsersPage.vue'),
+                    meta: { title: 'Users and access' },
+                },
+                {
+                    path: 'no-access',
+                    name: 'no-access',
+                    component: () => import('@/pages/NoAccessPage.vue'),
+                    meta: { title: 'No access' },
+                },
             ],
         },
         {
@@ -247,7 +272,6 @@ export const router = createRouter({
         {
             path: '/unavailable',
             name: 'unavailable',
-            // Bundled eagerly: the fallback must load even when lazy chunks cannot.
             component: UnavailablePage,
             meta: { title: 'Can’t reach LovinceTracker' },
         },
@@ -274,24 +298,34 @@ router.beforeEach(async (to, from) => {
         return { name: 'unavailable', query: { reason: errorKind(error), redirect: to.fullPath } };
     }
 
-    const startPage = usePreferencesStore().prefs.startPage;
+    const startPage = homePage(usePreferencesStore().prefs.startPage, auth.opens);
     if (to.meta.guest) return auth.isAuthenticated ? { name: startPage } : true;
     if (!PUBLIC_ROUTES.has(String(to.name)) && !auth.isAuthenticated) {
         return { name: 'login', query: to.fullPath !== '/' ? { redirect: to.fullPath } : {} };
     }
-    // Opening LovinceTracker (or signing in) lands on the chosen start page; the Dashboard link still works.
-    if (to.name === 'dashboard' && (from === START_LOCATION || from.name === 'login') && startPage !== 'dashboard') {
+    if (auth.isAuthenticated && auth.mustChangePassword !== (to.name === 'new-password')) {
+        if (auth.mustChangePassword) return { name: 'new-password', query: { redirect: to.fullPath } };
         return { name: startPage };
+    }
+    if (
+        to.name === 'dashboard' &&
+        (from === START_LOCATION ||
+            from.name === 'login' ||
+            from.name === 'register' ||
+            from.name === 'new-password') &&
+        startPage !== 'dashboard'
+    ) {
+        return { name: startPage };
+    }
+    if (auth.isAuthenticated && !auth.opens(String(to.name))) {
+        return to.name === 'dashboard' ? { name: startPage } : { name: 'no-access' };
     }
     return true;
 });
 
-// Failures outside the guard (e.g. a lazy page chunk that fails to load) land here.
-// Never redirect to the page that just failed, or a broken chunk would loop forever.
 router.onError((error, to) => {
     if (import.meta.env.DEV) console.error('[router]', error);
     if (to.name === 'unavailable') return;
-    // Stale code after a deploy or dev-server edit: a fresh page load fixes it, once.
     if (isChunkLoadError(error) && reloadOnce(to.fullPath)) return;
     void router.replace({ name: 'unavailable', query: { reason: errorKind(error), redirect: to.fullPath } });
 });
@@ -299,7 +333,6 @@ router.onError((error, to) => {
 router.afterEach((to) => {
     if (to.name !== 'unavailable') clearReloadGuard();
     const title = to.meta.title ? `${to.meta.title} · LovinceTracker` : 'LovinceTracker';
-    // The timer owns the tab title while it runs; it falls back to this one.
     useTimerStore().baseTitle = title;
     document.title = title;
 });

@@ -1,4 +1,5 @@
 import type { HttpClient } from './client/createHttpClient';
+import { accessEndpoints } from './endpoints/access';
 import { accountingEndpoints } from './endpoints/accounting';
 import { achievementEndpoints } from './endpoints/achievements';
 import { bookEndpoints } from './endpoints/books';
@@ -33,6 +34,7 @@ import { timeBlockEndpoints } from './endpoints/timeBlocks';
 export function createApi(http: HttpClient) {
     return {
         auth: authEndpoints(http),
+        access: accessEndpoints(http),
         dashboard: dashboardEndpoints(http),
         tasks: taskEndpoints(http),
         goals: goalEndpoints(http),

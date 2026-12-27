@@ -49,7 +49,7 @@ export function useReminders(): void {
 
     async function dailyReminder(now: Date, today: string): Promise<void> {
         const hour = settings.values.tasks.daily_reminder;
-        if (hour === 'off' || now.getHours() < Number(hour) || readDaily() === today) return;
+        if (hour === 'off' || !auth.can('tasks.view') || now.getHours() < Number(hour) || readDaily() === today) return;
         writeDaily(today);
         const { data, meta } = await api.tasks.list({ due: 'today', status: 'open', per_page: 5 });
         if (!meta.total) return;
@@ -59,7 +59,7 @@ export function useReminders(): void {
 
     async function blockReminders(now: Date, today: string): Promise<void> {
         const lead = settings.values.planner.reminder;
-        if (lead === 'off' || !settings.values.planner.enabled) return;
+        if (lead === 'off' || !settings.values.planner.enabled || !auth.can('planner.view_time_blocks')) return;
         if (blocksDate !== today || now.getTime() - blocksLoadedAt > BLOCKS_REFRESH_MS) {
             blocks = await api.timeBlocks.list(today);
             blocksDate = today;

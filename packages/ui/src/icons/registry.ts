@@ -1,7 +1,3 @@
-/**
- * The one icon set: Solar (linear; bold only for filled states), compiled to inline SVG at build time.
- * Components refer to icons by meaning; swap a glyph or the whole set here only.
- */
 import IconAdd from '~icons/solar/add-linear';
 import IconAlertCircle from '~icons/solar/danger-circle-linear';
 import IconArrowLeft from '~icons/solar/arrow-left-linear';
@@ -90,6 +86,10 @@ import IconCode from '~icons/solar/code-linear';
 import IconTextFormat from '~icons/solar/text-format-linear';
 import IconUpload from '~icons/solar/upload-linear';
 import IconUser from '~icons/solar/user-circle-linear';
+import IconUserAdd from '~icons/solar/user-plus-rounded-linear';
+import IconUsers from '~icons/solar/users-group-rounded-linear';
+import IconCopy from '~icons/solar/copy-linear';
+import IconShieldUser from '~icons/solar/shield-user-linear';
 import IconWarning from '~icons/solar/danger-triangle-linear';
 import IconWallet from '~icons/solar/wallet-linear';
 import IconTransfer from '~icons/solar/transfer-horizontal-linear';
@@ -176,6 +176,10 @@ export const icons = {
     undo: IconUndo,
     upload: IconUpload,
     user: IconUser,
+    'user-add': IconUserAdd,
+    users: IconUsers,
+    copy: IconCopy,
+    'shield-user': IconShieldUser,
     wallet: IconWallet,
     warning: IconWarning,
     bold: IconBold,

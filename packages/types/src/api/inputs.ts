@@ -64,7 +64,6 @@ export type BookReadingInput = Partial<
     Pick<BookReading, 'read_on' | 'episode' | 'chapters' | 'minutes' | 'note' | 'impact'>
 >;
 
-/** A new reading task, or `task_id` to link one of your tasks. */
 export interface BookTaskInput {
     task_id?: number;
     title?: string;
@@ -76,6 +75,13 @@ export type BlockerInput = Partial<Pick<Blocker, 'description' | 'status' | 'tas
 
 export interface PasswordInput {
     current_password: string;
+    password: string;
+    password_confirmation: string;
+}
+
+export interface RegisterInput {
+    name: string;
+    email: string;
     password: string;
     password_confirmation: string;
 }

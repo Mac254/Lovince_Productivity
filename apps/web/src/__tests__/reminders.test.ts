@@ -35,6 +35,11 @@ describe('reminders', () => {
         api.timeBlocks.list.mockResolvedValue([{ id: 7, title: 'Write', start_minute: 9 * 60 + 8, minutes: 30 }]);
         setActivePinia(createPinia());
         useAuthStore().user = { id: 1, name: 'T', email: 't@example.test' } as User;
+        useAuthStore().access = {
+            role: null,
+            permissions: ['tasks.view', 'planner.view_time_blocks'],
+            must_change_password: false,
+        };
         const settings = structuredClone(SETTINGS_DEFAULTS);
         settings.tasks.daily_reminder = '9';
         useSettingsStore().hydrate(settings);

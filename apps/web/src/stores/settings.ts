@@ -10,13 +10,11 @@ type Bag = Record<string, Record<string, Value>>;
 
 interface Cached {
     values: Settings;
-    /** Changes the server hasn't confirmed yet: made while signed out, offline, or before the page closed. */
     unsynced?: SettingsChanges;
 }
 
 const defaults = (): Settings => structuredClone(SETTINGS_DEFAULTS);
 
-/** Copies only settings the app knows, with the type their default has; anything missing is left alone. */
 function assign(target: Settings, source: unknown): void {
     const from = (source ?? {}) as Bag;
     const to = target as unknown as Bag;
@@ -46,7 +44,6 @@ function storage<T>(read: () => T, fallback: T): T {
     }
 }
 
-/** Settings kept per device before they moved to the account, so they carry over on the next sign-in. */
 function legacyChanges(): SettingsChanges {
     const json = (key: string) => JSON.parse(localStorage.getItem(key) ?? 'null') as Record<string, unknown> | null;
     const prefs = storage(() => json('focus.preferences'), null);
@@ -86,10 +83,6 @@ function load(): Cached {
     return { values, unsynced };
 }
 
-/**
- * The account's settings, joined from every module the API declares. They are cached on the device so the theme and
- * start page apply before the first request, and changes are saved to the account shortly after they're made.
- */
 export const useSettingsStore = defineStore('settings', () => {
     const cached = load();
     const values = reactive(cached.values);
@@ -119,7 +112,6 @@ export const useSettingsStore = defineStore('settings', () => {
         if (signedIn) timer = window.setTimeout(() => void flush(), SAVE_DELAY_MS);
     }
 
-    // Saved at once: carried-over settings have already left their old keys.
     persist();
 
     async function flush(): Promise<void> {
@@ -131,8 +123,7 @@ export const useSettingsStore = defineStore('settings', () => {
         try {
             apply((await api.settings.update(sending)).values);
         } catch (error) {
-            if (isApiError(error) && error.kind === 'validation') {
-                // The server no longer accepts a value: take what it has.
+            if (isApiError(error) && (error.kind === 'validation' || error.kind === 'forbidden')) {
                 apply((await api.settings.get()).values);
                 return;
             }
@@ -153,7 +144,6 @@ export const useSettingsStore = defineStore('settings', () => {
         schedule();
     }
 
-    /** A two-way binding to one setting, for `v-model` and stores that expose it under their own name. */
     function bind<M extends SettingsModuleKey, K extends keyof Settings[M]>(
         module: M,
         key: K,
@@ -161,22 +151,23 @@ export const useSettingsStore = defineStore('settings', () => {
         return computed({ get: () => values[module][key], set: (value) => set(module, key, value) });
     }
 
-    /** Takes the account's settings at sign-in; changes not yet saved are kept and sent. */
     function hydrate(server: Settings): void {
         signedIn = true;
         apply(server);
         if (!isEmpty(pending)) void flush();
     }
 
-    /** Stops saving; the cached values stay so the theme holds on the sign-in page. */
-    function signOut(): void {
-        signedIn = false;
+    function discardUnsaved(): void {
         window.clearTimeout(timer);
         pending = {};
         persist();
     }
 
-    /** Puts one module, or every setting, back to its default for the account. */
+    function signOut(): void {
+        signedIn = false;
+        discardUnsaved();
+    }
+
     async function reset(module?: SettingsModuleKey): Promise<void> {
         const cleared = structuredClone(pending) as Bag;
         if (module) delete cleared[module];
@@ -191,5 +182,5 @@ export const useSettingsStore = defineStore('settings', () => {
         apply((await api.settings.reset(module)).values);
     }
 
-    return { values, set, bind, hydrate, signOut, reset, flush };
+    return { values, set, bind, hydrate, signOut, discardUnsaved, reset, flush };
 });

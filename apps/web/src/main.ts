@@ -3,6 +3,7 @@ import { onUnauthorized } from '@focus/api-client';
 import { preloadKinetic } from '@focus/motion';
 import App from './App.vue';
 import { router } from './app/router';
+import { onAccountChangedElsewhere } from './lib/deviceAccount';
 
 const app = createApp(App);
 const pinia = createPinia();
@@ -11,7 +12,6 @@ app.use(pinia);
 usePreferencesStore(pinia);
 app.use(router);
 
-// Only a session that was valid and has since expired needs a redirect.
 onUnauthorized(() => {
     const auth = useAuthStore(pinia);
     if (!auth.isAuthenticated) return;
@@ -23,10 +23,14 @@ onUnauthorized(() => {
     }
 });
 
+onAccountChangedElsewhere(
+    () => useAuthStore(pinia).user?.id ?? null,
+    () => window.location.reload(),
+);
+
 preloadKinetic();
 app.mount('#app');
 
-// Installed-app support in production builds only; the dev server always serves fresh code.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     window.addEventListener('load', () => {
         navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => undefined);

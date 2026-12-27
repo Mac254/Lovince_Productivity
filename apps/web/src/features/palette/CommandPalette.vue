@@ -3,7 +3,7 @@ import { api, errorMessage } from '@focus/api-client';
 import { LIMITS, type SearchKind, type SearchResult } from '@focus/types';
 import type { IconName } from '@focus/ui';
 import type { RouteLocationRaw } from 'vue-router';
-import { navigation } from '@/lib/navigation';
+import { openNavigation } from '@/lib/navigation';
 import { formatDate } from '@/lib/dates';
 import { parseQuickAdd } from '@/lib/quickAdd';
 
@@ -19,6 +19,7 @@ interface Command {
 const open = defineModel<boolean>('open', { required: true });
 const emit = defineEmits<{ newTask: []; created: [] }>();
 
+const auth = useAuthStore();
 const router = useRouter();
 const toast = useToast();
 const outbox = useOutboxStore();
@@ -66,7 +67,7 @@ const kindLabels: Record<SearchKind, string> = {
 const nextTheme = computed(() => (preferences.resolved === 'dark' ? 'light' : 'dark'));
 const quick = computed(() => {
     const text = query.value.trim();
-    if (!text) return null;
+    if (!text || !auth.can('tasks.create')) return null;
     if (!settings.values.tasks.quick_add) return { title: text, input: { title: text }, parts: [] };
     return parseQuickAdd(text, { types: taskTypes.types, goals: goals.goals });
 });
@@ -76,7 +77,7 @@ function go(to: RouteLocationRaw): void {
 }
 
 const staticCommands = computed<Command[]>(() => [
-    ...navigation.flatMap((section) =>
+    ...openNavigation(auth.opens).flatMap((section) =>
         section.items.map((item) => ({
             id: `go-${item.name}`,
             group: 'Go to',
@@ -87,7 +88,17 @@ const staticCommands = computed<Command[]>(() => [
     ),
     { id: 'go-focus', group: 'Go to', label: 'Focus clock', icon: 'clock', run: () => go({ name: 'focus' }) },
     { id: 'go-settings', group: 'Go to', label: 'Settings', icon: 'user', run: () => go({ name: 'account' }) },
-    { id: 'new-task', group: 'Actions', label: 'New task with all fields', icon: 'add', run: () => emit('newTask') },
+    ...(auth.can('tasks.create')
+        ? [
+              {
+                  id: 'new-task',
+                  group: 'Actions',
+                  label: 'New task with all fields',
+                  icon: 'add' as const,
+                  run: () => emit('newTask'),
+              },
+          ]
+        : []),
     {
         id: 'timer',
         group: 'Actions',
@@ -142,7 +153,7 @@ const foundCommands = computed<Command[]>(() =>
 
 async function search(text: string): Promise<void> {
     pending?.abort();
-    if (text.length < LIMITS.searchMin) {
+    if (text.length < LIMITS.searchMin || !auth.can('search.view')) {
         found.value = [];
         return;
     }
@@ -233,7 +244,7 @@ watch(open, (value) => {
     found.value = [];
     active.value = 0;
     void goals.load();
-    void taskTypes.load();
+    if (auth.can('tasks.view')) void taskTypes.load();
 });
 </script>
 
