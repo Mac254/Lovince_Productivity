@@ -2,6 +2,7 @@
 
 namespace App\Modules\Users\Http\Controllers;
 
+use App\Modules\Users\Events\PasswordChanged;
 use App\Modules\Users\Http\Resources\UserResource;
 use App\Modules\Users\Models\User;
 use App\Modules\Users\Services\AccountTimezone;
@@ -83,6 +84,7 @@ class ProfileController extends Controller
             $request->session()->regenerate();
         }
 
+        event(new PasswordChanged($request->user()));
         Log::info('auth.password_changed', ['user_id' => $request->user()->id, 'ip' => $request->ip()]);
 
         return response()->noContent();

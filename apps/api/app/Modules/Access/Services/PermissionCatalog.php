@@ -11,11 +11,23 @@ final class PermissionCatalog
 
     public function __construct(private readonly PermissionRegistry $registry) {}
 
+    public static function label(string $module): string
+    {
+        return self::LABELS[$module] ?? $module;
+    }
+
+    public static function matching(string $search): array
+    {
+        $modules = array_unique([...array_map(basename(...), glob(app_path('Modules/*'), GLOB_ONLYDIR)), ...array_keys(self::LABELS)]);
+
+        return array_values(array_filter($modules, fn (string $module) => Str::contains(self::label($module), $search, true)));
+    }
+
     public function groups(): array
     {
         return collect($this->registry->byModule())->filter()->map(fn (array $permissions, string $module) => [
             'key' => Str::snake($module),
-            'label' => self::LABELS[$module] ?? $module,
+            'label' => self::label($module),
             'permissions' => array_map(fn (string $permission) => [
                 'name' => $permission,
                 'label' => Str::ucfirst(str_replace('_', ' ', Str::after($permission, '.'))),

@@ -8,6 +8,7 @@ use App\Modules\Access\Models\AccessEvent;
 use App\Modules\Access\Models\Role;
 use App\Modules\Access\Services\AccessControl;
 use App\Modules\Access\Services\TemporaryPassword;
+use App\Modules\Access\Support\Device;
 use App\Modules\Users\Enums\AccountStatus;
 use App\Modules\Users\Models\User;
 use App\Modules\Users\Services\SessionControl;
@@ -18,6 +19,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -50,6 +52,21 @@ class UserController extends Controller
             'pending' => (int) ($counts['pending'] ?? 0),
             'suspended' => (int) ($counts['suspended'] ?? 0),
         ]]]);
+    }
+
+    public function show(Request $request, User $user): ManagedUserResource
+    {
+        $sessions = Gate::allows('access.view_activity') ? SessionControl::open($user)->map(fn (object $session) => [
+            'ip' => $session->ip_address,
+            'device' => Device::name($session->user_agent),
+            'last_active_at' => Carbon::createFromTimestamp($session->last_activity)->toIso8601String(),
+            'is_this_one' => $request->hasSession() && $session->id === $request->session()->getId(),
+        ])->values() : null;
+
+        return ManagedUserResource::make($user->load('role'))->additional(['meta' => [
+            'permissions' => $this->access->permissions($user),
+            'sessions' => $sessions,
+        ]]);
     }
 
     public function store(Request $request): JsonResponse

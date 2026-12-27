@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth:sanctum', 'throttle:api'])->prefix('admin')->group(function () {
     Route::get('users', [UserController::class, 'index'])->middleware('can:access.view_users');
     Route::post('users', [UserController::class, 'store'])->middleware('can:access.create_users');
+    Route::get('users/{user}', [UserController::class, 'show'])->whereNumber('user')->middleware('can:access.view_users');
     Route::patch('users/{user}', [UserController::class, 'update'])->whereNumber('user')->middleware('can:access.update_users');
     Route::put('users/{user}/status', [UserController::class, 'status'])->whereNumber('user')->middleware('can:access.suspend_users');
     Route::post('users/{user}/password', [UserController::class, 'password'])->whereNumber('user')->middleware('can:access.reset_passwords');
@@ -22,5 +23,6 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->prefix('admin')->group(func
 
     Route::get('registration', [RegistrationController::class, 'show'])->middleware('can:access.manage_registration');
     Route::put('registration', [RegistrationController::class, 'update'])->middleware('can:access.manage_registration');
-    Route::get('activity', ActivityController::class)->middleware('can:access.view_activity');
+    Route::get('activity', [ActivityController::class, 'events'])->middleware('can:access.view_activity');
+    Route::get('usage', [ActivityController::class, 'usage'])->middleware('can:access.view_activity');
 });

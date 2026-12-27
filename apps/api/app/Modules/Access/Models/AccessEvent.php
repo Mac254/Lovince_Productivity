@@ -2,6 +2,7 @@
 
 namespace App\Modules\Access\Models;
 
+use App\Modules\Access\Support\Device;
 use App\Modules\Users\Models\User;
 use Illuminate\Database\Eloquent\Attributes\Unguarded;
 use Illuminate\Database\Eloquent\Model;
@@ -21,11 +22,13 @@ class AccessEvent extends Model
         self::query()->create([
             'actor_id' => $actor?->id,
             'actor' => $actor?->email,
+            'actor_role' => $actor?->role?->name,
             'user_id' => $user?->id,
             'subject' => $subject ?? $user?->email,
             'action' => $action,
             'details' => $details ?: null,
-            'ip' => request()->ip(),
+            'ip' => app()->runningInConsole() && ! app()->runningUnitTests() ? null : request()->ip(),
+            'device' => app()->runningInConsole() && ! app()->runningUnitTests() ? 'Command line' : Device::name(request()->userAgent()),
         ]);
     }
 }
