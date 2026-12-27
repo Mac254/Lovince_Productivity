@@ -8,7 +8,7 @@ final class Words
 {
     private const COMMON = ['a', 'an', 'the', 'and', 'or', 'of', 'to', 'for', 'in', 'on', 'at', 'by', 'with', 'from', 'my', 'our', 'your', 'his', 'her', 'their', 'some', 'it', 'its', 'this', 'that', 'is', 'was', 'am', 'pm', 'i', 'me', 'we', 'up', 'out', 'then', 'also', 'have', 'had', 'has', 'did', 'do', 'done', 'go', 'went', 'got', 'get', 'finish', 'finished', 'complete', 'completed', 'worked', 'work', 'working', 'took', 'take', 'more', 'about'];
 
-    private const IRREGULAR = ['read' => 'read', 'wrote' => 'write', 'written' => 'write', 'made' => 'make', 'built' => 'build', 'bought' => 'buy', 'ran' => 'run', 'sent' => 'send', 'learnt' => 'learn', 'woke' => 'wake', 'slept' => 'sleep', 'ate' => 'eat', 'met' => 'meet', 'swept' => 'sweep', 'cut' => 'cut', 'paid' => 'pay', 'taught' => 'teach'];
+    private const IRREGULAR = ['read' => 'read', 'wrote' => 'write', 'written' => 'write', 'made' => 'make', 'built' => 'build', 'bought' => 'buy', 'ran' => 'run', 'sent' => 'send', 'learnt' => 'learn', 'woke' => 'wake', 'woken' => 'wake', 'eaten' => 'eat', 'taken' => 'take', 'drew' => 'draw', 'gave' => 'give', 'slept' => 'sleep', 'ate' => 'eat', 'met' => 'meet', 'swept' => 'sweep', 'cut' => 'cut', 'paid' => 'pay', 'taught' => 'teach'];
 
     public static function plain(?string $text): string
     {

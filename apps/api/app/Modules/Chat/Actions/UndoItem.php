@@ -23,11 +23,19 @@ final class UndoItem
                 'money' => $this->money($user, $item->data['transaction_id']),
                 'reading' => BookReading::query()->whereBelongsTo($user)->find($item->data['reading_id'])?->delete(),
                 'journal' => $this->journal($user, $item),
+                'moved' => $this->moveBack($user, $item),
                 default => $this->task($user, $item->data),
             };
         }
 
         $item->update(['state' => ChatItem::UNDONE]);
+    }
+
+    private function moveBack(User $user, ChatItem $item): void
+    {
+        $from = array_column($item->data['tasks'], 'from', 'id');
+        Task::query()->whereBelongsTo($user)->open()->whereDate('due_date', $item->date)->findMany(array_keys($from))
+            ->each(fn (Task $task) => $task->update(['due_date' => $from[$task->id]]));
     }
 
     private function money(User $user, int $id): void

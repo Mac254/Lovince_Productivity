@@ -21,8 +21,6 @@ use Illuminate\Support\Collection;
 
 final class MoneyAnswers
 {
-    private const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
-
     private const DEBTS = [AccountType::Credit, AccountType::Other];
 
     private const TOP = 3;
@@ -38,7 +36,7 @@ final class MoneyAnswers
         }
 
         $currency = Overview::currencyFor($user, null);
-        $period = $this->period($asked, $today);
+        $period = Period::of($asked, $today, 'this month');
 
         return match (true) {
             $is('owe|owes|owed|owing|debts?') => $this->debts($user, $asked),
@@ -49,35 +47,6 @@ final class MoneyAnswers
             $is('saved?|net|left over') => $this->net($user, $period, $currency),
             $is('spen[dt]|spending|expenses|cost|money go|money went|paid|pay|how much (?:on|for)') => $this->spending($user, $asked, $period, $currency),
             default => null,
-        };
-    }
-
-    private function period(string $asked, Carbon $today): ?array
-    {
-        $day = fn (Carbon $from, Carbon $to, string $label) => ['from' => $from->startOfDay(), 'to' => $to->startOfDay(), 'label' => $label];
-        $month = implode('|', self::MONTHS);
-
-        if (preg_match('/\blast (\d{1,3}) days\b/', $asked, $match)) {
-            return $day($today->copy()->subDays((int) $match[1] - 1), $today->copy(), "in the last {$match[1]} days");
-        }
-        if (preg_match("/\\b(?:in|during|for|since|this|last) ({$month})\\b(?: (\\d{4}))?|\\b({$month}) (\\d{4})\\b/", $asked, $match, PREG_UNMATCHED_AS_NULL)) {
-            $number = array_search($match[1] ?? $match[3], self::MONTHS, true) + 1;
-            $year = (int) ($match[2] ?? $match[4] ?? ($number > $today->month ? $today->year - 1 : $today->year));
-            $from = Carbon::create($year, $number, 1);
-
-            return $day($from->copy(), $from->copy()->endOfMonth(), 'in '.$from->format('F Y'));
-        }
-
-        return match (true) {
-            str_contains($asked, 'yesterday') => $day($today->copy()->subDay(), $today->copy()->subDay(), 'yesterday'),
-            str_contains($asked, 'today') => $day($today->copy(), $today->copy(), 'today'),
-            str_contains($asked, 'last week') => $day($today->copy()->subWeek()->startOfWeek(), $today->copy()->subWeek()->endOfWeek(), 'last week'),
-            str_contains($asked, 'this week') => $day($today->copy()->startOfWeek(), $today->copy(), 'this week'),
-            str_contains($asked, 'last month') => $day($today->copy()->startOfMonth()->subMonth(), $today->copy()->startOfMonth()->subDay(), 'last month'),
-            str_contains($asked, 'last year') => $day($today->copy()->startOfYear()->subYear(), $today->copy()->startOfYear()->subDay(), 'last year'),
-            str_contains($asked, 'this year') => $day($today->copy()->startOfYear(), $today->copy(), 'this year'),
-            preg_match('/\b(?:ago|since|between|before|after|until|on (?:mon|tues|wednes|thurs|fri|satur|sun)day|last (?:mon|tues|wednes|thurs|fri|satur|sun)day)\b/', $asked) === 1 => null,
-            default => $day($today->copy()->startOfMonth(), $today->copy(), 'this month'),
         };
     }
 
@@ -128,7 +97,7 @@ final class MoneyAnswers
         if (! preg_match('/\b(?:spen[dt]|spending|paid|pay|cost|how much)\b.*?\b(?:on|for)\s+(.+)$/', $asked, $match)) {
             return '';
         }
-        $words = preg_replace('/\b(?:today|yesterday|this|last|week|month|year|days?|in|during|so far|far|\d+|'.implode('|', self::MONTHS).')\b/', ' ', $match[1]);
+        $words = preg_replace('/\b(?:today|yesterday|this|last|week|month|year|days?|in|during|so far|far|\d+|'.implode('|', Period::MONTHS).')\b/', ' ', $match[1]);
 
         return Words::key($words) ? trim(preg_replace('/\s+/', ' ', $words)) : '';
     }

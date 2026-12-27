@@ -18,6 +18,14 @@ final class Parser
 
     private const MONTHS = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
 
+    private const SMALL_TALK = '/^(?:(?:hi|hello|hey|yo|thanks|thank you|thx|asante|ok|okay|good ?(?:morning|afternoon|evening|night)|bye|goodbye|see you|habari|niaje|sasa|mambo|vipi|poa|lol|haha+|hmm+|wow|nice|cool|great|awesome|perfect|yes|yeah|yep|no|nope|sure|alright|fine|sorry|help|sup)(?: (?:there|again|bro|man|sir|buddy|friend|so much|a lot|very much|then|later|to you|yako|sana|you))?|how are you(?: (?:doing|today))*|how(?:\'s| is) it going|what(?:\'s| is) up|who are you|what can you do)$/i';
+
+    private const HELLO = '/^(?:hi|hello|hey|good (?:morning|afternoon|evening))\s*[,!.]\s*(?=\S)/i';
+
+    private const PLAN = '/^(?:(?:please|also|and|then|so|tomorrow|today|tonight|later|next week)\s+)*(?:(?:i|we)(?:\'m|\'ve| am| are| have)?\s*(?:\'ll|will|need to|have to|has to|got to|must|should|want to|plan to|planning to|going to|gonna|intend to)|remind me to|don\'t let me forget to|remember to|need to|have to)\s+(?!be\b|see\b|think\b|rest\b|sleep\b)(?<what>.+)$/i';
+
+    private const DOING = '/^(?:i\'m|i am|we\'re|we are)\s+(?:now |still |just |currently )*(?!feeling|going|being|sleeping|resting|chilling|relaxing|starving|dying|missing|loving|enjoying)[a-z]+ing\b/i';
+
     private const LONGEST = 720;
 
     public function __construct(private readonly MoneyParser $money = new MoneyParser) {}
@@ -25,6 +33,8 @@ final class Parser
     public function parse(string $text, Carbon $today): array
     {
         $text = trim((string) preg_replace(['/\b([ap])\.m\.?/i', '/[ \t]+/', '/[’‘]/u'], ['$1m', ' ', "'"], $text));
+
+        $text = (string) preg_replace(self::HELLO, '', $text);
 
         $journal = $this->journal($text, $today);
         if ($journal) {
@@ -129,23 +139,29 @@ final class Parser
         if ($original === '') {
             return [];
         }
-        if (str_ends_with($clause, '?') || preg_match('/^(?:what|how|when|why|who|where|which|show|who|am i|do i|does|is my|are my|can you|could you|did i|have i)\b|^(?:my\s+)?(?:balances?|budgets?)$/i', $original)) {
-            return [$this->entry('question', $original, $date)];
-        }
-        if (preg_match('/^(?:hi|hello|hey|yo|thanks|thank you|ok|okay|good (?:morning|afternoon|evening|night))\b[\s\w]{0,12}$/i', $original)) {
+        if (preg_match(self::SMALL_TALK, $original)) {
             return [$this->entry('greeting', $original, $date)];
+        }
+        if (str_ends_with($clause, '?') || preg_match('/^(?:what(?! a\b)|how|when|why|who|where|which|show|who|am i|do i|does|is my|are my|can you|could you|did i|have i)\b|^(?:my\s+)?(?:balances?|budgets?)$/i', $original)) {
+            return [$this->entry('question', $original, $date)];
         }
         if (preg_match('/\b(?:didn\'?t|did not|haven\'?t|have not|couldn\'?t|could not|wasn\'?t able|never|forgot to|skipped)\b/i', $original)) {
             return [$this->entry('missed', $original, $date)];
         }
-        if (preg_match('/\b(?:tomorrow|next (?:week|month|'.self::WEEKDAYS.')|i will|i\'ll|will|going to|gonna|need to|have to|must|plan to|planning to|remind me|should|want to)\b/i', $original)) {
-            return [$this->entry('plan', $original, $date)];
+        if (preg_match(self::PLAN, $original, $match)) {
+            [$plan, $due] = $this->takeDue($match['what'], $today);
+            if (preg_match('/[a-z]{2}/i', $plan)) {
+                return [$this->entry('plan', Str::ucfirst($plan), $date, ['due' => $due?->toDateString(), 'minutes' => null, 'text' => Str::ucfirst($original)])];
+            }
+        }
+        if (preg_match(self::DOING, $original)) {
+            return [$this->entry('doing', $original, $date)];
         }
 
         [$rest, $day] = $this->takeDate($original, $today);
         $day ??= $date;
 
-        if (preg_match('/^(?:i\s+)?(?:feel|feeling|felt|i\'m|am|it was|today was|today is|yesterday was|the day was|grateful|thankful)\b/i', $original)) {
+        if (preg_match('/^(?:(?:i\'m|i am|i)\s+)?(?:so\s+)?(?:feel|feeling|felt|grateful|thankful|today was|yesterday was|the day was)\b/i', $original)) {
             return [$this->entry('journal', $original, $day)];
         }
 
@@ -168,12 +184,34 @@ final class Parser
         $chapters = $reading && preg_match('/\b(\d{1,2}|a|one|two|three|four|five)\s+chapters?\b/i', $rest, $match)
             ? (int) (['a' => 1, 'one' => 1, 'two' => 2, 'three' => 3, 'four' => 4, 'five' => 5][strtolower($match[1])] ?? $match[1])
             : 0;
+        $now = preg_match('/^(?:i\'m|i am|we\'re|we are)\b/i', $original) === 1;
         $ongoing = preg_match('/^(?:worked on|working on|continued|continuing|started|starting)\b/i', $rest) === 1;
+        $kind = match (true) {
+            $now => 'moment',
+            $reading => 'reading',
+            $ongoing && ! Meaning::isLived($rest), Meaning::isWork($rest, $minutes) => 'activity',
+            default => 'moment',
+        };
 
-        return [$this->entry($reading ? 'reading' : 'activity', Str::ucfirst($rest), $day, [
-            'minutes' => $minutes, 'chapters' => $chapters, 'ongoing' => $ongoing, 'text' => Str::ucfirst($original),
-            ...($spending && ! $reading ? ['spending' => $spending] : []),
+        return [$this->entry($kind, Str::ucfirst($rest), $day, [
+            'minutes' => $minutes, 'chapters' => $chapters, 'ongoing' => $ongoing,
+            'text' => Str::ucfirst($kind === 'moment' ? preg_replace('/^(?:and|but|so|then|also)\s+/i', '', $original) : $original),
+            ...($kind === 'moment' ? ['own' => ! $now && Meaning::isLived($rest), 'sure' => Meaning::isHappening($now ? $this->trimNow($rest) : $rest)] : []),
+            ...($spending && $kind !== 'reading' ? ['spending' => $spending] : []),
         ])];
+    }
+
+    private function trimNow(string $text): string
+    {
+        return (string) preg_replace('/^(?:i\'m|am|we\'re|are)\s+(?:so |very |really |just |now )*/i', '', $text);
+    }
+
+    public function duration(string $text): ?int
+    {
+        $text = preg_replace('/^(?:it|that|this)\s+took\s+(?:me\s+)?/i', '', trim($text));
+        [$rest, $minutes] = $this->takeDuration((string) $text);
+
+        return trim($rest) === '' ? $minutes : null;
     }
 
     private function mentionsMoney(string $text): bool
@@ -201,6 +239,29 @@ final class Parser
         }
 
         return [$text, null];
+    }
+
+    private function takeDue(string $text, Carbon $today): array
+    {
+        $patterns = [
+            '/\b(?:tomorrow)(?:\s+(?:morning|afternoon|evening|night))?\b/i' => fn () => $today->copy()->addDay(),
+            '/\b(?:today|tonight|this (?:morning|afternoon|evening))\b/i' => fn () => $today->copy(),
+            '/\bin (\d{1,2}) days?\b/i' => fn (array $match) => $today->copy()->addDays((int) $match[1]),
+            '/\bnext week\b/i' => fn () => $today->copy()->addWeek()->startOfWeek(),
+            '/\b(?:on|next|this|by)\s+('.self::WEEKDAYS.')\b/i' => fn (array $match) => $today->copy()->next(ucfirst(strtolower($match[1]))),
+            '/\b(?:on|by)\s+(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?('.self::MONTHS.')\b/i' => function (array $match) use ($today) {
+                $date = Carbon::parse("{$match[1]} {$match[2]} {$today->year}");
+
+                return $date->lt($today) ? $date->addYear() : $date;
+            },
+        ];
+        foreach ($patterns as $pattern => $resolve) {
+            if (preg_match($pattern, $text, $match)) {
+                return [$this->tidy(preg_replace($pattern, ' ', $text, 1)), $resolve($match)];
+            }
+        }
+
+        return [$this->tidy($text), null];
     }
 
     private function takeDuration(string $text): array

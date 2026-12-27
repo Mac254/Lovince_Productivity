@@ -16,6 +16,7 @@ class ChatMessageResource extends JsonResource
             'reply' => $this->reply,
             'created_at' => $this->created_at->toJSON(),
             'items' => ChatItemResource::collection($this->items),
+            'changed' => ChatItemResource::collection($this->whenLoaded('changed', fn () => $this->changed, [])),
         ];
     }
 }

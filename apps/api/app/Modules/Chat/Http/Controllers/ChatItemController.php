@@ -30,8 +30,24 @@ class ChatItemController extends Controller
                 ? Task::query()->whereBelongsTo($request->user())->open()
                     ->whereIn('id', array_column($item->data['choices'] ?? [], 'id'))->findOrFail($input['task_id'])
                 : null;
-            Gate::authorize($item->kind === 'reading' ? 'books.create' : 'tasks.create');
+            Gate::authorize(match ($item->kind) {
+                'reading' => 'books.create',
+                'moved' => 'tasks.update',
+                default => 'tasks.create',
+            });
             $save->confirm($request->user(), $item, $task);
+        });
+    }
+
+    public function keep(Request $request, int $item, SaveItem $save): ChatItemResource
+    {
+        $as = $request->validate(['as' => ['required', 'in:journal,task']])['as'];
+
+        return $this->change($request, $item, function (ChatItem $item) use ($request, $as, $save) {
+            abort_unless($item->state === ChatItem::DRAFT && $item->kind === 'moment', 409, 'This was already handled.');
+
+            Gate::authorize($as === 'journal' ? 'journal.write' : 'tasks.create');
+            $save->keep($request->user(), $item, $as);
         });
     }
 
