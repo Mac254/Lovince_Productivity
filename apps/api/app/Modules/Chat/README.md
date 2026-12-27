@@ -1,9 +1,13 @@
 # Chat
 
-Say what you did in plain words and it is recorded. Everything runs in this app on this computer: no language model, no network.
+Talk about your day in plain words: it answers, and records each thing where it belongs. Everything runs in this app on this computer: no language model, no network.
 
 - `POST /api/v1/chat/messages` (`body`, `client_key`, optional `said_on`) reads a message and records it; sending the same `client_key` again returns the first result. `GET chat/messages` lists the newest 50.
-- `Parser` splits a message into entries with rules: days, durations, amounts and what kind of thing each one is. Plans, questions and things that did not happen are never saved as entries.
+- `Parser` splits a message into entries with rules: days, durations, amounts and what kind of thing each one is. `Meaning` tells finished work from life. Work becomes a finished task, life goes to the journal, plans (“remind me to…”) become open tasks, and small talk, unfinished work and things that did not happen are only answered.
+- What it can’t place is never saved: the item waits as a `moment` until `POST chat/items/{item}/keep` (`as`: `journal` or `task`). `Instinct`, a small model trained on your own finished tasks, everyday examples and your corrections, only decides which of the two is suggested first.
+- `FollowUp` reads short answers about the last message with items, for six hours: yes, no, undo, “it took 2 hours”, “put it in my journal”, “that’s not a task”. Items it changed come back as `changed`.
+- “Move yesterday’s tasks to today” re-dates open tasks due yesterday, habits excluded, and can be undone.
+- `WorkAnswers` answers what is done, left or overdue, how long something took, and gives reports and analysis for a period, using Metrics, Reports, Tracker and `MoneyAnswers`. `Voice` words the replies.
 - Finished work completes the one open task it matches, or is added as a completed task; time goes to the work log. "Worked on…" adds time to a matching open task and leaves it open. Books and podcasts on the shelf go to their reading log, "journal: …" and feelings to the day's journal entry.
 - "Add to my journal for Friday: …" writes to that day. "Write my journal for yesterday" without text drafts one from what that day has recorded (finished tasks, work log, tracked projects); `POST chat/items/{item}/journal` saves the draft as you edited it.
 - When two open tasks fit, or the day already has the same entry, the item stays a draft until `POST chat/items/{item}/confirm`.
@@ -16,4 +20,4 @@ Say what you did in plain words and it is recorded. Everything runs in this app 
 - Owns the Chat settings: the module's on/off switch, saving clear entries or always asking first, ticking off open tasks, reading, money, journal, the trained project model and type suggestions.
 - Owns `chat_messages` and `chat_items`. Backups leave them out; what they recorded is backed up with its own module.
 
-Depends on Users, Settings, Tasks, Books, Journal, Accounting and Tracker.
+Depends on Users, Settings, Tasks, Books, Journal, Accounting, Tracker, Metrics and Reports.

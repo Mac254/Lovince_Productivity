@@ -13,8 +13,8 @@
 
 ## Authorization and data isolation
 
-- Two separate checks: the role’s permission says whether someone may use a feature, and the owner check says whose records they reach. The super admin passes every permission but never the owner check, so administrators see accounts (name, email, status, role, last sign-in) and never anyone’s records.
-- An administrator can’t manage, or hand out, more access than their own, and can’t change their own account from the admin pages. One active super admin always remains.
+- Two separate checks: the role’s permission says whether someone may use a feature, and the owner check says whose records they reach. The super admin passes every permission but never the owner check, so administrators see accounts (name, email, status, role, sign-ins with IP address and device, and how often each area was used) and never anyone’s records.
+- An administrator can’t manage, or hand out, more access than their own, and can’t change their own account from the admin pages. There is one super admin: nobody can delete, suspend, edit or reset that account or give its role to someone else, and database triggers enforce the same.
 - `IsolationTest` fills an account in every table and checks every route as another member, an administrator and the super admin. It fails when a new table or route isn’t covered.
 - Unsent offline changes, the timer and unsaved settings belong to the account that made them; the app drops them when someone else signs in on the same browser.
 - Lists are built from `whereBelongsTo($user)`; single records go through `TaskPolicy` / `GoalPolicy`, which respond **404** for records you don’t own.

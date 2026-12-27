@@ -17,16 +17,27 @@ Base path `/api/v1`. All endpoints except `POST /auth/login` require an authenti
 
 ```json
 {
-  "data": { "id": 1, "name": "Stephen", "email": "…", "avatar_url": null },
-  "meta": {
-    "session": { "remembered": true, "expires_at": "2026-11-27T10:00:00+00:00", "idle_timeout_minutes": 120, "remember_days": 30, "timezone": "Africa/Nairobi" },
-    "settings": { "…": "…" },
-    "access": { "role": { "key": "member", "name": "Member" }, "permissions": ["tasks.view", "…"], "must_change_password": false }
-  }
+    "data": { "id": 1, "name": "Ann", "email": "…", "avatar_url": null },
+    "meta": {
+        "session": {
+            "remembered": true,
+            "expires_at": "2026-11-27T10:00:00+00:00",
+            "idle_timeout_minutes": 120,
+            "remember_days": 30,
+            "timezone": "Africa/Nairobi"
+        },
+        "settings": { "…": "…" },
+        "access": {
+            "role": { "key": "member", "name": "Member" },
+            "permissions": ["tasks.view", "…"],
+            "must_change_password": false
+        }
+    }
 }
 ```
 
-  `remembered` means “keep me signed in” is active: an encrypted, HTTP-only remember cookie restores the session after it idles out and is reissued for another `remember_days` each time that happens (sliding). Without it, the sign-in ends after `idle_timeout_minutes` of inactivity. `timezone` is the account's timezone (`APP_TIMEZONE` until the user picks one with `PATCH /profile { timezone }`); the API and the web app start each day there, so today, overdue, streaks and reports match on any device. `settings` are the resolved settings (see the Settings module). `401` when signed out.
+`remembered` means “keep me signed in” is active: an encrypted, HTTP-only remember cookie restores the session after it idles out and is reissued for another `remember_days` each time that happens (sliding). Without it, the sign-in ends after `idle_timeout_minutes` of inactivity. `timezone` is the account's timezone (`APP_TIMEZONE` until the user picks one with `PATCH /profile { timezone }`); the API and the web app start each day there, so today, overdue, streaks and reports match on any device. `settings` are the resolved settings (see the Settings module). `401` when signed out.
+
 - `POST /auth/logout` → `204`. Invalidates the session, clears the remember cookie and rotates the remember token, so old cookies stop working.
 
 - `GET /auth/registration` → `{ data: { mode } }`, `closed`, `approval` or `open`.
@@ -34,7 +45,7 @@ Base path `/api/v1`. All endpoints except `POST /auth/login` require an authenti
 
 ## Users and access
 
-Under `/admin`, each needing an `access.*` permission: `GET|POST users`, `PATCH|DELETE users/{id}`, `PUT users/{id}/status`, `POST users/{id}/password`, `POST users/{id}/sign-out`, `GET|POST roles`, `PUT|DELETE roles/{id}`, `GET|PUT registration`, `GET activity`. Creating an account or resetting a password returns `meta.temporary_password` once.
+Under `/admin`, each needing an `access.*` permission: `GET|POST users`, `GET|PATCH|DELETE users/{id}`, `PUT users/{id}/status`, `POST users/{id}/password`, `POST users/{id}/sign-out`, `GET|POST roles`, `PUT|DELETE roles/{id}`, `GET|PUT registration`, `GET activity`, `GET usage`. Creating an account or resetting a password returns `meta.temporary_password` once.
 
 No bearer tokens are issued; nothing auth-related is stored in `localStorage`.
 
@@ -42,17 +53,17 @@ No bearer tokens are issued; nothing auth-related is stored in `localStorage`.
 
 `GET /tasks` query parameters:
 
-| Param | Values |
-|---|---|
-| `search` | ≤100 chars, matches title and description |
-| `status` | `open` (not started, in progress, blocked) or `not_started`, `in_progress`, `blocked`, `completed`, `cancelled` |
-| `priority` | `low`, `medium`, `high`, `urgent` |
-| `category` | `general`, `development`, `integration` |
-| `due` | `today`, `overdue`, `week`, `upcoming`, `none` |
-| `goal_id` | integer |
-| `sort` | `due_date`, `priority`, `created_at`, `updated_at`, `title` (default: open first, then nearest due date) |
-| `direction` | `asc`, `desc` |
-| `per_page` | 1–100 (default 25) |
+| Param       | Values                                                                                                          |
+| ----------- | --------------------------------------------------------------------------------------------------------------- |
+| `search`    | ≤100 chars, matches title and description                                                                       |
+| `status`    | `open` (not started, in progress, blocked) or `not_started`, `in_progress`, `blocked`, `completed`, `cancelled` |
+| `priority`  | `low`, `medium`, `high`, `urgent`                                                                               |
+| `category`  | `general`, `development`, `integration`                                                                         |
+| `due`       | `today`, `overdue`, `week`, `upcoming`, `none`                                                                  |
+| `goal_id`   | integer                                                                                                         |
+| `sort`      | `due_date`, `priority`, `created_at`, `updated_at`, `title` (default: open first, then nearest due date)        |
+| `direction` | `asc`, `desc`                                                                                                   |
+| `per_page`  | 1–100 (default 25)                                                                                              |
 
 Task body (`POST` requires `title`; `PATCH` accepts any subset): `title`, `description`, `status`, `priority`, `category`, `start_date`, `due_date` (`YYYY-MM-DD`, due ≥ start), `goal_id` (must be your goal or `null`), `task_type_id` (must be your type or `null`). Filter with `?task_type_id=`. `PATCH` also accepts `completed_at` (`YYYY-MM-DD`, to complete on an earlier day) and `base_updated_at` (the `updated_at` the change was based on; `409` if the task changed since, which is how offline changes avoid overwriting newer ones).
 
