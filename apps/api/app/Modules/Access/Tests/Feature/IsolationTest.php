@@ -113,7 +113,7 @@ class IsolationTest extends TestCase
     {
         return collect(Schema::getTableListing(schemaQualified: false))
             ->filter(fn (string $table) => Schema::hasColumn($table, 'user_id'))
-            ->reject(fn (string $table) => in_array($table, ['sessions', 'access_events'], true))->values()->all();
+            ->reject(fn (string $table) => in_array($table, ['sessions', 'access_events', 'access_usage'], true))->values()->all();
     }
 
     private function snapshot(): array

@@ -7,6 +7,8 @@ use App\Modules\Access\Models\Role;
 use App\Modules\Accounting\Models\FinancialAccount;
 use App\Modules\Tasks\Models\Task;
 use App\Modules\Users\Models\User;
+use App\Providers\PermissionRegistry;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -50,7 +52,7 @@ class UserManagementTest extends TestCase
         $this->getJson('/api/v1/admin/users')->assertOk()
             ->assertJsonPath('meta.counts', ['active' => 2, 'pending' => 1, 'suspended' => 0])
             ->assertJsonPath('data.0.name', 'Waiting')->assertJsonMissingPath('data.0.password')->assertJsonMissingPath('data.0.settings');
-        $this->getJson('/api/v1/admin/users?search=ANN')->assertJsonCount(1, 'data')->assertJsonPath('data.0.email', 'ann@example.com');
+        $this->getJson('/api/v1/admin/users?search=ANN%20LEE')->assertJsonCount(1, 'data')->assertJsonPath('data.0.email', 'ann@example.com');
         $this->getJson('/api/v1/admin/users?search=%25')->assertJsonCount(0, 'data');
         $this->getJson('/api/v1/admin/users?status=pending')->assertJsonCount(1, 'data');
         $this->getJson('/api/v1/admin/users?status=nope')->assertUnprocessable();
@@ -93,24 +95,68 @@ class UserManagementTest extends TestCase
         $this->as($ann)->getJson('/api/v1/tasks')->assertUnauthorized();
         $this->as($this->super)->putJson("/api/v1/admin/users/{$ann->id}/status", ['status' => 'active'])->assertOk();
         $this->as($ann)->getJson('/api/v1/tasks')->assertOk();
-        $this->assertSame(['user.suspended', 'user.restored'], AccessEvent::query()->pluck('action')->all());
+        $this->assertSame(['user.suspended', 'user.restored'], AccessEvent::query()->whereLike('action', 'user.%')->pluck('action')->all());
     }
 
-    public function test_nobody_manages_themselves_or_removes_the_last_super_admin(): void
+    public function test_nobody_can_change_or_delete_the_super_admin(): void
     {
-        $me = $this->super;
-        $this->patchJson("/api/v1/admin/users/{$me->id}", ['role_id' => Role::named(Role::MEMBER)->id])->assertForbidden();
-        $this->putJson("/api/v1/admin/users/{$me->id}/status", ['status' => 'suspended'])->assertForbidden();
-        $this->postJson("/api/v1/admin/users/{$me->id}/password")->assertForbidden();
-        $this->deleteJson("/api/v1/admin/users/{$me->id}", ['email' => $me->email])->assertForbidden();
+        $everything = Role::query()->create(['name' => 'Everything', 'permissions' => app(PermissionRegistry::class)->all()]);
+        $before = $this->super->fresh()->getAttributes();
+        $url = "/api/v1/admin/users/{$this->super->id}";
 
-        $second = $this->person(Role::SUPER_ADMIN);
-        $me->forceFill(['status' => 'suspended'])->saveQuietly();
-        $this->actingAs($me->fresh()->forceFill(['status' => 'active']));
-        $this->putJson("/api/v1/admin/users/{$second->id}/status", ['status' => 'suspended'])->assertUnprocessable();
-        $this->patchJson("/api/v1/admin/users/{$second->id}", ['role_id' => Role::named(Role::MEMBER)->id])->assertUnprocessable();
-        $this->deleteJson("/api/v1/admin/users/{$second->id}", ['email' => $second->email])->assertUnprocessable();
-        $this->assertSame(['active', Role::SUPER_ADMIN], [$second->fresh()->status->value, $second->fresh()->role->key]);
+        foreach ([$this->super, $this->person($everything)] as $actor) {
+            $this->as($actor);
+            $this->patchJson($url, ['email' => 'mine@example.com'])->assertForbidden();
+            $this->patchJson($url, ['role_id' => Role::named(Role::MEMBER)->id])->assertForbidden();
+            $this->putJson("{$url}/status", ['status' => 'suspended'])->assertForbidden();
+            $this->postJson("{$url}/password")->assertForbidden();
+            $this->postJson("{$url}/sign-out")->assertForbidden();
+            $this->deleteJson($url, ['email' => $this->super->email])->assertForbidden();
+        }
+        $this->assertSame($before, $this->super->fresh()->getAttributes());
+    }
+
+    public function test_the_super_admin_role_cannot_be_given_to_anyone(): void
+    {
+        $ann = $this->person(Role::MEMBER);
+        $role = $this->super->role_id;
+
+        $this->patchJson("/api/v1/admin/users/{$ann->id}", ['role_id' => $role])->assertForbidden();
+        $this->postJson('/api/v1/admin/users', ['name' => 'x', 'email' => 'x@example.com', 'role_id' => $role])->assertForbidden();
+        $this->artisan('focus:super-admin', ['email' => $ann->email])->assertFailed();
+        $offered = collect($this->getJson('/api/v1/admin/roles')->json('data'))->where('grantable', true)->pluck('key');
+
+        $this->assertNotContains(Role::SUPER_ADMIN, $offered);
+        $this->assertSame([$this->super->id], User::query()->where('role_id', $role)->pluck('id')->all());
+    }
+
+    public function test_the_database_itself_protects_the_super_admin(): void
+    {
+        $ann = $this->person(Role::MEMBER);
+        $users = fn (int $id) => DB::table('users')->where('id', $id);
+        $member = $ann->role_id;
+        $super = $this->super->role_id;
+
+        foreach ([
+            fn () => $users($this->super->id)->delete(),
+            fn () => $users($this->super->id)->update(['role_id' => $member]),
+            fn () => $users($this->super->id)->update(['role_id' => null]),
+            fn () => $users($this->super->id)->update(['status' => 'suspended']),
+            fn () => $users($ann->id)->update(['role_id' => $super]),
+            fn () => $this->person(Role::SUPER_ADMIN),
+        ] as $i => $attempt) {
+            $refused = false;
+            try {
+                $attempt();
+            } catch (QueryException) {
+                $refused = true;
+            }
+            $this->assertTrue($refused, "attempt {$i}");
+        }
+
+        $this->assertSame([$super, 'active'], [$this->super->fresh()->role_id, $this->super->fresh()->status->value]);
+        $this->super->update(['name' => 'New name']);
+        $this->assertSame('New name', $this->super->fresh()->name);
     }
 
     public function test_an_administrator_cannot_climb_above_their_own_access(): void
@@ -199,12 +245,71 @@ class UserManagementTest extends TestCase
         $this->assertSame($ann->email, AccessEvent::query()->where('action', 'user.deleted')->sole()->subject);
     }
 
-    public function test_the_command_recovers_super_admin_access(): void
+    public function test_the_command_names_a_super_admin_only_when_there_is_none(): void
     {
+        DB::unprepared('DROP TRIGGER super_admin_not_demoted');
         $ann = $this->person(Role::MEMBER, ['email' => 'ann@example.com', 'status' => 'suspended']);
+        $this->super->forceFill(['role_id' => $ann->role_id])->save();
 
         $this->artisan('focus:super-admin', ['email' => 'nobody@example.com'])->assertFailed();
         $this->artisan('focus:super-admin', ['email' => 'Ann@example.com'])->assertSuccessful();
         $this->assertSame([Role::SUPER_ADMIN, 'active'], [$ann->fresh()->role->key, $ann->fresh()->status->value]);
+    }
+
+    public function test_sign_ins_are_logged_with_the_address_and_device(): void
+    {
+        $ann = $this->person(Role::MEMBER, ['email' => 'ann@example.com', 'password' => 'Own-Password-2026']);
+        $this->app['auth']->forgetGuards();
+        $from = ['Origin' => config('app.url'), 'User-Agent' => 'Mozilla/5.0 (X11; Linux x86_64) Chrome/140.0 Safari/537.36'];
+        $try = fn (string $email, string $password) => $this->withServerVariables(['REMOTE_ADDR' => '192.168.1.20'])
+            ->postJson('/api/v1/auth/login', ['email' => $email, 'password' => $password], $from);
+
+        $try('ann@example.com', 'wrong')->assertUnprocessable();
+        $try('typed-a-secret-here@example.com', 'wrong')->assertUnprocessable();
+        $try('ann@example.com', 'Own-Password-2026')->assertOk();
+
+        $events = AccessEvent::query()->orderBy('id')->get();
+        $this->assertSame(['auth.failed', 'auth.failed', 'auth.signed_in'], $events->pluck('action')->all());
+        $this->assertSame(['ann@example.com', 'An email with no account', 'ann@example.com'], $events->pluck('subject')->all());
+        $this->assertSame(['192.168.1.20', 'Chrome on Linux', 'Member', $ann->id], [$events[2]->ip, $events[2]->device, $events[2]->actor_role, $events[2]->actor_id]);
+    }
+
+    public function test_resource_use_counts_areas_and_addresses_but_never_content(): void
+    {
+        $ann = $this->person(Role::MEMBER, ['name' => 'Ann Lee', 'email' => 'ann@example.com']);
+        $this->as($ann);
+        $this->postJson('/api/v1/tasks', ['title' => 'Private plan'])->assertCreated();
+        $this->getJson('/api/v1/tasks')->assertOk();
+        $this->getJson('/api/v1/tasks')->assertOk();
+        $this->getJson('/api/v1/accounting/accounts')->assertOk();
+        $this->getJson('/api/v1/admin/usage')->assertForbidden();
+
+        $this->as($this->super);
+        $response = $this->getJson('/api/v1/admin/usage?user='.$ann->id)->assertOk()->assertJsonCount(2, 'data');
+        $rows = collect($response->json('data'))->keyBy('area');
+        $this->assertSame([2, 1, '127.0.0.1', 'ann@example.com'], [$rows['Tasks']['views'], $rows['Tasks']['changes'], $rows['Tasks']['ip'], $rows['Tasks']['user']['email']]);
+        $this->assertSame(['id', 'ip', 'device', 'views', 'changes', 'area', 'user', 'last_used_at'], array_keys($rows['Tasks']));
+        $this->assertStringNotContainsString('Private plan', $response->getContent());
+        $this->getJson('/api/v1/admin/usage?search=ann%20lee')->assertJsonCount(2, 'data');
+        $this->getJson('/api/v1/admin/usage?search=money')->assertJsonCount(1, 'data');
+    }
+
+    public function test_an_account_can_be_viewed_with_its_access_and_filtered_activity(): void
+    {
+        $ann = $this->person(Role::MEMBER, ['email' => 'ann@example.com']);
+        $this->putJson("/api/v1/admin/users/{$ann->id}/status", ['status' => 'suspended'])->assertOk();
+        $this->postJson('/api/v1/admin/roles', ['name' => 'Reader', 'permissions' => ['tasks.view']])->assertCreated();
+
+        $this->getJson("/api/v1/admin/users/{$ann->id}")->assertOk()
+            ->assertJsonPath('data.email', 'ann@example.com')->assertJsonPath('meta.sessions', [])
+            ->assertJsonMissingPath('data.settings')->assertJsonMissingPath('data.notes');
+        $this->getJson('/api/v1/admin/users/99999')->assertNotFound();
+        $this->getJson("/api/v1/admin/activity?user={$ann->id}")->assertJsonCount(1, 'data')->assertJsonPath('data.0.actor_role', 'Super admin');
+        $this->getJson('/api/v1/admin/activity?type=roles')->assertJsonCount(1, 'data')->assertJsonPath('data.0.subject', 'Reader');
+        $this->getJson('/api/v1/admin/activity?search=127.0.0.1')->assertJsonCount(2, 'data');
+        $this->getJson('/api/v1/admin/activity?type=nope')->assertUnprocessable();
+
+        $viewer = $this->person(Role::query()->create(['name' => 'Viewer', 'permissions' => ['access.view_users']]));
+        $this->as($viewer)->getJson("/api/v1/admin/users/{$ann->id}")->assertOk()->assertJsonPath('meta.sessions', null);
     }
 }

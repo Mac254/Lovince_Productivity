@@ -16,7 +16,7 @@ async function openChat(page: Page): Promise<void> {
 }
 
 async function say(page: Page, text: string): Promise<void> {
-    const box = page.getByRole('textbox', { name: 'What did you do?' });
+    const box = page.getByRole('textbox', { name: 'Message' });
     await box.fill(text);
     await box.press('Enter');
 }
@@ -95,4 +95,24 @@ test('money waits for confirmation', async ({ page }) => {
     await expect(page.getByText('Choose an account.')).toBeVisible();
     await page.getByRole('button', { name: 'Don’t save' }).click();
     await expect(page.getByText('Not saved · Today').last()).toBeVisible();
+});
+
+test('talks, remembers what was said and answers about the day', async ({ page }) => {
+    await openChat(page);
+    const log = page.getByRole('log');
+    await say(page, 'my friend came to visit');
+    await expect(log.getByRole('button', { name: 'Add to journal' })).toBeVisible();
+    await say(page, 'yes');
+    await expect(log.getByText('Okay, it’s in your journal now.')).toBeVisible();
+    await expect(log.getByRole('button', { name: 'Add to journal' })).toHaveCount(0);
+
+    await say(page, 'repaired the bicycle');
+    await expect(log.getByRole('button', { name: 'Undo Repaired the bicycle' })).toBeVisible();
+    await say(page, '45 minutes');
+    await expect(log.getByText('Got it, 45m on “Repaired the bicycle”.')).toBeVisible();
+
+    await say(page, 'remind me to renew the permit tomorrow');
+    await expect(log.getByText('I’ve added “Renew the permit” to your tasks for tomorrow.')).toBeVisible();
+    await say(page, 'how is my day going?');
+    await expect(log.getByText(/Today you finished .*Repaired the bicycle/s)).toBeVisible();
 });

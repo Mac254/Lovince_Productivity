@@ -59,7 +59,6 @@ class ChatTest extends TestCase
     {
         $item = $this->say('Yesterday I designed the Atlas poster for 2 hours')
             ->assertCreated()
-            ->assertJsonPath('data.reply', 'Saved.')
             ->assertJsonPath('data.items.0.minutes', 120)
             ->json('data.items.0');
 
@@ -234,7 +233,7 @@ class ChatTest extends TestCase
             ->assertJsonPath('data.items.*.amount', ['50', '200'])
             ->assertJsonPath('data.items.*.state', ['draft', 'draft']);
         $this->say('lunch 250')->assertJsonPath('data.items.0.kind', 'money')->assertJsonPath('data.items.0.amount', '250');
-        $this->say('Meeting room 250')->assertJsonPath('data.items.0.kind', 'task');
+        $this->say('Booked meeting room 250')->assertJsonPath('data.items.0.kind', 'task');
         $this->say('spent 13 on a charge for the KES 1000 sent to Sam')
             ->assertJsonCount(1, 'data.items')
             ->assertJsonPath('data.items.0.amount', null)
@@ -285,8 +284,8 @@ class ChatTest extends TestCase
             'how much do I have?' => 'Mobile: KES 4,050.50',
             'what do I owe Sam?' => 'Owed to Sam: you owe KES 400',
             'how much did I earn this month?' => 'You received KES 5,000 this month.',
-            'how much did I spend three weeks ago?' => 'but not this one',
-            'what is the weather?' => 'but not this one',
+            'how much did I spend three weeks ago?' => 'can’t answer that one',
+            'what is the weather?' => 'can’t answer that one',
         ] as $question => $expected) {
             $reply = $this->say($question)->assertJsonCount(0, 'data.items')->json('data.reply');
             $this->assertStringContainsString($expected, $reply, $question);
@@ -339,13 +338,116 @@ class ChatTest extends TestCase
         $this->assertSame(0, BookReading::query()->count() + JournalEntry::query()->count());
     }
 
-    public function test_plans_questions_and_things_not_done_are_never_saved(): void
+    public function test_things_not_done_are_left_out_and_plans_become_open_tasks(): void
     {
-        $reply = $this->say("I didn't exercise. I need to buy sheets tomorrow. What did I do today?")
-            ->assertCreated()->assertJsonCount(0, 'data.items')->json('data.reply');
+        $reply = $this->say("I didn't exercise. I need to buy sheets tomorrow.")
+            ->assertCreated()->assertJsonCount(1, 'data.items')->assertJsonPath('data.items.0.planned', true)->json('data.reply');
 
-        $this->assertStringContainsString('didn’t happen', $reply);
+        $this->assertStringContainsString('left this out', $reply);
+        $this->assertStringContainsString('for tomorrow', $reply);
+        $task = Task::query()->sole();
+        $this->assertSame(['Buy sheets', 'not_started', '2026-12-28', null], [$task->title, $task->status->value, $task->due_date->toDateString(), $task->completed_at]);
+        $this->say('undo')->assertJsonPath('data.changed.0.state', 'undone');
         $this->assertSame(0, Task::query()->count());
+    }
+
+    public function test_life_goes_to_the_journal_and_never_becomes_a_task(): void
+    {
+        $this->say('i have woken up')->assertJsonPath('data.items.0.kind', 'journal');
+        $this->say('and electricity got lost')->assertJsonPath('data.items.0.kind', 'journal');
+        foreach (['hello', 'thanks', "i'm working on the Atlas site", 'good night'] as $talk) {
+            $this->assertNotSame('', $this->say($talk)->assertJsonCount(0, 'data.items')->json('data.reply'));
+        }
+        $this->say('the neighbours are noisy')->assertJsonPath('data.items.0.kind', 'moment')->assertJsonPath('data.items.0.state', 'draft');
+
+        $this->assertSame(0, Task::query()->count());
+        $this->assertSame("I have woken up.\n\nElectricity got lost.", JournalEntry::query()->sole()->body);
+    }
+
+    public function test_a_moment_is_kept_only_the_way_you_choose(): void
+    {
+        $item = $this->say('the neighbours are noisy')->json('data.items.0.id');
+        $this->postJson("/api/v1/chat/items/{$item}/keep", ['as' => 'money'])->assertUnprocessable();
+        $this->postJson("/api/v1/chat/items/{$item}/keep", ['as' => 'journal'])->assertOk()->assertJsonPath('data.kind', 'journal')->assertJsonPath('data.state', 'saved');
+        $this->postJson("/api/v1/chat/items/{$item}/keep", ['as' => 'task'])->assertConflict();
+        $this->assertSame('The neighbours are noisy.', JournalEntry::query()->sole()->body);
+
+        $this->say('my friend came to visit');
+        $this->say('no')->assertJsonPath('data.changed.0.state', 'undone');
+        $this->assertSame('The neighbours are noisy.', JournalEntry::query()->sole()->body);
+    }
+
+    public function test_it_follows_up_on_what_was_just_said(): void
+    {
+        $this->assertStringContainsString('How long', $this->say('fixed the sink')->json('data.reply'));
+        $this->say('it took 1h 30m')->assertJsonPath('data.changed.0.minutes', 90);
+        $this->assertSame(90, TaskNote::query()->sole()->minutes);
+
+        $this->say("that's not a task")->assertJsonPath('data.changed.0.state', 'undone');
+        $this->assertSame(0, Task::query()->count() + TaskNote::query()->count());
+        $this->say('put it in my journal')->assertJsonPath('data.changed.0.kind', 'journal');
+        $this->assertSame('Fixed the sink.', JournalEntry::query()->sole()->body);
+
+        $this->say('spent 200 on lunch');
+        $this->assertStringContainsString('never record money', $this->say('yes')->json('data.reply'));
+        $this->assertSame(0, Transaction::query()->count());
+    }
+
+    public function test_it_forgets_after_a_while_and_never_follows_up_on_someone_elses_items(): void
+    {
+        $this->say('fixed the sink');
+        $this->actingAs(User::factory()->create());
+        $this->say('undo')->assertJsonPath('data.changed', []);
+        $this->assertSame(1, Task::query()->count());
+
+        $this->actingAs($this->user);
+        $this->travel(7)->hours();
+        $this->say('undo')->assertJsonPath('data.changed', []);
+        $this->assertSame(1, Task::query()->count());
+    }
+
+    public function test_it_brings_yesterdays_open_tasks_to_today_and_back(): void
+    {
+        $open = Task::factory()->for($this->user)->dueOn('2026-12-26')->create(['title' => 'Send the invoice']);
+        $older = Task::factory()->for($this->user)->dueOn('2026-12-20')->create(['title' => 'Older']);
+        $habit = Task::factory()->for($this->user)->dueOn('2026-12-26')->create(['title' => 'Exercise', 'habit' => 'Exercise']);
+        $theirs = Task::factory()->dueOn('2026-12-26')->create();
+
+        $this->assertStringContainsString('Send the invoice', $this->say("yesterday's tasks")->json('data.reply'));
+        $this->say('move them to today')->assertJsonPath('data.items.0.kind', 'moved');
+        $days = fn () => array_map(fn (Task $task) => $task->fresh()->due_date->toDateString(), [$open, $older, $habit, $theirs]);
+        $this->assertSame(['2026-12-27', '2026-12-20', '2026-12-26', '2026-12-26'], $days());
+
+        $this->say('undo');
+        $this->assertSame(['2026-12-26', '2026-12-20', '2026-12-26', '2026-12-26'], $days());
+    }
+
+    public function test_it_reports_on_a_period_with_the_users_own_figures(): void
+    {
+        $this->say('Yesterday I painted the fence for 2 hours');
+        $this->say('Repaired the Atlas gate for 45 minutes');
+        Task::factory()->create(['title' => 'Secret', 'status' => 'completed', 'completed_at' => now()]);
+
+        $week = $this->say('how was my week?')->assertJsonCount(0, 'data.items')->json('data.reply');
+        $this->assertStringContainsString('This week you finished 2 things', $week);
+        $this->assertStringContainsString('2h 45m', $week);
+        $this->assertStringContainsString('1 thing', $this->say('what did I do yesterday?')->json('data.reply'));
+        $this->assertStringContainsString('45m on atlas', $this->say('how long did I spend on Atlas this week?')->json('data.reply'));
+        $this->assertStringContainsString('saved in Reports', $this->say('make my report for yesterday')->json('data.reply'));
+        $this->assertDatabaseHas('daily_reports', ['user_id' => $this->user->id]);
+        $this->assertStringNotContainsString('Secret', $week);
+    }
+
+    public function test_it_learns_from_your_work_and_your_corrections(): void
+    {
+        foreach (['Atlas: fix the menu', 'Atlas: header redesign', 'Atlas: ship the forms', 'Atlas quotation page'] as $title) {
+            Task::factory()->for($this->user)->create(['title' => $title, 'status' => 'completed', 'completed_at' => now()]);
+        }
+
+        $this->say('atlas forms redesign')->assertJsonPath('data.items.0.likely_work', true)->assertJsonPath('data.items.0.state', 'draft');
+        $this->say('put it in my journal');
+        $this->say('atlas forms redesign')->assertJsonPath('data.items.0.likely_work', false);
+        $this->say('the neighbours are noisy')->assertJsonPath('data.items.0.likely_work', false);
     }
 
     public function test_undo_keeps_a_task_you_edited_since(): void

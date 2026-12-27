@@ -54,9 +54,20 @@ test('a person signs up, waits, is approved and sees only their own data', async
     await guest.goto('/tasks');
     await expect(guest.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(guest.getByText(secret)).toHaveCount(0);
-    await expect(guest.getByRole('link', { name: 'Users and access' })).toHaveCount(0);
+    await expect(guest.getByRole('link', { name: 'Users', exact: true })).toHaveCount(0);
     await guest.goto('/users');
     await expect(guest).toHaveURL(/\/no-access/);
+
+    await page.getByRole('link', { name: 'Ann Lee' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Ann Lee' })).toBeVisible();
+    await expect(page.getByText('Signed in now')).toBeVisible();
+    await expect(page.getByRole('table', { name: 'Resource use' }).getByRole('row', { name: /Tasks/ })).toContainText(
+        '127.0.0.1',
+    );
+    await expect(page.getByRole('table', { name: 'Activity' }).getByText('Signed in').first()).toBeVisible();
+    await page.goto('/account?tab=sign-ups');
+    await expect(page.getByRole('radio', { name: 'With approval' })).toBeVisible();
+    await page.goto('/users');
 
     await choose(page, 'Ann Lee', 'Suspend');
     await page.getByRole('alertdialog').getByRole('button', { name: 'Suspend' }).click();
@@ -115,14 +126,14 @@ test('work left on a shared device never reaches the next account', async ({ pag
 test('a new role limits what its people can open, and an account can be deleted', async ({ page }) => {
     await signIn(page, owner.email, owner.password);
     await expect(page).not.toHaveURL(/\/login/);
-    await page.goto('/users?tab=roles');
+    await page.goto('/roles');
     await page.getByRole('button', { name: 'New role' }).click();
     await page.getByRole('dialog').getByLabel('Name').fill('Task keeper');
     await page.getByRole('button', { name: 'Choose all Tasks permissions' }).click();
     await page.getByRole('button', { name: 'Create role' }).click();
     await expect(page.getByText('Role created')).toBeVisible();
 
-    await page.getByRole('tab', { name: 'People' }).click();
+    await page.getByRole('link', { name: 'Users', exact: true }).click();
     await choose(page, 'Sam Doe', 'Edit');
     await page.getByRole('dialog').getByLabel('Role').click();
     await page.getByRole('option', { name: 'Task keeper' }).click();
@@ -146,6 +157,9 @@ test('a new role limits what its people can open, and an account can be deleted'
     await dialog.getByLabel(/^Type/).fill('sam@lovince.test');
     await dialog.getByRole('button', { name: 'Delete account' }).click();
     await expect(page.getByText('Sam Doe’s account is deleted')).toBeVisible();
-    await page.getByRole('tab', { name: 'Activity' }).click();
-    await expect(page.getByRole('cell', { name: /Account deleted/ })).toBeVisible();
+    await page.getByRole('link', { name: 'Activity', exact: true }).click();
+    const deleted = page.getByRole('row', { name: /Account deleted/ });
+    await expect(deleted).toContainText('127.0.0.1');
+    await expect(deleted).toContainText('Super admin');
+    await expect(page.getByRole('tab')).toHaveCount(0);
 });
