@@ -4,7 +4,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 API="$ROOT/apps/api"
-DB="$API/storage/framework/testing/e2e.sqlite"
+DB="$API/storage/framework/testing/e2e-${E2E_PORT}.sqlite"
 
 export APP_ENV=testing
 export APP_DEBUG=true
