@@ -10,6 +10,7 @@ use App\Modules\Accounting\Models\FinancialAccount;
 use App\Modules\Accounting\Models\Transaction;
 use App\Modules\Books\Enums\BookKind;
 use App\Modules\Books\Models\Book;
+use App\Modules\Goals\Models\Goal;
 use App\Modules\Tasks\Enums\TaskStatus;
 use App\Modules\Tasks\Models\Task;
 use App\Modules\Tasks\Models\TaskType;
@@ -22,6 +23,12 @@ final class Advisor
     public const TYPE_CONFIDENCE = 0.8;
 
     public const CATEGORY_CONFIDENCE = 0.5;
+
+    public const GOAL_CONFIDENCE = 0.8;
+
+    public const GOAL_TYPE_SHARE = 0.9;
+
+    public const GOAL_TYPED_TASKS = 5;
 
     private const EXAMPLE_WEIGHT = 3;
 
@@ -40,9 +47,28 @@ final class Advisor
             ->map(fn (object $task) => [$task->title, $task->task_type_id])
             ->concat($this->examples->labelled('task_types', TaskType::query()->whereBelongsTo($user)->pluck('name', 'id'), self::EXAMPLE_WEIGHT));
 
-        $guess = (new Learner($examples))->guess($title, self::TYPE_CONFIDENCE);
+        $guess = (new Learner($examples))->guess($title, self::TYPE_CONFIDENCE) ?? $this->goalType($user, $title);
 
         return $guess ? TaskType::query()->whereBelongsTo($user)->find($guess)?->only(['id', 'name']) : null;
+    }
+
+    private function goalType(User $user, string $title): ?int
+    {
+        $tasks = Task::query()->whereBelongsTo($user)
+            ->where('status', '!=', TaskStatus::Cancelled)
+            ->whereNotNull('goal_id')
+            ->toBase()->get(['title', 'goal_id', 'task_type_id']);
+        $goals = Goal::query()->whereBelongsTo($user)->whereIn('id', $tasks->pluck('goal_id')->unique())->pluck('title', 'id');
+        $examples = $tasks->map(fn (object $task) => [$task->title, $task->goal_id])
+            ->concat($goals->map(fn (string $goal, int $id) => [$goal, $id])->values());
+
+        $goal = (new Learner($examples))->guess($title, self::GOAL_CONFIDENCE);
+        $types = $tasks->where('goal_id', $goal)->whereNotNull('task_type_id')->countBy('task_type_id');
+        if (! $goal || $types->sum() < self::GOAL_TYPED_TASKS || $types->max() / $types->sum() < self::GOAL_TYPE_SHARE) {
+            return null;
+        }
+
+        return (int) $types->sort()->keys()->last();
     }
 
     public function spends(User $user, string $title): bool

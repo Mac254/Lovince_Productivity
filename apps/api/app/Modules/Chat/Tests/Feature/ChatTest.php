@@ -9,6 +9,7 @@ use App\Modules\Books\Models\Book;
 use App\Modules\Books\Models\BookReading;
 use App\Modules\Chat\Models\ChatMessage;
 use App\Modules\Chat\Services\ProjectModel;
+use App\Modules\Goals\Models\Goal;
 use App\Modules\Journal\Models\JournalEntry;
 use App\Modules\Tasks\Models\Task;
 use App\Modules\Tasks\Models\TaskNote;
@@ -495,6 +496,34 @@ class ChatTest extends TestCase
         $this->assertModelMissing($task);
 
         $this->say('met a friend')->assertJsonPath('data.items.0.suggested_type', null);
+    }
+
+    public function test_a_task_type_is_suggested_from_the_goal_it_belongs_to(): void
+    {
+        $work = TaskType::factory()->for($this->user)->create(['name' => 'Work']);
+        $this->goalWith(['Kickoff call', 'Pricing sheet', 'Contract draft', 'Sitemap', 'Wireframes'], [$work, $work, $work, $work, $work]);
+
+        $this->say('built the nimbus gallery')->assertJsonPath('data.items.0.suggested_type.name', 'Work');
+    }
+
+    public function test_a_goal_with_mixed_types_suggests_nothing(): void
+    {
+        $work = TaskType::factory()->for($this->user)->create(['name' => 'Work']);
+        $dev = TaskType::factory()->for($this->user)->create(['name' => 'Dev']);
+        $this->goalWith(['Kickoff call', 'Pricing sheet', 'Contract draft', 'Sitemap', 'Wireframes'], [$work, $work, $work, $dev, $dev]);
+
+        $this->say('built the nimbus gallery')->assertJsonPath('data.items.0.suggested_type', null);
+    }
+
+    private function goalWith(array $typed, array $types): void
+    {
+        $goal = Goal::factory()->for($this->user)->create(['title' => 'Nimbus client']);
+        foreach ($typed as $index => $title) {
+            Task::factory()->for($this->user)->for($goal)->completed()->create(['title' => $title, 'task_type_id' => $types[$index]->id]);
+        }
+        foreach (['Nimbus homepage', 'Nimbus footer', 'Nimbus menu'] as $title) {
+            Task::factory()->for($this->user)->for($goal)->completed()->create(['title' => $title, 'task_type_id' => null]);
+        }
     }
 
     public function test_tasks_without_a_type_do_not_silence_the_suggestion(): void
