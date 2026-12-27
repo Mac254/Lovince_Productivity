@@ -88,7 +88,6 @@ class UserController extends Controller
             if ($movedEmail) {
                 SessionControl::end($user);
             }
-            $this->access->ensureSuperAdminRemains();
             if ($fields) {
                 AccessEvent::record($request->user(), 'user.updated', $user, details: ['fields' => $fields]);
             }
@@ -113,7 +112,6 @@ class UserController extends Controller
             $user->forceFill(['status' => $status])->save();
             if ($status === AccountStatus::Suspended) {
                 SessionControl::end($user);
-                $this->access->ensureSuperAdminRemains();
             }
             AccessEvent::record($request->user(), match (true) {
                 $status === AccountStatus::Suspended => 'user.suspended',
@@ -183,6 +181,7 @@ class UserController extends Controller
         if ($request->route('user')) {
             Gate::authorize('access.assign_roles');
         }
+        abort_if($role->isSuperAdmin(), 403, 'Only one account can be the super admin.');
         abort_unless($this->access->grants($request->user(), $role), 403, 'You can’t give a role with more access than your own.');
 
         return $role;
@@ -191,6 +190,7 @@ class UserController extends Controller
     private function ensureManages(Request $request, User $user): void
     {
         abort_if($request->user()->is($user), 403, 'Change your own account in Settings.');
+        abort_if($this->access->isSuperAdmin($user), 403, 'Nobody can change the super admin’s account.');
         abort_unless($this->access->manages($request->user(), $user), 403, 'This account has more access than yours.');
     }
 

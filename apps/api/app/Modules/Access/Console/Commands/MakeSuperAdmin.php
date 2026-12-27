@@ -10,8 +10,8 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
-#[Signature('focus:super-admin {email : The account to give full access}')]
-#[Description('Make an existing account an active super admin')]
+#[Signature('focus:super-admin {email : The account to give full access when there is no super admin}')]
+#[Description('Make an existing account the super admin when there is none')]
 class MakeSuperAdmin extends Command
 {
     public function handle(): int
@@ -23,9 +23,16 @@ class MakeSuperAdmin extends Command
             return self::FAILURE;
         }
 
-        $user->forceFill(['role_id' => Role::named(Role::SUPER_ADMIN)->id, 'status' => AccountStatus::Active])->save();
+        $role = Role::named(Role::SUPER_ADMIN);
+        if ($role->users()->exists()) {
+            $this->components->error('There is already a super admin.');
+
+            return self::FAILURE;
+        }
+
+        $user->forceFill(['role_id' => $role->id, 'status' => AccountStatus::Active])->save();
         AccessEvent::record(null, 'user.role_changed', $user, details: ['to' => 'Super admin', 'from' => null]);
-        $this->components->info('This account is now a super admin.');
+        $this->components->info('This account is now the super admin.');
 
         return self::SUCCESS;
     }
