@@ -4,13 +4,19 @@
 
 - Laravel Sanctum stateful (cookie) authentication. The SPA is first-party: requests are stateful when their `Origin`/`Referer` matches the host serving the app (`Sanctum::currentRequestHost()`), or a host in `SANCTUM_STATEFUL_DOMAINS`.
 - Login requests without a first-party origin get `403` — there is no token login.
-- Passwords hashed with bcrypt. Accounts are created with `php artisan focus:create-user` (12+ chars, mixed case, number); there is no public registration.
+- Passwords hashed with bcrypt. Passwords need 12+ characters, mixed case and a number.
+- People can sign up at `/register`. The super admin chooses whether sign-ups are closed, need approval (the default) or are open. Sign-ups are throttled per IP (5/min, 30/day) and always get the Member role.
+- Accounts an administrator creates or resets get a temporary password, shown once, and can’t do anything until it is replaced. Suspending an account, resetting its password or changing its email ends its sessions everywhere.
 - Login is throttled per email+IP (5 failures/min) and per IP (10/min). Sessions are regenerated on login and invalidated with a fresh CSRF token on logout.
 - Session cookies are HTTP-only, `SameSite=Lax`, encrypted at rest, and `Secure` when `SESSION_SECURE_COOKIE=true`.
 - “Keep me signed in” uses Laravel’s encrypted, HTTP-only remember cookie for `FOCUS_REMEMBER_DAYS` (default 30), renewed whenever it restores a session; logout clears it and rotates the user’s remember token.
 
 ## Authorization and data isolation
 
+- Two separate checks: the role’s permission says whether someone may use a feature, and the owner check says whose records they reach. The super admin passes every permission but never the owner check, so administrators see accounts (name, email, status, role, last sign-in) and never anyone’s records.
+- An administrator can’t manage, or hand out, more access than their own, and can’t change their own account from the admin pages. One active super admin always remains.
+- `IsolationTest` fills an account in every table and checks every route as another member, an administrator and the super admin. It fails when a new table or route isn’t covered.
+- Unsent offline changes, the timer and unsaved settings belong to the account that made them; the app drops them when someone else signs in on the same browser.
 - Lists are built from `whereBelongsTo($user)`; single records go through `TaskPolicy` / `GoalPolicy`, which respond **404** for records you don’t own.
 - Update requests authorize before validating, so other users’ records can’t be probed through validation messages.
 - `user_id` is never fillable; `goal_id` must reference one of your goals.

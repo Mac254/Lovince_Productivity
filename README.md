@@ -174,6 +174,8 @@ Versioned under `/api/v1`, session-authenticated. See [docs/api.md](docs/api.md)
 | Method | Endpoint | Purpose |
 |---|---|---|
 | `POST` | `/auth/login` · `/auth/logout` | Sign in (throttled; `remember` keeps the device signed in) · sign out |
+| `GET` `POST` | `/auth/registration` · `/auth/register` | Whether sign-ups are open · create an account |
+| … | `/admin/users` · `/admin/roles` · `/admin/registration` · `/admin/activity` | Manage accounts and roles, never anyone’s records |
 | `GET` | `/auth/me` | Current user + this device's session (`meta.session`) |
 | `GET` | `/dashboard` | Dashboard summary |
 | `GET` `POST` | `/tasks` | List and filter · create |

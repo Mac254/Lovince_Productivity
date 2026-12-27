@@ -11,13 +11,14 @@ The API is a modular monolith: each folder here owns one business area, with the
 - `Config/*.php` (merged under the file name),
 - the policies in `$policies`.
 
-`Settings/*` subclasses of `SettingsModule` join the settings API, and `Permissions/permissions.php` declares the module's permissions as `module.action`; `PermissionRegistry` collects them (`php artisan focus:permissions`). Nothing assigns permissions yet.
+`Settings/*` subclasses of `SettingsModule` join the settings API, and `Permissions/permissions.php` declares the module's permissions as `module.action`; `PermissionRegistry` collects them (`php artisan focus:permissions`). Roles in the Access module grant them; every signed-in route asks for one with `can:` or `module:`, and a new permission belongs to the super admin only until a role gets it.
 
 ## Dependencies
 
 Modules depend on each other in one direction only:
 
 ```
+Users ← Access ← Auth
 Users ← Settings ← Auth
 Users ← Goals ← Tasks ← Blockers ← Journal
 Users ← Quotes

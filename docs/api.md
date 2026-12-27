@@ -8,7 +8,7 @@ Base path `/api/v1`. All endpoints except `POST /auth/login` require an authenti
 
 - Success: `{ "data": … }`; lists that paginate add `links` and `meta` (`current_page`, `last_page`, `per_page`, `total`).
 - `201` on create, `204` on delete and logout.
-- `401` unauthenticated · `404` missing or not yours · `409` changed elsewhere since the copy the change was based on · `419` CSRF mismatch · `422` validation `{ message, errors: { field: [msg] } }` · `429` throttled.
+- `401` unauthenticated · `403` your role doesn’t include it · `404` missing or not yours · `409` changed elsewhere since the copy the change was based on · `419` CSRF mismatch · `422` validation `{ message, errors: { field: [msg] } }` · `429` throttled.
 
 ## Auth
 
@@ -20,13 +20,21 @@ Base path `/api/v1`. All endpoints except `POST /auth/login` require an authenti
   "data": { "id": 1, "name": "Stephen", "email": "…", "avatar_url": null },
   "meta": {
     "session": { "remembered": true, "expires_at": "2026-11-27T10:00:00+00:00", "idle_timeout_minutes": 120, "remember_days": 30, "timezone": "Africa/Nairobi" },
-    "settings": { "…": "…" }
+    "settings": { "…": "…" },
+    "access": { "role": { "key": "member", "name": "Member" }, "permissions": ["tasks.view", "…"], "must_change_password": false }
   }
 }
 ```
 
   `remembered` means “keep me signed in” is active: an encrypted, HTTP-only remember cookie restores the session after it idles out and is reissued for another `remember_days` each time that happens (sliding). Without it, the sign-in ends after `idle_timeout_minutes` of inactivity. `timezone` is the account's timezone (`APP_TIMEZONE` until the user picks one with `PATCH /profile { timezone }`); the API and the web app start each day there, so today, overdue, streaks and reports match on any device. `settings` are the resolved settings (see the Settings module). `401` when signed out.
 - `POST /auth/logout` → `204`. Invalidates the session, clears the remember cookie and rotates the remember token, so old cookies stop working.
+
+- `GET /auth/registration` → `{ data: { mode } }`, `closed`, `approval` or `open`.
+- `POST /auth/register` `{ name, email, password, password_confirmation }` → `202` waiting for approval, `201` signed in (same body as `/auth/me`), `403` closed.
+
+## Users and access
+
+Under `/admin`, each needing an `access.*` permission: `GET|POST users`, `PATCH|DELETE users/{id}`, `PUT users/{id}/status`, `POST users/{id}/password`, `POST users/{id}/sign-out`, `GET|POST roles`, `PUT|DELETE roles/{id}`, `GET|PUT registration`, `GET activity`. Creating an account or resetting a password returns `meta.temporary_password` once.
 
 No bearer tokens are issued; nothing auth-related is stored in `localStorage`.
 
