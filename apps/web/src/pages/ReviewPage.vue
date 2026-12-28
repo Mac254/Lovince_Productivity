@@ -303,9 +303,9 @@ const plural = (count: number, one: string, many = `${one}s`) => `${count} ${cou
                               : `How did the ${name} go?`
                     "
                 >
-                    <Button variant="ghost" size="sm" icon-start="edit" @click="reflecting = true">{{
-                        written ? 'Edit' : 'Write'
-                    }}</Button>
+                    <Button v-if="written" variant="ghost" size="sm" icon-start="edit" @click="reflecting = true"
+                        >Edit</Button
+                    >
                 </CardHeader>
                 <div v-if="written" class="grid gap-6 lg:grid-cols-3">
                     <section aria-labelledby="wins-heading" class="flex flex-col gap-3">
@@ -321,9 +321,15 @@ const plural = (count: number, one: string, many = `${one}s`) => `${count} ${cou
                         <ReflectionText :text="review.review?.next_focus ?? null" />
                     </section>
                 </div>
-                <Text v-else role="label" tone="muted"
-                    >Nothing written for this {{ name }} yet. A few lines is enough.</Text
+                <EmptyState
+                    v-else
+                    size="sm"
+                    icon="edit"
+                    :title="`Nothing written for this ${name} yet`"
+                    :message="`What went well, what got in the way, and what next ${name} is about. A few lines is enough.`"
                 >
+                    <Button size="sm" icon-start="edit" @click="reflecting = true">Write reflection</Button>
+                </EmptyState>
             </Card>
 
             <Tabs v-model="tab" :label="`${name} sections`" :tabs="tabs">
@@ -372,7 +378,9 @@ const plural = (count: number, one: string, many = `${one}s`) => `${count} ${cou
                             />
                             <ReviewTaskList
                                 :tasks="completedPage.visible"
-                                :empty="`Nothing was completed this ${name}.`"
+                                empty-icon="check-circle"
+                                :empty="`Nothing completed this ${name}`"
+                                :empty-message="`Tasks you finish this ${name} show up here.`"
                             />
                             <Pagination v-model:page="completedPage.page" :last-page="completedPage.lastPage" />
                         </Card>
@@ -395,7 +403,9 @@ const plural = (count: number, one: string, many = `${one}s`) => `${count} ${cou
                             </CardHeader>
                             <ReviewTaskList
                                 :tasks="carryPage.visible"
-                                empty="Nothing carries over."
+                                empty-icon="check"
+                                empty="Nothing carries over"
+                                :empty-message="`Everything due by the ${name}’s end is done.`"
                                 :action="`Next ${name}`"
                                 :busy="moving"
                                 @act="moveToNext"
@@ -457,7 +467,15 @@ const plural = (count: number, one: string, many = `${one}s`) => `${count} ${cou
                                     />
                                 </li>
                             </ul>
-                            <Text v-else role="label" tone="muted">No active goals.</Text>
+                            <EmptyState
+                                v-else
+                                size="sm"
+                                icon="target"
+                                title="No active goals"
+                                :message="`Set a goal and link tasks to it to see its progress each ${name}.`"
+                            >
+                                <Button size="sm" variant="outline" :to="{ name: 'goals' }">Set a goal</Button>
+                            </EmptyState>
                             <Pagination v-model:page="goalsPage.page" :last-page="goalsPage.lastPage" />
                         </Card>
 
@@ -470,7 +488,9 @@ const plural = (count: number, one: string, many = `${one}s`) => `${count} ${cou
                             />
                             <ReviewTaskList
                                 :tasks="nextPage.visible"
-                                :empty="`Nothing is due next ${name} yet.`"
+                                empty-icon="calendar-check"
+                                :empty="`Nothing due next ${name} yet`"
+                                :empty-message="`Give tasks a due date in next ${name} to plan it here.`"
                                 :today="todayIso()"
                             />
                             <Pagination v-model:page="nextPage.page" :last-page="nextPage.lastPage" />
@@ -535,11 +555,13 @@ const plural = (count: number, one: string, many = `${one}s`) => `${count} ${cou
                                 </div>
                             </div>
                         </Card>
-                        <Card v-if="!review.shorter.length" as="section" class="group">
-                            <Text role="label" tone="muted"
-                                >No {{ shorterName }}ly reviews written in this {{ name }} yet.</Text
-                            >
-                        </Card>
+                        <EmptyState
+                            v-if="!review.shorter.length"
+                            size="sm"
+                            icon="history"
+                            :title="`No ${shorterName}ly reviews in this ${name} yet`"
+                            :message="`Each ${shorterName}ly review you finish is gathered here.`"
+                        />
                         <Pagination v-model:page="shorterPage.page" :last-page="shorterPage.lastPage" />
                     </div>
                 </template>
@@ -564,7 +586,15 @@ const plural = (count: number, one: string, many = `${one}s`) => `${count} ${cou
                                 <Text role="label" tone="muted" class="break-words">{{ entry.excerpt }}</Text>
                             </li>
                         </ul>
-                        <Text v-else role="label" tone="muted">No journal entries this {{ name }}.</Text>
+                        <EmptyState
+                            v-else
+                            size="sm"
+                            icon="journal"
+                            :title="`No journal entries this ${name}`"
+                            message="A few lines a day about what happened and how it felt is enough. They show up here."
+                        >
+                            <Button size="sm" variant="outline" :to="{ name: 'journal' }">Open journal</Button>
+                        </EmptyState>
                     </Card>
                 </template>
 
@@ -594,7 +624,13 @@ const plural = (count: number, one: string, many = `${one}s`) => `${count} ${cou
                                 </Button>
                             </li>
                         </ul>
-                        <Text v-else role="label" tone="muted">No finished reviews yet.</Text>
+                        <EmptyState
+                            v-else
+                            size="sm"
+                            icon="history"
+                            title="No finished reviews yet"
+                            :message="`Finish this ${name}’s reflection and it’s listed here.`"
+                        />
                         <Pagination v-model:page="pastPage.page" :last-page="pastPage.lastPage" />
                     </Card>
                 </template>

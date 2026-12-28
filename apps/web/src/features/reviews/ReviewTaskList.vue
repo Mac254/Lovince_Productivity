@@ -1,8 +1,17 @@
 <script setup lang="ts">
 import type { Task } from '@focus/types';
+import type { IconName } from '@focus/ui';
 import { dueLabel } from '@/lib/dates';
 
-defineProps<{ tasks: Task[]; empty: string; action?: string; busy?: number | null; today?: string }>();
+defineProps<{
+    tasks: Task[];
+    empty: string;
+    emptyIcon?: IconName;
+    emptyMessage?: string;
+    action?: string;
+    busy?: number | null;
+    today?: string;
+}>();
 defineEmits<{ act: [task: Task] }>();
 </script>
 
@@ -33,5 +42,5 @@ defineEmits<{ act: [task: Task] }>();
             </span>
         </li>
     </ul>
-    <Text v-else role="label" tone="muted">{{ empty }}</Text>
+    <EmptyState v-else size="sm" :icon="emptyIcon ?? 'tasks'" :title="empty" :message="emptyMessage" />
 </template>
