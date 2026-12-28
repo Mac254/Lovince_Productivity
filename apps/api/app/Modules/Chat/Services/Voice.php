@@ -76,9 +76,11 @@ final class Voice
         return $this->pick($seed, ['I hear you. Shall I keep that?', 'I see. Do you want to keep that one?', 'Okay. Should I note that down?']);
     }
 
-    public function doing(int $seed): string
+    public function doing(int $seed, bool $status = false): string
     {
-        return $this->pick($seed, ['Go for it. Tell me when it’s done and I’ll save it.', 'Good luck with it. Tell me when you finish.']);
+        return $status
+            ? $this->pick($seed, ['Noted. Tell me what you get done and I’ll save it.', 'Okay. When you finish something, tell me and I’ll record it.'])
+            : $this->pick($seed, ['Go for it. Tell me when it’s done and I’ll save it.', 'Good luck with it. Tell me when you finish.']);
     }
 
     public function smallTalk(User $user, string $text, Carbon $today, int $seed): string

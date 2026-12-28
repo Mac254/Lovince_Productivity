@@ -376,7 +376,11 @@ class ChatTest extends TestCase
         $this->say('i got up at 6:45 sswept the yard cleaned myu room and now i am at my desk')
             ->assertCreated()
             ->assertJsonPath('data.items.*.kind', ['task', 'task', 'task'])
-            ->assertJsonPath('data.items.*.title', ['Got up at 6:45', 'Swept the yard', 'Cleaned my room']);
+            ->assertJsonPath('data.items.*.title', ['Got up at 6:45', 'Swept the yard', 'Cleaned my room'])
+            ->assertJsonPath('data.reply', fn (string $reply) => ! str_contains($reply, 'Go for it') && ! str_contains($reply, 'Good luck'));
+        foreach (["i'm at my desk", "i'm back on my laptop"] as $status) {
+            $this->assertMatchesRegularExpression('/^(?:Noted|Okay)\./', $this->say($status)->assertJsonCount(0, 'data.items')->json('data.reply'));
+        }
 
         $block = TimeBlock::query()->sole();
         $this->assertSame(['Got up at 6:45', '2026-12-27', 405, 15], [$block->task->title, $block->date->toDateString(), $block->start_minute, $block->minutes]);

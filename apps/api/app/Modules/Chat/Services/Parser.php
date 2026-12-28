@@ -34,7 +34,7 @@ final class Parser
 
     private const PLAN = '/^(?:(?:please|also|and|then|so|tomorrow|today|tonight|later|next week)\s+)*(?:(?:i|we)(?:\'m|\'ve| am| are| have)?\s*(?:\'ll|will|need to|have to|has to|got to|must|should|want to|plan to|planning to|going to|gonna|intend to)|remind me to|don\'t let me forget to|remember to|need to|have to)\s+(?!be\b|see\b|think\b|rest\b|sleep\b)(?<what>.+)$/i';
 
-    private const DOING = '/^(?:(?:and|so|now|right now)\s+)*(?:i\'m|i am|we\'re|we are)\s+(?:now |still |just |currently )*(?:(?!feeling|going|being|sleeping|resting|chilling|relaxing|starving|dying|missing|loving|enjoying)[a-z]+ing|(?:on|at|in|back on|back at)\s+(?:my|the)\b)/i';
+    private const DOING = '/^(?:(?:and|so|now|right now)\s+)*(?:i\'m|i am|we\'re|we are)\s+(?:now |still |just |currently |back )*(?:(?!feeling|going|being|sleeping|resting|chilling|relaxing|starving|dying|missing|loving|enjoying)[a-z]+ing|(?<where>on|at|in)\s+(?:my|the)\b)/i';
 
     private const LONGEST = 720;
 
@@ -194,8 +194,8 @@ final class Parser
                 return [$this->entry('plan', Str::ucfirst($plan), $date, ['due' => $due?->toDateString(), 'minutes' => null, 'text' => Str::ucfirst($original)])];
             }
         }
-        if (preg_match(self::DOING, $original)) {
-            return [$this->entry('doing', $original, $date)];
+        if (preg_match(self::DOING, $original, $match, PREG_UNMATCHED_AS_NULL)) {
+            return [$this->entry('doing', $original, $date, ['status' => ($match['where'] ?? null) !== null])];
         }
 
         [$rest, $day] = $this->takeDate($original, $today);

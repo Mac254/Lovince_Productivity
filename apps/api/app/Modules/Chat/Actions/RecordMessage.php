@@ -86,7 +86,7 @@ final class RecordMessage
             } elseif ($kind === 'greeting') {
                 $talk[] = $this->voice->smallTalk($user, $entry['title'], $day, $message->id);
             } elseif ($kind === 'doing') {
-                $talk[] = $this->voice->doing($message->id);
+                $talk[] = $this->voice->doing($message->id, $entry['status'] ?? false);
             } elseif (isset(self::UNSAVED[$kind])) {
                 $left[] = self::UNSAVED[$kind].": {$quoted}.";
             } elseif ($kind === 'moment' && ! $rules['journal'] && ! $this->save->routine($user, $entry, $entry['title'])) {
