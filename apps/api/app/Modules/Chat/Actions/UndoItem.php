@@ -7,6 +7,7 @@ use App\Modules\Accounting\Models\Transaction;
 use App\Modules\Books\Models\BookReading;
 use App\Modules\Chat\Models\ChatItem;
 use App\Modules\Journal\Models\JournalEntry;
+use App\Modules\Planner\Models\TimeBlock;
 use App\Modules\Tasks\Models\Task;
 use App\Modules\Tasks\Models\TaskNote;
 use App\Modules\Users\Models\User;
@@ -57,15 +58,22 @@ final class UndoItem
             $edited = $task->updated_at->gt(Carbon::parse($data['saved_at']))
                 || $task->notes()->when($data['note_id'], fn ($notes, int $id) => $notes->whereKeyNot($id))->exists();
             abort_if($edited, 409, 'You changed this task after saving it, so remove it in Tasks instead.');
+            $this->block($user, $data);
             $task->delete();
 
             return;
         }
 
         TaskNote::query()->whereBelongsTo($user)->find($data['note_id'])?->delete();
+        $this->block($user, $data);
         if ($task->status->value === $data['after'] && $data['before'] !== $data['after']) {
             $task->update(['status' => $data['before']]);
         }
+    }
+
+    private function block(User $user, array $data): void
+    {
+        TimeBlock::query()->whereBelongsTo($user)->find($data['block_id'] ?? null)?->delete();
     }
 
     private function journal(User $user, ChatItem $item): void

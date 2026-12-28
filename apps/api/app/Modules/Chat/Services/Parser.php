@@ -12,7 +12,17 @@ final class Parser
 
     private const CURRENCY = '(?:kes|kshs?|sh)\.?';
 
-    private const PAST = '(?:i\s+|we\s+)?(?:also\s+|just\s+)?(?:read|wrote|made|built|bought|ran|sent|learnt|woke|slept|ate|met|swept|paid|spent|went|did|had|took|got|gave|saw|taught|fixed|drove|drew|cut|won|began|came|left|sold|withdrew|been|worked|(?!need|bleed|exceed|proceed|indeed|hundred)[a-z]{2,}ed)\b';
+    private const DONE = '(?:read|wrote|made|built|bought|ran|sent|learnt|woke|woken|slept|ate|met|swept|hung|paid|spent|went|did|had|took|got|gave|saw|taught|fixed|drove|drew|cut|won|began|came|left|sold|withdrew|been|worked|(?!need|bleed|exceed|proceed|indeed|hundred)[a-z]{2,}ed)';
+
+    private const PAST = '(?:i\s+|we\s+)?(?:also\s+|just\s+)?'.self::DONE.'\b';
+
+    private const BEFORE_NO_SPLIT = 'the|a|an|my|your|his|her|our|their|its|this|that|these|those|of|to|for|with|on|in|at|by|from|some|any|was|were|is|are|be|been|being|get|got|getting|had|have|has|very|so|too|not|just|also|and|or|but|then|i|we|you|he|she|it|they|half|fully|newly|freshly|well|all|more|most|less|already|really|finally|recently|up';
+
+    private const DESCRIBING = 'called|named|titled|based|used|related|attached|dated|owned|shared|needed|wanted|supposed|planned|scheduled|required|added|connected|limited|detailed|mixed|baked|fried|boiled|grilled|roasted|dried|ironed|folded|printed|framed|signed|tired|bored|excited|stressed|exhausted|worried|annoyed|scared|confused|disappointed|blessed|interested|pleased|married|embarrassed|frustrated|motivated|relieved|surprised|shocked|depressed|overwhelmed|drained|delighted|thrilled|naked|wicked|sacred|hatred|kindred|shred|breed|feed|seed|weed|greed|freed';
+
+    private const TYPOS = ['myu' => 'my', 'teh' => 'the', 'adn' => 'and', 'nad' => 'and', 'im' => "i'm", 'ive' => "i've", 'didnt' => "didn't", 'dint' => "didn't", 'havent' => "haven't", 'wasnt' => "wasn't", 'couldnt' => "couldn't"];
+
+    private const DAY_MINUTES = 1440;
 
     private const WEEKDAYS = 'monday|tuesday|wednesday|thursday|friday|saturday|sunday';
 
@@ -24,7 +34,7 @@ final class Parser
 
     private const PLAN = '/^(?:(?:please|also|and|then|so|tomorrow|today|tonight|later|next week)\s+)*(?:(?:i|we)(?:\'m|\'ve| am| are| have)?\s*(?:\'ll|will|need to|have to|has to|got to|must|should|want to|plan to|planning to|going to|gonna|intend to)|remind me to|don\'t let me forget to|remember to|need to|have to)\s+(?!be\b|see\b|think\b|rest\b|sleep\b)(?<what>.+)$/i';
 
-    private const DOING = '/^(?:i\'m|i am|we\'re|we are)\s+(?:now |still |just |currently )*(?!feeling|going|being|sleeping|resting|chilling|relaxing|starving|dying|missing|loving|enjoying)[a-z]+ing\b/i';
+    private const DOING = '/^(?:(?:and|so|now|right now)\s+)*(?:i\'m|i am|we\'re|we are)\s+(?:now |still |just |currently )*(?:(?!feeling|going|being|sleeping|resting|chilling|relaxing|starving|dying|missing|loving|enjoying)[a-z]+ing|(?:on|at|in|back on|back at)\s+(?:my|the)\b)/i';
 
     private const LONGEST = 720;
 
@@ -32,7 +42,7 @@ final class Parser
 
     public function parse(string $text, Carbon $today): array
     {
-        $text = trim((string) preg_replace(['/\b([ap])\.m\.?/i', '/[ \t]+/', '/[’‘]/u'], ['$1m', ' ', "'"], $text));
+        $text = $this->fixTypos(trim((string) preg_replace(['/\b([ap])\.m\.?/i', '/[ \t]+/', '/[’‘]/u'], ['$1m', ' ', "'"], $text)));
 
         $text = (string) preg_replace(self::HELLO, '', $text);
 
@@ -53,6 +63,13 @@ final class Parser
         }
 
         return $entries;
+    }
+
+    private function fixTypos(string $text): string
+    {
+        $text = (string) preg_replace('/\b([b-df-hj-km-np-tv-z])\1(?=[a-z]{2})/i', '$1', $text);
+
+        return (string) preg_replace_callback('/\b[a-z]+\b/i', fn (array $word) => self::TYPOS[strtolower($word[0])] ?? $word[0], $text);
     }
 
     private function journal(string $text, Carbon $today): ?array
@@ -104,9 +121,10 @@ final class Parser
 
         $number = self::CURRENCY.'\s*'.self::NUMBER.'|'.self::NUMBER;
         $pieces = preg_split(
-            '/\s*,?\s+(?:and\s+then|and|then)\s+(?='.self::PAST.')|\s*,\s*(?:and\s+)?(?='.self::PAST.')|(?<=\d|am|pm)\s+(?=(?:i\s+|and\s+)?(?:woke|slept|got up|got out of bed|went to (?:bed|sleep))\b)/iu',
+            '/\s*,?\s+(?:and\s+then|and|then)\s+(?='.self::PAST.')|\s*,\s*(?:and\s+)?(?='.self::PAST.')|(?<=\d|am|pm)\s+(?=(?:i\s+|and\s+)?(?:woke|slept|got up|got out of bed|went to (?:bed|sleep))\b)|\s*,\s*(?:and\s+)?(?=(?:now\s+)?(?:i\'m|i am)\b)|\s+and\s+(?=(?:now\s+)?(?:i\'m|i am)\b)|(?<=\S)\s+(?=now\s+(?:i\'m|i am)\b)/iu',
             $sentence,
         );
+        $pieces = array_merge(...array_map($this->runOn(...), $pieces));
 
         $clauses = [];
         foreach ($pieces as $piece) {
@@ -131,6 +149,28 @@ final class Parser
 
             return array_map(fn (string $part, int $i) => $i ? "{$verb[1]} {$part}" : $part, $parts, array_keys($parts));
         })->map(fn (string $clause) => trim($clause))->filter()->values()->all();
+    }
+
+    private function runOn(string $piece): array
+    {
+        $pieces = [];
+        $current = [];
+        foreach (preg_split('/\s+/', trim($piece)) as $word) {
+            $bare = strtolower(trim($word, ',.!'));
+            $before = strtolower(trim((string) end($current), ',.!'));
+            if (count($current) >= 2
+                && preg_match('/^'.self::DONE.'$/i', $bare)
+                && ! preg_match('/^(?:'.self::DESCRIBING.')$/i', $bare)
+                && ! preg_match('/^(?:'.self::BEFORE_NO_SPLIT.'|'.self::DONE.'|\d[\d,]*(?:\.\d+)?k?)$/i', $before)
+                && preg_match('/\b'.self::DONE.'\b/i', implode(' ', $current))) {
+                $pieces[] = implode(' ', $current);
+                $current = [];
+            }
+            $current[] = $word;
+        }
+        $pieces[] = implode(' ', $current);
+
+        return $pieces;
     }
 
     private function clause(string $clause, Carbon $date, Carbon $today): array
@@ -165,7 +205,8 @@ final class Parser
             return [$this->entry('journal', $original, $day)];
         }
 
-        [$rest, $minutes] = $this->takeDuration($rest);
+        [$rest, $minutes, $start] = $this->takeDuration($rest);
+        $start ??= $this->clock($rest);
         $rest = $this->trimLead($this->dropClock($rest));
 
         $spending = array_map(
@@ -194,7 +235,7 @@ final class Parser
         };
 
         return [$this->entry($kind, Str::ucfirst($rest), $day, [
-            'minutes' => $minutes, 'chapters' => $chapters, 'ongoing' => $ongoing,
+            'minutes' => $minutes, 'start' => $start, 'chapters' => $chapters, 'ongoing' => $ongoing,
             'text' => Str::ucfirst($kind === 'moment' ? preg_replace('/^(?:and|but|so|then|also)\s+/i', '', $original) : $original),
             ...($kind === 'moment' ? ['own' => ! $now && Meaning::isLived($rest), 'sure' => Meaning::isHappening($now ? $this->trimNow($rest) : $rest)] : []),
             ...($spending && $kind !== 'reading' ? ['spending' => $spending] : []),
@@ -281,7 +322,7 @@ final class Parser
             }
             $minutes = $start === null || $end === null ? 0 : ($end - $start + 1440) % 1440;
             if ($minutes > 0 && $minutes <= self::LONGEST) {
-                return [$this->tidy(str_replace($match[0], ' ', $text)), $minutes];
+                return [$this->tidy(str_replace($match[0], ' ', $text)), $minutes, $this->daytime($start, ($match[3] ?? $match[6] ?? null) !== null, $text)];
             }
         }
 
@@ -296,12 +337,35 @@ final class Parser
             if (preg_match($pattern, $text, $match)) {
                 $minutes = $resolve($match);
                 if ($minutes > 0 && $minutes <= self::LONGEST) {
-                    return [$this->tidy(preg_replace($pattern, ' ', $text, 1)), $minutes];
+                    return [$this->tidy(preg_replace($pattern, ' ', $text, 1)), $minutes, null];
                 }
             }
         }
 
-        return [$text, null];
+        return [$text, null, null];
+    }
+
+    private function clock(string $text): ?int
+    {
+        $after = '(?=\s*(?:$|[,.!;]|(?:and|then|o\'clock|in the|at night|this|last|yesterday|today|tonight)\b))';
+        if (! preg_match('/\b(?:at|around|about|by)\s+(?:(\d{1,2})[:.](\d{2})\s*(am|pm)?|(\d{1,2})\s*(am|pm)|(\d{1,2})'.$after.')/i', $text, $match, PREG_UNMATCHED_AS_NULL)) {
+            return null;
+        }
+        $half = $match[3] ?? $match[5] ?? null;
+        $minute = $this->minuteOfDay($match[1] ?? $match[4] ?? $match[6], $match[2] ?? null, $half);
+
+        return $this->daytime($minute, $half !== null, $text);
+    }
+
+    private function daytime(?int $minute, bool $stated, string $text): ?int
+    {
+        if ($minute === null || $stated || $minute < 60 || $minute >= 720) {
+            return $minute;
+        }
+        $evening = preg_match('/\b(?:afternoon|evening|tonight|dinner|supper)\b/i', $text) === 1;
+        $night = preg_match('/\b(?:slept|sleep|bed|woke|woken|wake|got up|morning|dawn|breakfast)\b/i', $text) === 1;
+
+        return $evening || ($minute < 420 && ! $night) ? ($minute + 720) % self::DAY_MINUTES : $minute;
     }
 
     private function minuteOfDay(string $hour, ?string $minute, ?string $half): ?int

@@ -36,6 +36,7 @@ class ChatSettings extends SettingsModule
                 'ask' => 'Always ask first',
             ], 'clear', 'Money, repeats and unclear matches are always checked with you first.'),
             Setting::toggle('match_tasks', 'Tick off open tasks', true, 'Finish the open task your message matches. When off, a new finished task is added instead.'),
+            Setting::toggle('life_tasks', 'Everyday life as tasks', true, 'Waking up, meals, chores and outings you mention become finished tasks, placed on the Planner when you say the time. When off, they go to your journal.'),
             Setting::toggle('reading', 'Reading and podcasts', true, 'Log books and podcasts on your shelf. When off, they’re added as finished tasks.'),
             Setting::toggle('money', 'Money', true, 'Prepare transactions and debts you mention, and answer questions about your spending, budgets and balances.'),
             Setting::toggle('journal', 'Journal', true, 'Write to your journal, and draft an entry from what a day has recorded.'),

@@ -16,6 +16,8 @@ final class Meaning
         .'|had (?!(?:[\w\'-]+ ){0,5}(?:'.self::MEETING.')\b)[a-z]+'
         .'|took (?:an? |the |my )?(?:[a-z]+ )?(?:nap|break|rest|shower|bath|bus|matatu|taxi)';
 
+    private const ROUTINE = 'woke|woken|got up|got out of bed|slept|overslept|went to (?:bed|sleep)|napped|rested|took (?:an? |the |my )?(?:[a-z]+ )?(?:nap|shower|bath|break|rest)|had (?:an? |my )?(?:shower|bath|nap|breakfast|lunch|dinner|supper|tea|meal|snack)|showered|bathed|freshened up|got ready|prepared (?:my ?self|for (?:work|school|the day))|ate|cooked|watched|played|binged|chilled|relaxed|went (?:home|out|back|for an? (?:walk|run|jog|swim|drive)|to (?:town|church|the gym|the market|the shop|the office|work|school|visit|see|look for))|came (?:home|back)|got home|spent time with|family time|celebrated|partied|travell?ed|commuted|visited';
+
     private const LIVED_NOUNS = 'nap|sleep|rest|break|outage|blackout|traffic|commute|power|electricity|internet|rain|sleeping|resting|waiting|raining|feeling';
 
     private const HAPPENED = 'is|was|were|are|got|went|came|has|lost|gone|off|out|left|took|kept';
@@ -44,6 +46,11 @@ final class Meaning
     public static function isSpoken(string $text): bool
     {
         return preg_match('/^(?:i|we|he|she|they|it|you|what a|my|our|there|this|that)\b/i', trim($text)) === 1;
+    }
+
+    public static function isRoutine(string $text): bool
+    {
+        return self::starts(self::bare($text), self::ROUTINE);
     }
 
     public static function isLived(string $text): bool

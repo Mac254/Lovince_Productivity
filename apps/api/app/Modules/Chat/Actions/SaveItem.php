@@ -14,6 +14,7 @@ use App\Modules\Chat\Services\Meaning;
 use App\Modules\Chat\Services\TrackedMinutes;
 use App\Modules\Chat\Services\WorkAnswers;
 use App\Modules\Journal\Models\JournalEntry;
+use App\Modules\Planner\Models\TimeBlock;
 use App\Modules\Settings\Services\SettingsRegistry;
 use App\Modules\Tasks\Enums\TaskStatus;
 use App\Modules\Tasks\Models\Task;
@@ -25,6 +26,10 @@ use Illuminate\Support\Str;
 
 final class SaveItem
 {
+    private const BLOCK_MINUTES = 15;
+
+    private const DAY_MINUTES = 1440;
+
     public function __construct(private readonly Matcher $matcher, private readonly Advisor $advisor, private readonly TrackedMinutes $tracked, private readonly JournalDraft $draft, private readonly SettingsRegistry $settings, private readonly Instinct $instinct, private readonly WorkAnswers $work) {}
 
     public function handle(User $user, ChatMessage $message, array $entry): ChatItem
@@ -120,6 +125,8 @@ final class SaveItem
         $task = Task::query()->whereBelongsTo($user)->findOrFail($item->data['task_id']);
         $note = TaskNote::query()->whereBelongsTo($user)->find($item->data['note_id']);
         $note?->update(['minutes' => $minutes]);
+        $block = TimeBlock::query()->whereBelongsTo($user)->find($item->data['block_id'] ?? null);
+        $block?->update(['minutes' => min(max($minutes, Contract::TIME_BLOCK_MINUTES_MIN), Contract::TIME_BLOCK_MINUTES_MAX, self::DAY_MINUTES - $block->start_minute)]);
 
         $this->merge($item, ['minutes' => $minutes, 'suggested_time' => null]);
         $this->merge($item, ['note_id' => $note->id ?? $this->note($user, $item, $task, true)]);
@@ -205,6 +212,12 @@ final class SaveItem
 
             return;
         }
+        if ($this->routine($user, $item->data, $item->title)) {
+            $item->kind = 'task';
+            $this->activity($user, $item);
+
+            return;
+        }
         $text = Str::finish($item->data['text'], '.');
         $item->title = Str::limit($item->data['text'], 190);
         if ($item->data['sure'] && ! $this->asks($user) && $user->can('journal.write')) {
@@ -214,6 +227,39 @@ final class SaveItem
             $work = ! $item->data['sure'] && ! Meaning::isSpoken($item->data['text']) && $this->instinct->looksLikeWork($user, $item->data['text']);
             $this->merge($item, ['question' => 'keep', 'looks_like_work' => $work]);
         }
+    }
+
+    public function routine(User $user, array $entry, string $title): bool
+    {
+        return ($entry['own'] ?? false) && $this->rules($user)['life_tasks'] && Meaning::isRoutine($title) && $user->can('tasks.create');
+    }
+
+    private function block(User $user, ChatItem $item, Task $task): ?int
+    {
+        $start = $item->data['start'] ?? null;
+        if ($start === null || ! $user->can('planner.manage_time_blocks')) {
+            return null;
+        }
+        $minutes = min(max($item->data['minutes'] ?? self::BLOCK_MINUTES, Contract::TIME_BLOCK_MINUTES_MIN), Contract::TIME_BLOCK_MINUTES_MAX, self::DAY_MINUTES - $start);
+        $taken = TimeBlock::query()->whereBelongsTo($user)->whereDate('date', $item->date)
+            ->where('start_minute', '<', $start + $minutes)
+            ->whereRaw('start_minute + minutes > ?', [$start])
+            ->exists();
+        if ($taken || $minutes < Contract::TIME_BLOCK_MINUTES_MIN) {
+            return null;
+        }
+
+        $block = new TimeBlock([
+            'task_id' => $task->id,
+            'title' => Str::limit($task->title, Contract::TIME_BLOCK_TITLE_MAX),
+            'date' => $item->date,
+            'start_minute' => $start,
+            'minutes' => $minutes,
+        ]);
+        $block->user()->associate($user);
+        $block->save();
+
+        return $block->id;
     }
 
     private function reading(User $user, ChatItem $item): void
@@ -266,6 +312,7 @@ final class SaveItem
             'suggested_type' => $suggestion,
             'suggested_time' => $planned ? null : $this->trackedTime($user, $item),
             'note_id' => $planned ? null : $this->note($user, $item, $task, false),
+            'block_id' => $planned ? null : $this->block($user, $item, $task),
             'saved_at' => $task->updated_at->toJSON(),
         ]);
     }
@@ -288,6 +335,7 @@ final class SaveItem
             'after' => $task->status->value,
             'suggested_time' => $this->trackedTime($user, $item),
             'note_id' => $this->note($user, $item, $task, $ongoing),
+            'block_id' => $this->block($user, $item, $task),
         ]);
     }
 

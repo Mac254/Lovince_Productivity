@@ -27,6 +27,10 @@ class ParserTest extends TestCase
     {
         return array_map(fn (array $case) => [$case[0], $case[1]], [
             ['Washed the dishes', ['activity|Washed the dishes|Sun']],
+            ['i got up at 6:45 sswept the yard cleaned myu room and now i am at my desk', ['moment|Got up at 6:45|Sun', 'activity|Swept the yard|Sun', 'activity|Cleaned my room|Sun', 'doing|now i am at my desk|Sun']],
+            ['worked on the Atlas site cleaned the house', ['activity|Worked on the Atlas site|Sun', 'activity|Cleaned the house|Sun']],
+            ['woke up tired', ['moment|Woke up tired|Sun']],
+            ['I read a book called Atomic Habits', ['reading|Read a book called Atomic Habits|Sun']],
             ['worked on Acme payments for 2 hours', ['activity|Worked on Acme payments|Sun|120']],
             ['Spent 1h 30m fixing the Atlas login', ['activity|Fixing the Atlas login|Sun|90']],
             ['Designed posters from 8:30 to 9:55 am', ['activity|Designed posters|Sun|85']],
@@ -115,5 +119,18 @@ class ParserTest extends TestCase
     public function test_it_reads_a_message(string $text, array $expected): void
     {
         $this->assertSame($expected, $this->read($text));
+    }
+
+    public function test_it_reads_the_time_of_day(): void
+    {
+        $starts = fn (string $text) => array_column((new Parser)->parse($text, Carbon::parse('2026-12-27')), 'start');
+
+        $this->assertSame([450], $starts('woke up at 7:30'));
+        $this->assertSame([60], $starts('slept at 1 am'));
+        $this->assertSame([900], $starts('met the client at 3'));
+        $this->assertSame([1200], $starts('cooked dinner at 8'));
+        $this->assertSame([870], $starts('designed posters from 2:30 to 4'));
+        $this->assertSame([1020, null], $starts('went to the shop at 5 and bought milk'));
+        $this->assertSame([null], $starts('sold 3 chairs at 200'));
     }
 }

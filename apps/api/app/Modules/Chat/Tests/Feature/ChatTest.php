@@ -11,6 +11,7 @@ use App\Modules\Chat\Models\ChatMessage;
 use App\Modules\Chat\Services\ProjectModel;
 use App\Modules\Goals\Models\Goal;
 use App\Modules\Journal\Models\JournalEntry;
+use App\Modules\Planner\Models\TimeBlock;
 use App\Modules\Tasks\Models\Task;
 use App\Modules\Tasks\Models\TaskNote;
 use App\Modules\Tasks\Models\TaskType;
@@ -352,17 +353,51 @@ class ChatTest extends TestCase
         $this->assertSame(0, Task::query()->count());
     }
 
-    public function test_life_goes_to_the_journal_and_never_becomes_a_task(): void
+    public function test_routines_become_tasks_and_events_go_to_the_journal(): void
     {
-        $this->say('i have woken up')->assertJsonPath('data.items.0.kind', 'journal');
+        $this->say('i have woken up')->assertJsonPath('data.items.0.kind', 'task')->assertJsonPath('data.items.0.state', 'saved');
         $this->say('and electricity got lost')->assertJsonPath('data.items.0.kind', 'journal');
         foreach (['hello', 'thanks', "i'm working on the Atlas site", 'good night'] as $talk) {
             $this->assertNotSame('', $this->say($talk)->assertJsonCount(0, 'data.items')->json('data.reply'));
         }
         $this->say('the neighbours are noisy')->assertJsonPath('data.items.0.kind', 'moment')->assertJsonPath('data.items.0.state', 'draft');
 
-        $this->assertSame(0, Task::query()->count());
-        $this->assertSame("I have woken up.\n\nElectricity got lost.", JournalEntry::query()->sole()->body);
+        $task = Task::query()->sole();
+        $this->assertSame(['Woken up', 'completed'], [$task->title, $task->status->value]);
+        $this->assertSame('Electricity got lost.', JournalEntry::query()->sole()->body);
+
+        $this->set(['life_tasks' => false]);
+        $this->say('watched a movie')->assertJsonPath('data.items.0.kind', 'journal');
+        $this->assertSame(1, Task::query()->count());
+    }
+
+    public function test_a_run_on_message_with_typos_is_split_and_timed(): void
+    {
+        $this->say('i got up at 6:45 sswept the yard cleaned myu room and now i am at my desk')
+            ->assertCreated()
+            ->assertJsonPath('data.items.*.kind', ['task', 'task', 'task'])
+            ->assertJsonPath('data.items.*.title', ['Got up at 6:45', 'Swept the yard', 'Cleaned my room']);
+
+        $block = TimeBlock::query()->sole();
+        $this->assertSame(['Got up at 6:45', '2026-12-27', 405, 15], [$block->task->title, $block->date->toDateString(), $block->start_minute, $block->minutes]);
+        $this->assertSame(0, JournalEntry::query()->count());
+    }
+
+    public function test_a_stated_time_goes_on_the_planner_unless_the_slot_is_taken(): void
+    {
+        $taken = new TimeBlock(['title' => 'Standup', 'date' => '2026-12-27', 'start_minute' => 600, 'minutes' => 60]);
+        $taken->user()->associate($this->user)->save();
+
+        $item = $this->say('designed the Atlas poster from 2pm to 3:30pm')->json('data.items.0');
+        $block = TimeBlock::query()->whereNotNull('task_id')->sole();
+        $this->assertSame(['Designed the Atlas poster', 840, 90], [$block->task->title, $block->start_minute, $block->minutes]);
+
+        $this->say('met the client at 10:30')->assertJsonPath('data.items.0.state', 'saved');
+        $this->assertSame(2, Task::query()->count());
+        $this->assertSame(2, TimeBlock::query()->count());
+
+        $this->undo($item['id'])->assertOk();
+        $this->assertSame(['Standup'], TimeBlock::query()->pluck('title')->all());
     }
 
     public function test_a_moment_is_kept_only_the_way_you_choose(): void

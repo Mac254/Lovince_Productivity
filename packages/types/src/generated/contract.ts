@@ -218,6 +218,7 @@ export interface Settings {
         enabled: boolean;
         saving: 'clear' | 'ask';
         match_tasks: boolean;
+        life_tasks: boolean;
         reading: boolean;
         money: boolean;
         journal: boolean;
@@ -309,6 +310,7 @@ export const SETTINGS_DEFAULTS: Settings = {
         enabled: true,
         saving: 'clear',
         match_tasks: true,
+        life_tasks: true,
         reading: true,
         money: true,
         journal: true,

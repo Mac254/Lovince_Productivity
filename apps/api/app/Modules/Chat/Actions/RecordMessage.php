@@ -89,7 +89,7 @@ final class RecordMessage
                 $talk[] = $this->voice->doing($message->id);
             } elseif (isset(self::UNSAVED[$kind])) {
                 $left[] = self::UNSAVED[$kind].": {$quoted}.";
-            } elseif ($kind === 'moment' && ! $rules['journal']) {
+            } elseif ($kind === 'moment' && ! $rules['journal'] && ! $this->save->routine($user, $entry, $entry['title'])) {
                 $talk[] = $this->voice->moment($user, $entry['text'], $day, $message->id);
             } elseif (isset(self::SWITCHES[$kind]) && ! $rules[$kind]) {
                 $left[] = self::SWITCHES[$kind]." is turned off in the Chat settings, so I left this out: {$quoted}.";
