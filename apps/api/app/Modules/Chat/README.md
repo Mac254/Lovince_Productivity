@@ -10,7 +10,7 @@ Talk about your day in plain words: it answers, and records each thing where it 
 - “Move yesterday’s tasks to today” re-dates open tasks due yesterday, habits excluded, and can be undone.
 - `WorkAnswers` answers what is done, left or overdue, how long something took, and gives reports and analysis for a period, using Metrics, Reports, Tracker and `MoneyAnswers`. `Voice` words the replies.
 - Finished work completes the one open task it matches, or is added as a completed task; time goes to the work log. "Worked on…" adds time to a matching open task and leaves it open. Books and podcasts on the shelf go to their reading log, "journal: …" and feelings to the day's journal entry.
-- "Add to my journal for Friday: …" writes to that day. "Write my journal for yesterday" without text drafts one from what that day has recorded (finished tasks, work log, tracked projects); `POST chat/items/{item}/journal` saves the draft as you edited it.
+- "Add to my journal for Friday: …" writes to that day. "Write my journal for yesterday" without text drafts one with the Journal module's `DayDraft`, in the same sections as the nightly draft; `POST chat/items/{item}/journal` saves the draft as you edited it.
 - When two open tasks fit, or the day already has the same entry, the item stays a draft until `POST chat/items/{item}/confirm`.
 - `MoneyParser` reads one or several amounts from a message; when it can't tell which amount is meant the draft lists them. Borrowing, lending and repayments become transfers with your credit (“Owed to…”) and other (“Owed by…”) accounts.
 - `MoneyAnswers` answers questions about spending, income, budgets, balances and debts with the Accounting module's own `Statement` and `Ledger`, so the figures match the Money pages.

@@ -8,12 +8,12 @@ use App\Modules\Chat\Models\ChatItem;
 use App\Modules\Chat\Models\ChatMessage;
 use App\Modules\Chat\Services\Advisor;
 use App\Modules\Chat\Services\Instinct;
-use App\Modules\Chat\Services\JournalDraft;
 use App\Modules\Chat\Services\Matcher;
 use App\Modules\Chat\Services\Meaning;
 use App\Modules\Chat\Services\TrackedMinutes;
 use App\Modules\Chat\Services\WorkAnswers;
 use App\Modules\Journal\Models\JournalEntry;
+use App\Modules\Journal\Services\DayDraft;
 use App\Modules\Planner\Models\TimeBlock;
 use App\Modules\Settings\Services\SettingsRegistry;
 use App\Modules\Tasks\Enums\TaskStatus;
@@ -30,7 +30,7 @@ final class SaveItem
 
     private const DAY_MINUTES = 1440;
 
-    public function __construct(private readonly Matcher $matcher, private readonly Advisor $advisor, private readonly TrackedMinutes $tracked, private readonly JournalDraft $draft, private readonly SettingsRegistry $settings, private readonly Instinct $instinct, private readonly WorkAnswers $work) {}
+    public function __construct(private readonly Matcher $matcher, private readonly Advisor $advisor, private readonly TrackedMinutes $tracked, private readonly DayDraft $draft, private readonly SettingsRegistry $settings, private readonly Instinct $instinct, private readonly WorkAnswers $work) {}
 
     public function handle(User $user, ChatMessage $message, array $entry): ChatItem
     {

@@ -51,6 +51,7 @@ class JournalSettings extends SettingsModule
                 'dancing' => 'Dancing Script',
                 'architects' => 'Architects Daughter',
             ], 'mono', 'Used in the journal editor and preview.'),
+            Setting::toggle('nightly_draft', 'Nightly draft', true, 'At 23:55, write the day’s entry from its tasks, work log, Planner and money, unless you already wrote one.'),
             Setting::toggle('searchable', 'Include in search', true, 'Show journal entries in quick search results.'),
         ];
     }

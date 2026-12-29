@@ -201,10 +201,11 @@ class ChatTest extends TestCase
         $tracked = new TrackedTime(['date' => '2026-12-26', 'kind' => 'project', 'name' => 'Acme site', 'seconds' => 6780]);
         $tracked->user()->associate($this->user)->save();
 
-        $item = $this->say('write my journal for yesterday')
-            ->assertJsonPath('data.items.0.question', 'journal')
-            ->assertJsonPath('data.items.0.text', "Done: Painted the fence.\n\nTime on Acme site (1h 53m).")
-            ->json('data.items.0.id');
+        $drafted = $this->say('write my journal for yesterday')->assertJsonPath('data.items.0.question', 'journal');
+        $this->assertStringStartsWith('# Saturday, 26 December', $drafted->json('data.items.0.text'));
+        $this->assertStringContainsString('- **Painted the fence', $drafted->json('data.items.0.text'));
+        $this->assertStringContainsString('- **Time tracked:** Acme site (1h 53m).', $drafted->json('data.items.0.text'));
+        $item = $drafted->json('data.items.0.id');
         $this->assertSame(0, JournalEntry::query()->count());
 
         $this->postJson("/api/v1/chat/items/{$item}/journal", ['body' => ' '])->assertUnprocessable();

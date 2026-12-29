@@ -266,6 +266,7 @@ export interface Settings {
     };
     journal: {
         font: 'mono' | 'sans' | 'serif' | 'literata' | 'newsreader' | 'lora' | 'garamond' | 'merriweather' | 'crimson' | 'atkinson' | 'lexend' | 'quicksand' | 'nunito' | 'fira_code' | 'geist_mono' | 'source_code' | 'courier' | 'typewriter' | 'hand' | 'patrick_hand' | 'kalam' | 'indie_flower' | 'dancing' | 'architects';
+        nightly_draft: boolean;
         searchable: boolean;
     };
     books: {
@@ -358,6 +359,7 @@ export const SETTINGS_DEFAULTS: Settings = {
     },
     journal: {
         font: 'mono',
+        nightly_draft: true,
         searchable: true,
     },
     books: {
