@@ -1,17 +1,34 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-VERSION="${1:-8.6.1}"
-SERIES="${VERSION%.*}"
-PREFIX="$HOME/.local/php/$SERIES"
+REQUESTED="${1:-8.6}"
 SRC="$HOME/.local/src/php"
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 
 [ "$(id -u)" -ne 0 ] || { echo "Run as yourself, not root. Install the build packages first with: sudo bash scripts/upgrade-php.sh" >&2; exit 1; }
 
+release="$(curl -fsS "https://www.php.net/releases/index.php?json&version=$REQUESTED" | python3 -c '
+import json, sys
+data = json.load(sys.stdin)
+source = next((s for s in data.get("source", []) if s["filename"].endswith(".tar.xz")), None)
+print(data["version"], source["sha256"]) if source else print("")
+')"
+if [ -z "$release" ]; then
+    newest="$(curl -fsS "https://www.php.net/releases/index.php?json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["8"]["version"])')"
+    echo "PHP $REQUESTED is not released yet. The newest release is $newest." >&2
+    exit 1
+fi
+read -r VERSION expected <<<"$release"
+SERIES="$(cut -d. -f1,2 <<<"$VERSION")"
+PREFIX="$HOME/.local/php/$SERIES"
+
+if [ -x "$PREFIX/bin/php" ] && [ "$("$PREFIX/bin/php" -r 'echo PHP_VERSION;')" = "$VERSION" ]; then
+    echo "PHP $VERSION is already installed and is the newest $SERIES release. Nothing to do."
+    exit 0
+fi
+echo "Building PHP $VERSION"
+
 mkdir -p "$SRC" && cd "$SRC"
-expected="$(curl -fsS "https://www.php.net/releases/index.php?json&version=$VERSION" |
-    python3 -c 'import json,sys; print(next(s["sha256"] for s in json.load(sys.stdin)["source"] if s["filename"].endswith(".tar.xz")))')"
 [ -f "php-$VERSION.tar.xz" ] || curl -fsSL -o "php-$VERSION.tar.xz" "https://www.php.net/distributions/php-$VERSION.tar.xz"
 echo "$expected  php-$VERSION.tar.xz" | sha256sum -c -
 
