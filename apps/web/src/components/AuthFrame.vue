@@ -15,7 +15,7 @@ const points: { icon: IconName; title: string; text: string }[] = [
     <div class="grid min-h-dvh grid-cols-1 lg:grid-cols-2">
         <aside class="hidden flex-col justify-between gap-12 border-r border-chrome-border bg-chrome p-12 text-chrome-fg lg:flex">
             <p class="text-display-sm"><Wordmark /></p>
-            <div class="flex max-w-prose flex-col gap-10">
+            <div class="flex max-w-prose flex-col gap-8">
                 <p class="text-display-md font-display">Plan the day, record the work, see the year.</p>
                 <ul class="flex flex-col gap-6">
                     <li v-for="point in points" :key="point.title" class="flex gap-4">
