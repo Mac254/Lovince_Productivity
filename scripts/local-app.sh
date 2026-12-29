@@ -80,6 +80,7 @@ Environment=REVERB_SERVER_PORT=$LIVE_PORT
 Environment=PHP_CLI_SERVER_WORKERS=4
 ExecStart=$php -d expose_php=0 -S 127.0.0.1:$PORT $API/vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
 Restart=on-failure
+SuccessExitStatus=143
 RestartSec=3
 
 [Install]
@@ -103,6 +104,7 @@ Environment=REVERB_SERVER_PORT=$LIVE_PORT
 ExecStartPre=$php artisan focus:daily-report --missing=7
 ExecStart=$php artisan schedule:work
 Restart=on-failure
+SuccessExitStatus=143
 RestartSec=10
 
 [Install]
@@ -125,6 +127,7 @@ Environment=REVERB_PORT=$LIVE_PORT
 Environment=REVERB_SERVER_PORT=$LIVE_PORT
 ExecStart=$php artisan queue:work --tries=3 --sleep=3 --max-time=3600 --memory=192
 Restart=always
+SuccessExitStatus=143
 RestartSec=5
 
 [Install]
@@ -147,6 +150,7 @@ Environment=REVERB_PORT=$LIVE_PORT
 Environment=REVERB_SERVER_PORT=$LIVE_PORT
 ExecStart=$php artisan reverb:start --host=127.0.0.1 --port=$LIVE_PORT
 Restart=always
+SuccessExitStatus=143
 RestartSec=5
 
 [Install]
