@@ -18,3 +18,7 @@ export interface Goal {
     created_at: IsoDateTime;
     updated_at: IsoDateTime;
 }
+
+export type GoalProgress = Pick<Goal, 'progress' | 'tasks_count' | 'completed_tasks_count'>;
+
+export type GoalListItem = Omit<Goal, keyof GoalProgress>;

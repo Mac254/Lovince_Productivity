@@ -18,7 +18,10 @@ export interface RequestConfig {
     timeout?: number;
     responseType?: 'json' | 'blob';
     baseURL?: string;
+    version?: ApiVersion;
 }
+
+export type ApiVersion = 1 | 2;
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
@@ -89,7 +92,8 @@ export function createHttpClient(options: HttpClientOptions = {}): HttpClient {
         }
 
         const timeout = AbortSignal.timeout(request.timeout ?? defaultTimeout);
-        const response = await transport(join(request.baseURL ?? baseURL, request.url) + query(request.params), {
+        const base = request.baseURL ?? (request.version ? baseURL.replace(/\/v\d+\/?$/, `/v${request.version}`) : baseURL);
+        const response = await transport(join(base, request.url) + query(request.params), {
             method: request.method,
             headers,
             body,

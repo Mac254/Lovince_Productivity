@@ -23,7 +23,7 @@ export type {
     UserWithPassword,
 } from './models/access';
 export type { GoalRef, IsoDate, IsoDateTime, Task, TaskCover } from './models/task';
-export type { Goal } from './models/goal';
+export type { Goal, GoalListItem, GoalProgress } from './models/goal';
 export type { Quote } from './models/quote';
 export type { Blocker } from './models/blocker';
 export type { Achievement } from './models/achievement';
@@ -78,7 +78,17 @@ export type {
     TaskTypeInput,
 } from './api/inputs';
 export type { AchievementFilters, BlockerFilters, BookFilters, GoalFilters, TaskFilters } from './api/filters';
-export type { Dashboard, DashboardStats, FocusToday, IntegrationSummary } from './api/dashboard';
+export type {
+    Dashboard,
+    DashboardLayout,
+    DashboardLayoutItem,
+    DashboardStats,
+    DashboardTile,
+    DashboardWidgetName,
+    DashboardWidgets,
+    FocusToday,
+    IntegrationSummary,
+} from './api/dashboard';
 export type {
     DailyReport,
     DailyReportSummary,

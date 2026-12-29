@@ -10,8 +10,10 @@ import { blockerEndpoints } from './endpoints/blockers';
 import { chatEndpoints } from './endpoints/chat';
 import { checklistEndpoints } from './endpoints/checklist';
 import { dashboardEndpoints } from './endpoints/dashboard';
+import { dashboardV2Endpoints } from './endpoints/dashboardV2';
 import { focusSessionEndpoints, focusTimerEndpoints } from './endpoints/focusSessions';
 import { goalEndpoints } from './endpoints/goals';
+import { goalV2Endpoints } from './endpoints/goalsV2';
 import { journalEndpoints } from './endpoints/journal';
 import { metricEndpoints } from './endpoints/metrics';
 import { habitEndpoints } from './endpoints/habits';
@@ -65,6 +67,10 @@ export function createApi(http: HttpClient) {
         schedules: scheduleEndpoints(http),
         suggestions: suggestionEndpoints(http),
         accounting: accountingEndpoints(http),
+        v2: {
+            dashboard: dashboardV2Endpoints(http),
+            goals: goalV2Endpoints(http),
+        },
     };
 }
 

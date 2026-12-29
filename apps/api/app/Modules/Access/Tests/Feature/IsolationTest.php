@@ -98,6 +98,7 @@ class IsolationTest extends TestCase
             'preset_id' => 'focus', 'kind' => 'focus', 'status' => 'paused', 'duration_ms' => 1_500_000, 'ends_at' => null,
             'paused_remaining_ms' => 600_000, 'task' => ['id' => $task, 'title' => $mark], 'started_at' => now()->getTimestampMs(),
         ]])->assertSuccessful();
+        $this->putJson('/api/v2/dashboard/layout', ['widgets' => [['id' => 'quote', 'hidden' => true, 'size' => 'half']]])->assertSuccessful();
     }
 
     private function become(string $role): User
@@ -162,7 +163,7 @@ class IsolationTest extends TestCase
             $uri = str_replace($pattern, preg_replace('/\{\w+\}/', (string) ($other ?? $id), $pattern), $uri);
         }
 
-        return '/'.preg_replace(['/\{date\}/', '/\{period\}/'], ['2026-12-27', 'week'], $uri);
+        return '/'.preg_replace(['/\{date\}/', '/\{period\}/', '/\{widget\}/'], ['2026-12-27', 'week', 'summary'], $uri);
     }
 
     public function test_the_sweep_covers_every_table_that_belongs_to_a_user(): void

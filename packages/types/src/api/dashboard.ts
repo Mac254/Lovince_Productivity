@@ -66,3 +66,45 @@ export interface Dashboard {
     journal: { written_today: boolean; this_week: number };
     quote: Quote | null;
 }
+
+export interface DashboardWidgets {
+    summary: Pick<Dashboard, 'date' | 'week' | 'focus' | 'streak' | 'review' | 'stats'>;
+    plan: Pick<Dashboard, 'today_tasks' | 'planned_tasks' | 'overdue_tasks' | 'completed_today_tasks'>;
+    highlights: Pick<Dashboard, 'highlighted_tasks'>;
+    upcoming: Pick<Dashboard, 'upcoming_tasks'>;
+    activity: Pick<Dashboard, 'recent_activity'>;
+    types: Pick<Dashboard, 'by_type'>;
+    integration: Pick<Dashboard, 'integration'>;
+    goals: Pick<Dashboard, 'weekly_goals' | 'active_goals'>;
+    achievements: Pick<Dashboard, 'achievements'>;
+    journal: Pick<Dashboard, 'journal'>;
+    blockers: Pick<Dashboard, 'open_blockers'>;
+    quote: Pick<Dashboard, 'quote'>;
+}
+
+export type DashboardWidgetName = keyof DashboardWidgets;
+
+export type DashboardTile =
+    | 'plan'
+    | 'money'
+    | 'highlights'
+    | 'upcoming'
+    | 'goals'
+    | 'activity'
+    | 'types'
+    | 'integration'
+    | 'journal'
+    | 'achievements'
+    | 'blockers'
+    | 'quote';
+
+export interface DashboardLayoutItem {
+    id: DashboardTile;
+    hidden: boolean;
+    size: 'half' | 'full';
+}
+
+export interface DashboardLayout {
+    widgets: DashboardLayoutItem[];
+    customised: boolean;
+}

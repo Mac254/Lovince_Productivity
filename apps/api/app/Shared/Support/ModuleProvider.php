@@ -10,7 +10,7 @@ use ReflectionClass;
 /**
  * Base for a module's service provider. Loads what the module has by convention: `Config/*.php`
  * (merged under the file's name), `Database/Migrations`, `Resources/views` (as `<module>::`), `Routes/api.php` (under `/api/v1` with the
- * `api` middleware group) and the policies listed in `$policies`.
+ * `api` middleware group), `Routes/api_v2.php` (under `/api/v2`) and the policies listed in `$policies`.
  */
 abstract class ModuleProvider extends ServiceProvider
 {
@@ -38,8 +38,12 @@ abstract class ModuleProvider extends ServiceProvider
             $this->loadViewsFrom($this->modulePath('Resources/views'), strtolower(basename($this->modulePath())));
         }
 
-        if (is_file($this->modulePath('Routes/api.php')) && ! $this->app->routesAreCached()) {
-            Route::middleware('api')->prefix('api/v1')->group($this->modulePath('Routes/api.php'));
+        if (! $this->app->routesAreCached()) {
+            foreach (['api.php' => 'api/v1', 'api_v2.php' => 'api/v2'] as $file => $prefix) {
+                if (is_file($this->modulePath("Routes/{$file}"))) {
+                    Route::middleware('api')->prefix($prefix)->group($this->modulePath("Routes/{$file}"));
+                }
+            }
         }
     }
 
