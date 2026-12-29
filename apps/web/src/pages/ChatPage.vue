@@ -102,11 +102,7 @@ const shown = (message: ChatMessage) =>
             description="Talk about your day, and ask about it. What you finish, plan and spend is recorded for you."
         >
             <template #actions>
-                <IconButton
-                    icon="settings"
-                    label="Chat settings"
-                    :to="{ query: { settings: 'features' } }"
-                />
+                <IconButton icon="settings" label="Chat settings" :to="{ query: { settings: 'features' } }" />
             </template>
         </PageHeader>
 
