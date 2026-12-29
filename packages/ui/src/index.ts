@@ -51,6 +51,8 @@ export { default as SegmentedControl } from './components/SegmentedControl/Segme
 export { default as SwatchGroup } from './components/SwatchGroup/SwatchGroup.vue';
 export { default as ImageChoiceGroup } from './components/ImageChoiceGroup/ImageChoiceGroup.vue';
 export { default as ProgressBar } from './components/ProgressBar/ProgressBar.vue';
+export { default as Meter } from './components/Meter/Meter.vue';
+export { default as ProgressRing } from './components/ProgressRing/ProgressRing.vue';
 export { default as Skeleton } from './components/Skeleton/Skeleton.vue';
 export { default as Avatar } from './components/Avatar/Avatar.vue';
 export { default as CoverImage } from './components/CoverImage/CoverImage.vue';
