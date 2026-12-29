@@ -28,7 +28,7 @@ function select(value: string): void {
                     :value="tab.value"
                     data-liquid-item
                     :class="[
-                        'inline-flex h-(--control-md) flex-1 shrink-0 items-center justify-center gap-2 rounded-md px-4',
+                        'inline-flex h-(--control-md) flex-1 shrink-0 items-center whitespace-nowrap justify-center gap-2 rounded-md px-4',
                         'text-label font-semibold text-fg-muted transition-colors duration-(--duration-fast) hover:text-fg',
                         'focus-visible:outline-2 focus-visible:outline-focus-ring aria-selected:text-fg',
                     ]"
