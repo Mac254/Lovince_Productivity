@@ -308,6 +308,7 @@ const refresh = async () => {
 };
 const { actions, dialogOpen, current, defaults, deleting, deletingBusy, create, edit, askDelete, confirmDelete } =
     useTaskEditing(refresh);
+useLiveRefresh(['tasks'], () => Promise.all([closedRecently.run(), run()]));
 
 onMounted(() => {
     void run();

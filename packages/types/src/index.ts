@@ -89,6 +89,7 @@ export type {
     FocusToday,
     IntegrationSummary,
 } from './api/dashboard';
+export type { LiveArea, LiveConfig, RecordsChangedEvent } from './api/live';
 export type {
     DailyReport,
     DailyReportSummary,

@@ -9,6 +9,7 @@ export interface HttpClientOptions {
     timeout?: number;
     fetch?: typeof fetch;
     onUnauthorized?: () => void;
+    headers?: () => Record<string, string>;
 }
 
 export interface RequestConfig {
@@ -82,6 +83,7 @@ export function createHttpClient(options: HttpClientOptions = {}): HttpClient {
         const headers = new Headers({ Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' });
         const token = readCookie(CSRF_COOKIE);
         if (token) headers.set(CSRF_HEADER, token);
+        for (const [name, value] of Object.entries(options.headers?.() ?? {})) headers.set(name, value);
         for (const [name, value] of Object.entries(request.headers ?? {})) headers.set(name, value);
 
         let body: BodyInit | undefined;

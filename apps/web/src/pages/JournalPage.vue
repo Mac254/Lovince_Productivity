@@ -68,6 +68,7 @@ async function loadDay(): Promise<void> {
         toast.error(errorMessage(e, 'Could not load the journal.'));
     }
 }
+useLiveRefresh(['journal'], loadDay);
 
 async function loadContext(): Promise<void> {
     contextRequest?.abort();

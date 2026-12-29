@@ -10,6 +10,7 @@ import { blockerEndpoints } from './endpoints/blockers';
 import { chatEndpoints } from './endpoints/chat';
 import { checklistEndpoints } from './endpoints/checklist';
 import { dashboardEndpoints } from './endpoints/dashboard';
+import { liveEndpoints } from './endpoints/live';
 import { dashboardV2Endpoints } from './endpoints/dashboardV2';
 import { focusSessionEndpoints, focusTimerEndpoints } from './endpoints/focusSessions';
 import { goalEndpoints } from './endpoints/goals';
@@ -70,6 +71,7 @@ export function createApi(http: HttpClient) {
         v2: {
             dashboard: dashboardV2Endpoints(http),
             goals: goalV2Endpoints(http),
+            live: liveEndpoints(http),
         },
     };
 }

@@ -31,6 +31,7 @@ const filters = computed<TransactionFilters>(() => ({
 const { data, loading, error, run } = useAsync((signal) =>
     api.accounting.transactions.list({ ...filters.value, page: page.value }, { signal }),
 );
+useLiveRefresh(['money'], run);
 const lists = useAccountingLists();
 const actions = useTransactionActions(refresh);
 

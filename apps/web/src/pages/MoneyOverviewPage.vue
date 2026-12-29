@@ -18,6 +18,7 @@ const currency = ref<Currency | ''>('');
 const { data, loading, error, run } = useAsync((signal) =>
     api.accounting.dashboard({ ...period.value, currency: currency.value || undefined }, { signal }),
 );
+useLiveRefresh(['money'], run);
 const lists = useAccountingLists();
 const actions = useTransactionActions(refresh);
 

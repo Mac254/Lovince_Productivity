@@ -9,6 +9,7 @@ const toast = useToast();
 const timer = useTimerStore();
 const preferences = usePreferencesStore();
 const outbox = useOutboxStore();
+const live = useLiveStore();
 const nextTheme = computed(() => (preferences.resolved === 'dark' ? 'light' : 'dark'));
 const themeOptions = [
     { value: 'dark' as const, label: 'Dark theme', icon: 'moon' as const },
@@ -59,6 +60,7 @@ function refreshOnNewDay(): void {
 onMounted(() => {
     window.addEventListener('keydown', onShortcut);
     dayCheck = window.setInterval(refreshOnNewDay, 60_000);
+    void live.start();
     void syncOutbox().then((synced) => {
         if (synced) void dashboard.invalidate();
     });
@@ -66,6 +68,7 @@ onMounted(() => {
 onUnmounted(() => {
     window.removeEventListener('keydown', onShortcut);
     window.clearInterval(dayCheck);
+    live.stop();
 });
 useReminders();
 async function syncOutbox(): Promise<number> {

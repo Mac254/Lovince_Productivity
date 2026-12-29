@@ -2,10 +2,17 @@ import { createHttpClient } from './client/createHttpClient';
 import { createApi } from './createApi';
 
 let unauthorizedHandler: (() => void) | null = null;
+let socketId: string | null = null;
 
-/** The app-wide client. Use `createHttpClient` + `createApi` for isolated instances (tests). */
-export const http = createHttpClient({ onUnauthorized: () => unauthorizedHandler?.() });
+export const http = createHttpClient({
+    onUnauthorized: () => unauthorizedHandler?.(),
+    headers: (): Record<string, string> => (socketId ? { 'X-Socket-ID': socketId } : {}),
+});
 export const api = createApi(http);
+
+export function setSocketId(id: string | null): void {
+    socketId = id;
+}
 
 export function onUnauthorized(handler: () => void): void {
     unauthorizedHandler = handler;

@@ -89,6 +89,8 @@ declare global {
   const useLazyWidget: typeof import('./composables/useLazyWidget').useLazyWidget
   const useLink: typeof import('vue-router').useLink
   const useLiquid: typeof import('@focus/motion').useLiquid
+  const useLiveRefresh: typeof import('./composables/useLiveRefresh').useLiveRefresh
+  const useLiveStore: typeof import('./stores/live').useLiveStore
   const useModel: typeof import('vue').useModel
   const useOnline: typeof import('./composables/useOnline').useOnline
   const useOutboxStore: typeof import('./stores/outbox').useOutboxStore
@@ -220,6 +222,8 @@ declare module 'vue' {
     readonly useLazyWidget: UnwrapRef<typeof import('./composables/useLazyWidget')['useLazyWidget']>
     readonly useLink: UnwrapRef<typeof import('vue-router')['useLink']>
     readonly useLiquid: UnwrapRef<typeof import('@focus/motion')['useLiquid']>
+    readonly useLiveRefresh: UnwrapRef<typeof import('./composables/useLiveRefresh')['useLiveRefresh']>
+    readonly useLiveStore: UnwrapRef<typeof import('./stores/live')['useLiveStore']>
     readonly useModel: UnwrapRef<typeof import('vue')['useModel']>
     readonly useOnline: UnwrapRef<typeof import('./composables/useOnline')['useOnline']>
     readonly useOutboxStore: UnwrapRef<typeof import('./stores/outbox')['useOutboxStore']>
