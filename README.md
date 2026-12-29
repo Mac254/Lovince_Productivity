@@ -24,7 +24,7 @@ LovinceTracker is a modular monorepo: a Vue 3 + TypeScript frontend, a Laravel A
 | | |
 |---|---|
 | Frontend | Vue 3, TypeScript, Vite, Tailwind CSS 4, Vue Router, Pinia, Axios, ApexCharts, GSAP, Iconify (Solar via unplugin-icons), Vitest, Vue Test Utils |
-| Backend | PHP 8.3+, Laravel 13, Sanctum (session auth), Eloquent, Form Requests, Policies, PHPUnit, Pint |
+| Backend | PHP 8.6, Laravel 13, Sanctum (session auth), Eloquent, Form Requests, Policies, PHPUnit, Pint |
 | Database | SQLite locally; MySQL or PostgreSQL in production |
 | Tooling | Node 26.12+, pnpm 12.15+ workspaces, Composer, ESLint, Prettier |
 
@@ -76,7 +76,7 @@ Packages are consumed as TypeScript/Vue source — no build step. TypeScript typ
 
 ## Local development
 
-Prerequisites: Node **26.12+** (see `.node-version`), pnpm **12.15+** (`corepack enable` picks the pinned version), PHP 8.3+ with `pdo_sqlite` (Debian/Kali: `sudo apt install php8.4-sqlite3`), Composer.
+Prerequisites: Node **26.12+** (see `.node-version`), pnpm **12.15+** (`corepack enable` picks the pinned version), PHP 8.6 with `pdo_sqlite` (Kali: `sudo bash scripts/upgrade-php.sh`, then `bash scripts/build-php.sh` builds it into `~/.local`), Composer.
 
 ```bash
 pnpm install
