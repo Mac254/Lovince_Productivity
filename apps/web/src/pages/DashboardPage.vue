@@ -18,7 +18,8 @@ const refresh = () => {
     goalsStore.reset();
     return dashboard.invalidate();
 };
-const { actions, dialogOpen, current, defaults, deleting, deletingBusy, create, confirmDelete } = useTaskEditing(refresh);
+const { actions, dialogOpen, current, defaults, deleting, deletingBusy, create, confirmDelete } =
+    useTaskEditing(refresh);
 const goalDialog = ref(false);
 const customising = ref(false);
 
@@ -42,12 +43,19 @@ function onDrop(event: DragEvent, target: TileId): void {
     dragOver.value = null;
     const id = event.dataTransfer?.getData('text/plain') as TileId | undefined;
     if (!id || id === target) return;
-    layout.move(id, layout.visible.value.findIndex((w) => w.id === target));
+    layout.move(
+        id,
+        layout.visible.value.findIndex((w) => w.id === target),
+    );
 }
 
 function moveVisible(id: TileId, to: number): void {
     const target = layout.visible.value[to];
-    if (target) layout.move(id, layout.widgets.value.findIndex((w) => w.id === target.id));
+    if (target)
+        layout.move(
+            id,
+            layout.widgets.value.findIndex((w) => w.id === target.id),
+        );
 }
 </script>
 
@@ -71,7 +79,12 @@ function moveVisible(id: TileId, to: number): void {
             </div>
             <span v-else />
             <div class="flex flex-wrap gap-2">
-                <Button v-if="customising && layout.customised.value" variant="ghost" size="sm" icon-start="undo" @click="layout.reset()"
+                <Button
+                    v-if="customising && layout.customised.value"
+                    variant="ghost"
+                    size="sm"
+                    icon-start="undo"
+                    @click="layout.reset()"
                     >Reset layout</Button
                 >
                 <Button variant="ghost" size="sm" icon-start="target" @click="goalDialog = true">New goal</Button>
