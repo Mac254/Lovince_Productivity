@@ -3,6 +3,7 @@
 namespace App\Modules\Chat\Reasoning;
 
 use App\Modules\Users\Models\User;
+use App\Shared\Support\CircuitBreaker;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
@@ -22,16 +23,20 @@ final class Reasoner
         Reply in plain text, no markdown, in at most four short sentences. Give the answer first, then the one or two figures it rests on.
         TEXT;
 
-    public function __construct(private readonly LanguageModel $model, private readonly Tools $tools) {}
+    public function __construct(
+        private readonly LanguageModel $model,
+        private readonly Tools $tools,
+        private readonly CircuitBreaker $breaker,
+    ) {}
 
     public function ready(): bool
     {
-        return $this->model->ready();
+        return $this->model->ready() && ! $this->breaker->open('claude');
     }
 
     public function answer(User $user, string $question, Carbon $today, bool $money): ?string
     {
-        if (! $this->model->ready()) {
+        if (! $this->ready()) {
             return null;
         }
 
@@ -42,6 +47,7 @@ final class Reasoner
         try {
             for ($round = 0; $round < self::ROUNDS; $round++) {
                 $turn = $this->model->reply($system, $messages, $tools);
+                $this->breaker->success('claude');
                 if (! $turn->wantsTools()) {
                     return $turn->text !== '' ? $turn->text : null;
                 }
@@ -49,6 +55,7 @@ final class Reasoner
                 $messages[] = ['role' => 'user', 'content' => array_map(fn (array $call) => $this->result($user, $call, $today), $turn->calls)];
             }
         } catch (Throwable $error) {
+            $this->breaker->failure('claude', $error);
             Log::warning('Chat reasoning failed', ['error' => $error::class, 'message' => $error->getMessage()]);
         }
 

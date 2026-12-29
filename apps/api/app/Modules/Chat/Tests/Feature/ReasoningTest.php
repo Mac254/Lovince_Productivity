@@ -99,6 +99,24 @@ class ReasoningTest extends TestCase
         $this->assertSame([], $this->model->systems);
     }
 
+    public function test_repeated_claude_failures_stop_calling_it_for_a_minute(): void
+    {
+        $this->model->failing = true;
+        foreach (range(1, 3) as $attempt) {
+            $this->say('should I buy a phone?')->assertCreated();
+        }
+        $this->assertCount(3, $this->model->systems);
+
+        $reply = $this->say('should I buy a phone?')->json('data.reply');
+        $this->assertStringContainsString('can’t answer that one', $reply);
+        $this->assertCount(3, $this->model->systems);
+
+        $this->model->failing = false;
+        $this->travel(61)->seconds();
+        $this->say('should I buy a phone?')->assertCreated();
+        $this->assertCount(4, $this->model->systems);
+    }
+
     public function test_questions_the_rules_answer_never_reach_claude(): void
     {
         $this->say('what did I do today?')->assertCreated();

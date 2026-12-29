@@ -24,6 +24,8 @@ AUTOSTART_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/focus.desktop"
 APP_UNIT="focus-app.service"
 SCHEDULER_UNIT="focus-scheduler.service"
 QUEUE_UNIT="focus-queue.service"
+LIVE_UNIT="focus-live.service"
+LIVE_PORT=8766
 
 say() { printf '\033[1;32m▸\033[0m %s\n' "$*"; }
 fail() { printf '\033[1;31m✗\033[0m %s\n' "$*" >&2; exit 1; }
@@ -65,8 +67,7 @@ write_units() {
 [Unit]
 Description=LovinceTracker productivity app ($URL)
 After=network.target
-# Starting the app starts its helpers; they stop with it (PartOf below).
-Wants=$SCHEDULER_UNIT $QUEUE_UNIT
+Wants=$SCHEDULER_UNIT $QUEUE_UNIT $LIVE_UNIT
 
 [Service]
 WorkingDirectory=$API/public
@@ -74,6 +75,8 @@ Environment=APP_ENV=production
 Environment=APP_DEBUG=false
 Environment=APP_URL=$URL
 Environment=LOG_LEVEL=info
+Environment=REVERB_PORT=$LIVE_PORT
+Environment=REVERB_SERVER_PORT=$LIVE_PORT
 Environment=PHP_CLI_SERVER_WORKERS=4
 ExecStart=$php -S 127.0.0.1:$PORT $API/vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
 Restart=on-failure
@@ -95,7 +98,8 @@ Environment=APP_ENV=production
 Environment=APP_DEBUG=false
 Environment=APP_URL=$URL
 Environment=LOG_LEVEL=info
-# The 23:55 run is missed while LovinceTracker is closed: queue any missing reports from the last week.
+Environment=REVERB_PORT=$LIVE_PORT
+Environment=REVERB_SERVER_PORT=$LIVE_PORT
 ExecStartPre=$php artisan focus:daily-report --missing=7
 ExecStart=$php artisan schedule:work
 Restart=on-failure
@@ -117,7 +121,31 @@ Environment=APP_ENV=production
 Environment=APP_DEBUG=false
 Environment=APP_URL=$URL
 Environment=LOG_LEVEL=info
+Environment=REVERB_PORT=$LIVE_PORT
+Environment=REVERB_SERVER_PORT=$LIVE_PORT
 ExecStart=$php artisan queue:work --tries=3 --sleep=3 --max-time=3600
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
+UNIT
+
+    cat >"$UNIT_DIR/$LIVE_UNIT" <<UNIT
+[Unit]
+Description=LovinceTracker live updates (socket server on port $LIVE_PORT)
+After=$APP_UNIT
+PartOf=$APP_UNIT
+
+[Service]
+WorkingDirectory=$API
+Environment=APP_ENV=production
+Environment=APP_DEBUG=false
+Environment=APP_URL=$URL
+Environment=LOG_LEVEL=info
+Environment=REVERB_PORT=$LIVE_PORT
+Environment=REVERB_SERVER_PORT=$LIVE_PORT
+ExecStart=$php artisan reverb:start --host=127.0.0.1 --port=$LIVE_PORT
 Restart=always
 RestartSec=5
 
@@ -180,7 +208,7 @@ start_app() {
 register_units() {
     write_units
     systemctl --user daemon-reload
-    systemctl --user disable "$APP_UNIT" "$SCHEDULER_UNIT" "$QUEUE_UNIT" >/dev/null 2>&1 || true
+    systemctl --user disable "$APP_UNIT" "$SCHEDULER_UNIT" "$QUEUE_UNIT" "$LIVE_UNIT" >/dev/null 2>&1 || true
 }
 
 wait_until_up() {
@@ -226,14 +254,14 @@ case "${1:-}" in
         say "LovinceTracker is running at $URL (stop: pnpm app:stop)"
         ;;
     stop)
-        systemctl --user stop "$APP_UNIT" "$SCHEDULER_UNIT" "$QUEUE_UNIT"
+        systemctl --user stop "$APP_UNIT" "$SCHEDULER_UNIT" "$QUEUE_UNIT" "$LIVE_UNIT"
         say "LovinceTracker is stopped. Open it from your app menu to start it again."
         ;;
     status)
-        systemctl --user --no-pager status "$APP_UNIT" "$SCHEDULER_UNIT" "$QUEUE_UNIT" || true
+        systemctl --user --no-pager status "$APP_UNIT" "$SCHEDULER_UNIT" "$QUEUE_UNIT" "$LIVE_UNIT" || true
         ;;
     logs)
-        journalctl --user -u "$APP_UNIT" -u "$SCHEDULER_UNIT" -u "$QUEUE_UNIT" -f &
+        journalctl --user -u "$APP_UNIT" -u "$SCHEDULER_UNIT" -u "$QUEUE_UNIT" -u "$LIVE_UNIT" -f &
         tail -n 50 -F "$API"/storage/logs/laravel-*.log
         ;;
     open)
@@ -248,8 +276,8 @@ case "${1:-}" in
         esac
         ;;
     uninstall)
-        systemctl --user disable --now "$APP_UNIT" "$SCHEDULER_UNIT" "$QUEUE_UNIT" 2>/dev/null || true
-        rm -f "$UNIT_DIR/$APP_UNIT" "$UNIT_DIR/$SCHEDULER_UNIT" "$UNIT_DIR/$QUEUE_UNIT" "$DESKTOP_FILE" "$AUTOSTART_FILE"
+        systemctl --user disable --now "$APP_UNIT" "$SCHEDULER_UNIT" "$QUEUE_UNIT" "$LIVE_UNIT" 2>/dev/null || true
+        rm -f "$UNIT_DIR/$APP_UNIT" "$UNIT_DIR/$SCHEDULER_UNIT" "$UNIT_DIR/$QUEUE_UNIT" "$UNIT_DIR/$LIVE_UNIT" "$DESKTOP_FILE" "$AUTOSTART_FILE"
         systemctl --user daemon-reload
         say "Removed the services and launcher. Your data in apps/api/database is untouched."
         ;;

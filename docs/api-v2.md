@@ -30,6 +30,7 @@ Follow this page for every endpoint added or changed from now on, and for every 
 | DELETE | `/dashboard/layout` | Back to the default order |
 | GET | `/goals` | A light page of goals (no progress), filtered by `status`, `timeframe` or `year`, with `next_cursor` |
 | GET | `/goals/progress?ids[]=` | Progress for up to 100 of your goals, keyed by id |
+| GET | `/live` | `{ enabled: false }`, or the socket host, port, public key and your own channel name |
 
 ## Web client
 
@@ -46,6 +47,30 @@ Data loads when you reach it, not when the page opens.
 - Use `useLazyWidget(name, element)` for dashboard parts. It caches each part in `useDashboardWidgetsStore`, so moving between pages doesn't refetch.
 - A section has four states, and each one is shown: loading (a skeleton the size of the content), error (the message and a Retry button), empty (an `EmptyState size="sm"` with what goes here and how to add it), and ready.
 - After a change (a finished task, a new goal), call `dashboard.invalidate()`. It reloads only the parts that were already loaded, and only while the dashboard is open.
+
+## Live updates
+
+A save to a task, task note, goal, time block, money transaction, journal entry or the focus timer
+sends `records.changed` with `{ areas: [...] }` on the private channel `users.{id}`. The message
+names areas only, never record data, so a page refetches what it shows through the normal API.
+
+- Server: Laravel Reverb (`php artisan reverb:start`, port 8080 in development, 8766 in the installed
+  app as `focus-live.service`). `BROADCAST_CONNECTION=reverb` turns it on; anything else turns it off.
+- Changes in one request are merged into one message per user, sent after the response. The tab that
+  made the change is skipped through its `X-Socket-ID` header.
+- Channel auth is `POST /api/broadcasting/auth`, signed in, and only `users.{your id}` is allowed.
+- The `broadcast` circuit breaker opens after 3 failed sends and stays open for 60 seconds, so a
+  stopped socket server never slows a save. `/live` reports `enabled: false` while it is open.
+- Web: `useLiveStore` starts in the app layout and loads Echo only when sockets are on. Use
+  `useLiveRefresh(['tasks'], reload)` in a page to refetch when its area changes. Polling stays as
+  the fallback.
+
+## Circuit breakers
+
+`App\Shared\Support\CircuitBreaker` wraps calls to anything outside the app. Name each circuit
+(`claude`, `broadcast`); after 3 failures in a row it opens for 60 seconds and the fallback runs
+without trying the call, then one trial call decides whether it closes. Every new outside call goes
+through it.
 
 ## Leaks
 

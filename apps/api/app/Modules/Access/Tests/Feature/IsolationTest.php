@@ -306,7 +306,7 @@ class IsolationTest extends TestCase
             ->sort()->values()->all();
 
         $this->assertSame([
-            'GET auth/me', 'GET auth/registration', 'GET profile/avatar', 'GET profile/notes',
+            'GET api/broadcasting/auth', 'GET api/v2/live', 'GET auth/me', 'GET auth/registration', 'GET profile/avatar', 'GET profile/notes',
             'POST auth/login', 'POST auth/logout', 'POST auth/register', 'PUT profile/notes', 'PUT profile/password',
         ], $open);
     }

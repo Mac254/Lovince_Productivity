@@ -18,7 +18,6 @@ class SecurityHeaders
         $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
         $response->headers->set('Cross-Origin-Opener-Policy', 'same-origin');
 
-        // The Vite dev server injects scripts from another origin, so CSP is production-only.
         if (app()->isProduction()) {
             $response->headers->set('Content-Security-Policy', implode('; ', [
                 "default-src 'self'",
@@ -26,7 +25,7 @@ class SecurityHeaders
                 "style-src 'self' 'unsafe-inline'",
                 "img-src 'self' data:",
                 "font-src 'self'",
-                "connect-src 'self'",
+                "connect-src 'self'".$this->socketOrigin(),
                 "frame-ancestors 'none'",
                 "base-uri 'self'",
                 "form-action 'self'",
@@ -39,5 +38,17 @@ class SecurityHeaders
         }
 
         return $response;
+    }
+
+    private function socketOrigin(): string
+    {
+        if (config('broadcasting.default') !== 'reverb') {
+            return '';
+        }
+
+        $options = config('broadcasting.connections.reverb.options');
+        $scheme = ($options['scheme'] ?? 'http') === 'https' ? 'wss' : 'ws';
+
+        return " {$scheme}://{$options['host']}:{$options['port']}";
     }
 }
