@@ -45,9 +45,10 @@ const budgetShare = computed(() => {
                     {{ money(Math.abs(data.budgets.amount - data.budgets.spent)) }}
                     {{ data.budgets.spent > data.budgets.amount ? 'over budget' : 'left in budgets' }}
                 </Text>
-                <ProgressBar
-                    :value="budgetShare"
-                    :tone="budgetShare > 100 ? 'danger' : 'accent'"
+                <Meter
+                    :value="data.budgets.spent"
+                    :max="data.budgets.amount"
+                    :value-text="`${budgetShare}%`"
                     :label="`${budgetShare}% of this month’s budgets spent`"
                 />
             </div>

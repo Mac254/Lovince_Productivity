@@ -194,9 +194,10 @@ onMounted(refresh);
                                         >{{ percentOf(row.spent, row.amount) }}%</span
                                     >
                                 </div>
-                                <ProgressBar
-                                    :value="percentOf(row.spent, row.amount)"
-                                    :tone="row.spent > row.amount ? 'danger' : 'accent'"
+                                <Meter
+                                    :value="row.spent"
+                                    :max="row.amount"
+                                    :value-text="`${percentOf(row.spent, row.amount)}%`"
                                     :label="`${row.category}: ${percentOf(row.spent, row.amount)}% of its budget`"
                                 />
                             </li>

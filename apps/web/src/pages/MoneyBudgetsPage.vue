@@ -168,8 +168,10 @@ onMounted(() => Promise.all([run(), lists.load()]));
                             </Badge>
                         </div>
                         <div class="order-last flex w-full flex-col gap-1 sm:order-none sm:w-auto sm:flex-1">
-                            <ProgressBar
-                                :value="percent(budget)"
+                            <Meter
+                                :value="budget.spent"
+                                :max="budget.amount"
+                                :value-text="`${percent(budget)}%`"
                                 :tone="states[budgetState(budget, elapsed)].bar"
                                 :label="`${budget.category.name}: ${percent(budget)}% of the budget spent`"
                             />

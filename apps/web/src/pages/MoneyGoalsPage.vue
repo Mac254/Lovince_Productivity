@@ -175,23 +175,23 @@ onMounted(() => Promise.all([run(), lists.load()]));
                         <DropdownMenu :items="menu(goal)" :label="`Actions for ${goal.name}`" size="sm" />
                     </div>
 
-                    <div class="flex flex-col gap-2">
-                        <div class="flex items-baseline justify-between gap-3">
-                            <p class="font-display text-title font-semibold tracking-tight tabular">
-                                {{ formatMoney(goal.saved, goal.currency) }}
-                            </p>
-                            <Badge v-if="goal.achieved" dot tone="success">Reached</Badge>
-                            <span v-else class="text-label text-fg-muted tabular">{{ goalPercent(goal) }}%</span>
-                        </div>
-                        <ProgressBar
+                    <div class="flex items-center gap-4">
+                        <ProgressRing
                             :value="goalPercent(goal)"
                             :tone="goal.achieved ? 'highlight' : 'accent'"
                             :label="`${goal.name}: ${goalPercent(goal)}% of the target saved`"
                         />
-                        <Text as="p" role="caption" tone="muted" class="tabular">
-                            {{ formatMoney(goal.saved, goal.currency) }} of
-                            {{ formatMoney(goal.target_amount, goal.currency) }}
-                        </Text>
+                        <div class="flex min-w-0 flex-col gap-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <p class="font-display text-title font-semibold tracking-tight tabular">
+                                    {{ formatMoney(goal.saved, goal.currency) }}
+                                </p>
+                                <Badge v-if="goal.achieved" dot tone="success">Reached</Badge>
+                            </div>
+                            <Text as="p" role="caption" tone="muted" class="tabular">
+                                of {{ formatMoney(goal.target_amount, goal.currency) }}
+                            </Text>
+                        </div>
                     </div>
 
                     <dl class="mt-auto grid grid-cols-2 gap-3 text-label">
