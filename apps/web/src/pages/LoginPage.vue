@@ -43,7 +43,7 @@ async function submit(): Promise<void> {
 
 <template>
     <AuthFrame title="Welcome back" description="Sign in to your private workspace." icon="lock" :error="formError">
-        <form class="mt-8 flex flex-col gap-6" novalidate @submit.prevent="submit">
+        <form class="flex flex-col gap-6" novalidate @submit.prevent="submit">
             <Input
                 id="email"
                 v-model="form.email"

@@ -27,7 +27,7 @@ async function signOut(): Promise<void> {
         description="You signed in with a temporary password. Choose your own to carry on."
         icon="key"
     >
-        <form class="mt-8 flex flex-col gap-6" novalidate @submit.prevent="save">
+        <form class="flex flex-col gap-6" novalidate @submit.prevent="save">
             <Input
                 id="temporary-password"
                 v-model="fields.current_password"

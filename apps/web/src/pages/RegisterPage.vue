@@ -62,7 +62,7 @@ async function submit(): Promise<void> {
     >
         <form
             v-if="!waiting && registration !== 'closed'"
-            class="mt-8 flex flex-col gap-6"
+            class="flex flex-col gap-6"
             novalidate
             @submit.prevent="submit"
         >
