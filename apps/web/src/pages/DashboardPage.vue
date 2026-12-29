@@ -103,7 +103,7 @@ function moveVisible(id: TileId, to: number): void {
             >Drag a section, or use its arrows, to move it. Changes save on their own.</Text
         >
 
-        <div v-if="layout.ready.value" class="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+        <div v-if="layout.ready.value" class="grid grid-flow-row-dense grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
             <DashboardTile
                 v-for="(w, i) in layout.visible.value"
                 :key="w.id"

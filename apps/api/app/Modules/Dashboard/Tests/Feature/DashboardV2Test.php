@@ -52,6 +52,7 @@ class DashboardV2Test extends TestCase
 
         $default = $this->actingAs($user)->getJson('/api/v2/dashboard/layout')->assertOk();
         $default->assertJsonPath('data.customised', false)->assertJsonPath('data.widgets.0', ['id' => 'plan', 'hidden' => false, 'size' => 'full']);
+        $this->assertSame([0], $this->halfRuns($default->json('data.widgets')));
 
         $this->putJson('/api/v2/dashboard/layout', ['widgets' => [
             ['id' => 'goals', 'hidden' => false, 'size' => 'full'],
@@ -72,5 +73,27 @@ class DashboardV2Test extends TestCase
         $this->actingAs($other)->getJson('/api/v2/dashboard/layout')->assertJsonPath('data.customised', false);
 
         $this->actingAs($user)->deleteJson('/api/v2/dashboard/layout')->assertOk()->assertJsonPath('data.customised', false);
+    }
+
+    private function halfRuns(array $widgets): array
+    {
+        $runs = [];
+        $count = 0;
+        foreach ($widgets as $widget) {
+            if ($widget['size'] === 'half') {
+                $count++;
+
+                continue;
+            }
+            if ($count > 0) {
+                $runs[] = $count % 2;
+            }
+            $count = 0;
+        }
+        if ($count > 0) {
+            $runs[] = $count % 2;
+        }
+
+        return array_values(array_unique($runs));
     }
 }

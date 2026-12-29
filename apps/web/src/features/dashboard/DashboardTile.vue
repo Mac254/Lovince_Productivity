@@ -138,9 +138,15 @@ function onDragStart(event: DragEvent): void {
             />
         </div>
 
-        <MoneySnapshot v-if="item.id === 'money' && !money.data.value" :data="null" :error="money.error.value" />
+        <MoneySnapshot
+            v-if="item.id === 'money' && !money.data.value"
+            class="flex-1"
+            :data="null"
+            :error="money.error.value"
+        />
 
         <QuoteCard
+            class="flex-1"
             v-else-if="item.id === 'quote' && data.quote && preferences.prefs.showQuotes"
             :initial="data.quote.quote"
         />
@@ -148,7 +154,7 @@ function onDragStart(event: DragEvent): void {
         <Card
             v-else
             as="section"
-            class="group"
+            class="group flex-1"
             :aria-label="info.title"
             :class="customising ? 'pointer-events-none select-none' : ''"
         >

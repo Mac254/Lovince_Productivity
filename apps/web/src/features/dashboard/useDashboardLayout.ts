@@ -75,8 +75,10 @@ export function useDashboardLayout() {
         }
     }
 
-    const visible = computed(() => widgets.value.filter((w) => !w.hidden));
-    const hidden = computed(() => widgets.value.filter((w) => w.hidden));
+    const auth = useAuthStore();
+    const allowed = (id: string): boolean => id !== 'money' || auth.can('accounting.view');
+    const visible = computed(() => widgets.value.filter((w) => !w.hidden && allowed(w.id)));
+    const hidden = computed(() => widgets.value.filter((w) => w.hidden && allowed(w.id)));
 
     return { widgets, visible, hidden, customised, ready, move, update, reset };
 }

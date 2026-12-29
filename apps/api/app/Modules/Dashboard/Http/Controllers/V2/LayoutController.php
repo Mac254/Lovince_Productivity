@@ -10,7 +10,7 @@ use Illuminate\Validation\Rule;
 
 class LayoutController extends Controller
 {
-    public const MOVABLE = ['plan', 'money', 'highlights', 'upcoming', 'goals', 'activity', 'types', 'integration', 'journal', 'achievements', 'blockers', 'quote'];
+    public const MOVABLE = ['plan', 'highlights', 'upcoming', 'money', 'goals', 'types', 'activity', 'integration', 'journal', 'achievements', 'blockers', 'quote'];
 
     public function show(Request $request): JsonResponse
     {
@@ -54,6 +54,6 @@ class LayoutController extends Controller
 
     private function size(string $id): string
     {
-        return in_array($id, ['plan', 'money', 'activity'], true) ? 'full' : 'half';
+        return in_array($id, ['plan', 'money', 'activity', 'quote'], true) ? 'full' : 'half';
     }
 }
