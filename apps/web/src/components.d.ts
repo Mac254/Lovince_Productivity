@@ -139,6 +139,7 @@ declare module 'vue' {
     SegmentedControl: typeof import('@focus/ui')['SegmentedControl']
     Select: typeof import('@focus/ui')['Select']
     SettingRow: typeof import('./features/settings/SettingRow.vue')['default']
+    SettingsDialog: typeof import('./features/settings/SettingsDialog.vue')['default']
     SettingsSection: typeof import('./features/settings/SettingsSection.vue')['default']
     Sheet: typeof import('@focus/ui')['Sheet']
     SidebarNav: typeof import('./components/SidebarNav.vue')['default']

@@ -13,6 +13,8 @@ type FontPairing = Settings['appearance']['font'];
 
 type SettingsTab = 'account' | 'preferences' | 'features' | 'data' | 'sign-ups';
 
+const props = defineProps<{ modal?: boolean }>();
+
 const auth = useAuthStore();
 const preferences = usePreferencesStore();
 const timer = useTimerStore();
@@ -37,6 +39,8 @@ const tabs: TabItem<SettingsTab>[] = [
 const tab = useTabQuery<SettingsTab>(
     tabs.map((item) => item.value),
     'account',
+    props.modal ? 'settings' : 'tab',
+    props.modal,
 );
 const emailHelp = computed(() =>
     auth.can('access.update_users') ? 'Another administrator can change this.' : 'Ask an administrator to change this.',
@@ -329,12 +333,13 @@ onMounted(() => void auth.refresh().catch(() => undefined));
 <template>
     <div class="flex flex-col gap-6">
         <PageHeader
+            v-if="!modal"
             title="Settings"
             title-id="page-title"
             description="Your profile, how LovinceTracker looks, and how you sign in."
         />
 
-        <Tabs v-model="tab" label="Settings sections" :tabs="tabs">
+        <Tabs v-model="tab" label="Settings sections" :tabs="tabs" :orientation="modal ? 'vertical' : 'horizontal'">
             <template #account>
                 <SettingsSection
                     id="profile"

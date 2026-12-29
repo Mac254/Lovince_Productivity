@@ -87,7 +87,13 @@ const staticCommands = computed<Command[]>(() => [
         })),
     ),
     { id: 'go-focus', group: 'Go to', label: 'Focus clock', icon: 'clock', run: () => go({ name: 'focus' }) },
-    { id: 'go-settings', group: 'Go to', label: 'Settings', icon: 'user', run: () => go({ name: 'account' }) },
+    {
+        id: 'go-settings',
+        group: 'Go to',
+        label: 'Settings',
+        icon: 'user',
+        run: () => go({ query: { ...router.currentRoute.value.query, settings: 'account' } }),
+    },
     ...(auth.can('tasks.create')
         ? [
               {

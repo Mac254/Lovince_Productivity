@@ -105,7 +105,7 @@ const shown = (message: ChatMessage) =>
                 <IconButton
                     icon="settings"
                     label="Chat settings"
-                    :to="{ name: 'account', query: { tab: 'features' } }"
+                    :to="{ query: { settings: 'features' } }"
                 />
             </template>
         </PageHeader>

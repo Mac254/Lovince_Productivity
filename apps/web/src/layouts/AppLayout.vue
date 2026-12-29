@@ -5,6 +5,8 @@ const auth = useAuthStore();
 const dashboard = useDashboard();
 const goals = useGoalsStore();
 const router = useRouter();
+const route = useRoute();
+const settingsLink = computed(() => ({ query: { ...route.query, settings: 'account' } }));
 const toast = useToast();
 const timer = useTimerStore();
 const preferences = usePreferencesStore();
@@ -113,7 +115,7 @@ async function signOut(): Promise<void> {
 }
 
 const accountMenu = [
-    { label: 'Settings', icon: 'user' as const, onSelect: () => router.push({ name: 'account' }) },
+    { label: 'Settings', icon: 'user' as const, onSelect: () => router.push(settingsLink.value) },
     {
         label: 'Focus timer',
         icon: 'clock' as const,
@@ -178,7 +180,7 @@ const plain = new Set(['chat', 'users', 'user-detail', 'roles', 'activity', 'res
                 </p>
                 <Tooltip label="Settings" side="right" :disabled="!sidebarCollapsed">
                     <RouterLink
-                        :to="{ name: 'account' }"
+                        :to="settingsLink"
                         :aria-label="sidebarCollapsed ? 'Settings' : undefined"
                         :class="[
                             'group flex items-center gap-3 rounded-md px-3 py-2 text-label font-semibold text-chrome-fg transition-colors duration-(--duration-fast) hover:bg-chrome-hover',
@@ -389,6 +391,7 @@ const plain = new Set(['chat', 'users', 'user-detail', 'roles', 'activity', 'res
     <FloatingActions v-if="!plain.has(String($route.name))" />
     <CommandPalette v-model:open="paletteOpen" @new-task="quickTaskOpen = true" @created="onQuickTaskSaved" />
     <CancelTaskDialog />
+    <SettingsDialog />
     <TaskFormDialog v-model:open="quickTaskOpen" :defaults="{ due_date: todayIso() }" @saved="onQuickTaskSaved" />
     <ConfirmDialog
         v-model:open="signOutOpen"

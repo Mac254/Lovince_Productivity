@@ -246,8 +246,10 @@ export const router = createRouter({
                 {
                     path: 'account',
                     name: 'account',
-                    component: () => import('@/pages/AccountPage.vue'),
-                    meta: { title: 'Settings' },
+                    redirect: (to) => ({
+                        name: 'dashboard',
+                        query: { settings: typeof to.query.tab === 'string' ? to.query.tab : 'account' },
+                    }),
                 },
                 {
                     path: 'users',
