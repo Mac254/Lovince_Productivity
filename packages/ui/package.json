@@ -18,8 +18,8 @@
     "dependencies": {
         "@focus/motion": "workspace:*",
         "@focus/tokens": "workspace:*",
-        "@iconify-json/solar": "^1.2.13",
-        "@lovince/icons": "^1.7.0",
+        "@iconify-json/solar": "^1.2.18",
+        "@lovince/icons": "^1.8.0",
         "@lovince/ui-vue": "^1.4.0"
     },
     "engines": {
