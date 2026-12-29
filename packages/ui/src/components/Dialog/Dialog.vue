@@ -13,11 +13,6 @@ import { provideLayer } from '../../composables/useLayer';
 import IconButton from '../IconButton/IconButton.vue';
 import ScrollArea from '../ScrollArea/ScrollArea.vue';
 
-/**
- * Modal dialog on Lovince: focus trap, Escape, outside click, scroll lock and focus return.
- * `alert` makes it an alertdialog; `initialFocus` names the element id to focus on open.
- * `busy` keeps it open (no Escape, outside click or close button) while a save is in flight.
- */
 withDefaults(
     defineProps<{
         title: string;
@@ -26,6 +21,7 @@ withDefaults(
         alert?: boolean;
         initialFocus?: string;
         busy?: boolean;
+        tall?: boolean;
     }>(),
     { size: 'md' },
 );
@@ -42,8 +38,9 @@ const edges = ref({ top: false, bottom: false });
                 :close-on-escape="!busy"
                 :close-on-outside="!busy"
                 :class="[
-                    'dialog fixed inset-0 z-(--z-modal) m-auto flex h-fit max-h-(--dialog-max-height) w-(--dialog-width) flex-col overflow-hidden rounded-lg border border-border bg-surface-overlay text-fg shadow-overlay focus-visible:outline-none',
+                    'dialog fixed inset-0 z-(--z-modal) m-auto flex max-h-(--dialog-max-height) w-(--dialog-width) flex-col overflow-hidden rounded-lg border border-border bg-surface-overlay text-fg shadow-overlay focus-visible:outline-none',
                     { sm: 'max-w-form', md: 'max-w-modal', lg: 'max-w-dialog-wide' }[size],
+                    tall ? 'h-(--dialog-tall-height)' : 'h-fit',
                 ]"
             >
                 <header
