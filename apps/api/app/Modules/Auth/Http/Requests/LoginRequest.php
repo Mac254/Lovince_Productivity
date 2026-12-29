@@ -15,6 +15,8 @@ class LoginRequest extends FormRequest
 {
     private const MAX_ATTEMPTS = 5;
 
+    private const MAX_ACCOUNT_ATTEMPTS = 20;
+
     public function rules(): array
     {
         return [
@@ -46,6 +48,7 @@ class LoginRequest extends FormRequest
 
         if (! Auth::guard('web')->attemptWhen($credentials, $active, $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey(), 60);
+            RateLimiter::hit($this->accountKey(), 3600);
 
             throw ValidationException::withMessages([
                 'email' => match ($status) {
@@ -57,17 +60,24 @@ class LoginRequest extends FormRequest
         }
 
         RateLimiter::clear($this->throttleKey());
+        RateLimiter::clear($this->accountKey());
     }
 
     private function ensureIsNotRateLimited(): void
     {
-        if (! RateLimiter::tooManyAttempts($this->throttleKey(), self::MAX_ATTEMPTS)) {
+        $key = match (true) {
+            RateLimiter::tooManyAttempts($this->throttleKey(), self::MAX_ATTEMPTS) => $this->throttleKey(),
+            RateLimiter::tooManyAttempts($this->accountKey(), self::MAX_ACCOUNT_ATTEMPTS) => $this->accountKey(),
+            default => null,
+        };
+
+        if ($key === null) {
             return;
         }
 
         event(new Lockout($this));
 
-        $seconds = RateLimiter::availableIn($this->throttleKey());
+        $seconds = RateLimiter::availableIn($key);
 
         throw ValidationException::withMessages([
             'email' => __('auth.throttle', [
@@ -80,5 +90,10 @@ class LoginRequest extends FormRequest
     private function throttleKey(): string
     {
         return Str::transliterate(Str::lower($this->string('email')).'|'.$this->ip());
+    }
+
+    private function accountKey(): string
+    {
+        return 'login-account:'.hash('sha256', Str::lower(trim((string) $this->string('email'))));
     }
 }

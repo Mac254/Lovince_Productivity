@@ -78,7 +78,7 @@ Environment=LOG_LEVEL=info
 Environment=REVERB_PORT=$LIVE_PORT
 Environment=REVERB_SERVER_PORT=$LIVE_PORT
 Environment=PHP_CLI_SERVER_WORKERS=4
-ExecStart=$php -S 127.0.0.1:$PORT $API/vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
+ExecStart=$php -d expose_php=0 -S 127.0.0.1:$PORT $API/vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
 Restart=on-failure
 RestartSec=3
 
@@ -123,7 +123,7 @@ Environment=APP_URL=$URL
 Environment=LOG_LEVEL=info
 Environment=REVERB_PORT=$LIVE_PORT
 Environment=REVERB_SERVER_PORT=$LIVE_PORT
-ExecStart=$php artisan queue:work --tries=3 --sleep=3 --max-time=3600
+ExecStart=$php artisan queue:work --tries=3 --sleep=3 --max-time=3600 --memory=192
 Restart=always
 RestartSec=5
 
