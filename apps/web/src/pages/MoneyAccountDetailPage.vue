@@ -106,8 +106,8 @@ watch(
         </div>
 
         <template v-else-if="account">
-            <section aria-label="Account in numbers" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <MoneyTile
+            <StatGrid label="Account in numbers">
+                <StatCard
                     label="Balance"
                     :value="money(account.balance)"
                     :icon="accountTypeIcons[account.type]"
@@ -118,27 +118,27 @@ watch(
                             : 'Opening balance plus everything recorded'
                     "
                 />
-                <MoneyTile
+                <StatCard
                     label="Opening balance"
                     :value="money(account.opening_balance)"
                     icon="wallet"
                     :hint="`Since ${formatDate(account.created_at, { day: 'numeric', month: 'short', year: 'numeric' })}`"
                 />
-                <MoneyTile
+                <StatCard
                     label="Money in"
                     :value="money(account.total_inflows)"
                     icon="arrow-up-right"
                     motion="lift"
                     hint="Income and transfers in"
                 />
-                <MoneyTile
+                <StatCard
                     label="Money out"
                     :value="money(account.total_outflows)"
                     icon="transfer"
                     motion="nudge"
                     hint="Spending and transfers out"
                 />
-            </section>
+            </StatGrid>
 
             <section v-if="goals.length" aria-labelledby="account-goals" class="flex flex-col gap-4">
                 <h2 id="account-goals" class="font-display text-title font-semibold tracking-tight">Goals it funds</h2>

@@ -109,7 +109,7 @@ const plural = (count: number, one: string, many = `${one}s`) => `${count} ${cou
         <Skeleton v-else-if="loading && !report" class="h-96" />
 
         <template v-else-if="report">
-            <section aria-label="Day in numbers" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StatGrid label="Day in numbers">
                 <StatCard
                     label="Completed"
                     icon="check-circle"
@@ -139,7 +139,7 @@ const plural = (count: number, one: string, many = `${one}s`) => `${count} ${cou
                     :value="report.summary.open_blockers"
                     :hint="`${report.summary.blockers_raised} raised · ${report.summary.blockers_resolved} resolved`"
                 />
-            </section>
+            </StatGrid>
 
             <Tabs v-model="tab" label="Report sections" :tabs="tabs">
                 <template #tasks>

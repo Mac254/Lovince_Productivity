@@ -101,7 +101,7 @@ const plannable = computed<Task[]>(() => {
         <ErrorState v-if="dashboard.error && !dashboard.data" :message="dashboard.error" @retry="dashboard.load()" />
 
         <template v-if="dashboard.data && day">
-            <section aria-label="Today in numbers" class="grid gap-4 sm:grid-cols-3">
+            <StatGrid label="Today in numbers">
                 <StatCard label="Remaining" icon="hourglass" :value="day.remaining" hint="In today’s plan, not done" />
                 <StatCard
                     label="Completed today"
@@ -117,7 +117,7 @@ const plannable = computed<Task[]>(() => {
                     :value="dashboard.data.stats.overdue"
                     hint="From earlier days"
                 />
-            </section>
+            </StatGrid>
 
             <Card as="div" class="gap-3">
                 <div class="flex flex-wrap items-baseline justify-between gap-4">

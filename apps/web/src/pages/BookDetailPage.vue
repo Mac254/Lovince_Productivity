@@ -152,11 +152,7 @@ watch(id, load, { immediate: true });
                 @remove="removeReading"
                 @saved="load"
             />
-            <section
-                v-if="!podcast"
-                :aria-label="podcast ? 'Podcast in numbers' : 'Book in numbers'"
-                :class="['grid gap-4 sm:grid-cols-2', podcast ? 'xl:grid-cols-3' : 'xl:grid-cols-4']"
-            >
+            <StatGrid :label="podcast ? 'Podcast in numbers' : 'Book in numbers'">
                 <StatCard
                     v-if="!podcast"
                     label="Progress"
@@ -185,7 +181,7 @@ watch(id, load, { immediate: true });
                     :value="book.open_tasks ?? 0"
                     :hint="podcast ? 'Tasks to do' : 'Reading tasks to do'"
                 />
-            </section>
+            </StatGrid>
 
             <Card v-if="!podcast" as="div" class="gap-3">
                 <div class="flex flex-wrap items-baseline justify-between gap-3">

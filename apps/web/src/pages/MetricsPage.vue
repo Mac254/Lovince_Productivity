@@ -152,7 +152,6 @@ const estimateHint = computed(() => {
 });
 const showTable = ref(false);
 /** The first two totals share a row unless the estimate tile makes it three to a row. */
-const wide = computed(() => (settings.values.tasks.estimates ? 'lg:col-span-2' : 'lg:col-span-3'));
 
 /** The window just before this one, in words: yesterday for today, otherwise the days before. */
 const previousPeriod = computed(() => (range.value === '1' ? 'yesterday' : `the previous ${range.value} days`));
@@ -182,17 +181,9 @@ onMounted(run);
             v-else
             :class="['flex flex-col gap-6 transition-opacity duration-(--duration-fast)', loading && 'opacity-60']"
         >
-            <section aria-label="Totals" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
+            <StatGrid label="Totals">
+                <StatCard label="Completed" icon="check-circle" :value="data.totals.completed" :hint="delta" emphasis />
                 <StatCard
-                    :class="wide"
-                    label="Completed"
-                    icon="check-circle"
-                    :value="data.totals.completed"
-                    :hint="delta"
-                    emphasis
-                />
-                <StatCard
-                    :class="wide"
                     label="Time logged"
                     icon="history"
                     :value="timeLogged.value"
@@ -201,7 +192,6 @@ onMounted(run);
                 />
                 <StatCard
                     v-if="settings.values.tasks.estimates"
-                    class="lg:col-span-2"
                     label="Estimate accuracy"
                     icon="target"
                     :value="data.totals.estimate_accuracy"
@@ -209,7 +199,6 @@ onMounted(run);
                     :hint="estimateHint"
                 />
                 <StatCard
-                    class="lg:col-span-2"
                     label="On-time rate"
                     icon="calendar-check"
                     motion="lift"
@@ -222,7 +211,6 @@ onMounted(run);
                     "
                 />
                 <StatCard
-                    class="lg:col-span-2"
                     label="Median cycle time"
                     icon="hourglass"
                     :value="data.totals.median_cycle_days === null ? null : Math.round(data.totals.median_cycle_days)"
@@ -230,14 +218,13 @@ onMounted(run);
                     hint="Created → completed"
                 />
                 <StatCard
-                    class="sm:col-span-2 lg:col-span-2"
                     label="Open blockers"
                     icon="blocker"
                     motion="wiggle"
                     :value="data.totals.open_blockers"
                     :hint="`${data.totals.blockers_resolved} resolved in range · ${data.totals.overdue_now} tasks overdue`"
                 />
-            </section>
+            </StatGrid>
 
             <Tabs v-model="tab" label="Metric sections" :tabs="tabs">
                 <template #trend>

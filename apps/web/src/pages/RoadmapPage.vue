@@ -158,8 +158,8 @@ onMounted(run);
                         <template v-if="nextMilestone"> · next up: {{ nextMilestone.title }}</template>
                     </Text>
                 </div>
-                <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    <MoneyTile
+                <StatGrid label="Roadmap goals">
+                    <StatCard
                         v-for="tile in goalTiles"
                         :key="tile.goal.id"
                         :label="tile.goal.name"
@@ -167,7 +167,7 @@ onMounted(run);
                         icon="target"
                         :hint="tile.hint"
                     />
-                    <MoneyTile
+                    <StatCard
                         v-if="invested"
                         label="Invested"
                         :value="invested.value"
@@ -175,7 +175,7 @@ onMounted(run);
                         motion="lift"
                         :hint="invested.hint"
                     />
-                </div>
+                </StatGrid>
             </section>
 
             <section aria-labelledby="journey" class="flex flex-col gap-4">

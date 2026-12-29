@@ -156,7 +156,7 @@ watch(id, load, { immediate: true });
         </div>
 
         <template v-else-if="goal">
-            <section aria-label="Goal in numbers" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StatGrid label="Goal in numbers">
                 <StatCard
                     label="Progress"
                     icon="target"
@@ -180,7 +180,7 @@ watch(id, load, { immediate: true });
                     hint="Not started, in progress or blocked"
                 />
                 <StatCard label="Overdue" icon="warning" motion="wiggle" :value="overdue" hint="Past their due date" />
-            </section>
+            </StatGrid>
 
             <Card as="div" class="gap-3">
                 <div class="flex flex-wrap items-baseline justify-between gap-3">

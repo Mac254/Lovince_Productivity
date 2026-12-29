@@ -122,21 +122,21 @@ onMounted(() => Promise.all([run(), lists.load()]));
             <Button icon-start="add" :disabled="!lists.accounts.value.length" @click="open(null)">New budget</Button>
         </EmptyState>
         <template v-else-if="data">
-            <div class="grid gap-4 sm:grid-cols-3">
-                <MoneyTile
+            <StatGrid label="Budgets in numbers">
+                <StatCard
                     label="Budgeted"
                     :value="money(totals.amount)"
                     icon="target"
                     :hint="`${budgets.length} ${budgets.length === 1 ? 'category' : 'categories'}`"
                 />
-                <MoneyTile
+                <StatCard
                     label="Spent"
                     :value="money(totals.spent)"
                     icon="tag"
                     motion="wiggle"
                     :hint="`${percent(totals)}% of the total`"
                 />
-                <MoneyTile
+                <StatCard
                     :label="totals.left < 0 ? 'Over' : 'Left'"
                     :value="money(Math.abs(totals.left))"
                     icon="wallet"
@@ -147,7 +147,7 @@ onMounted(() => Promise.all([run(), lists.load()]));
                             : undefined
                     "
                 />
-            </div>
+            </StatGrid>
 
             <Card as="section" aria-labelledby="budgets-heading" class="flex flex-col gap-2">
                 <CardHeader title="Categories" title-id="budgets-heading" icon="tag" class="mb-0" />

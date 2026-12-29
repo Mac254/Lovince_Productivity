@@ -125,8 +125,8 @@ onMounted(() => Promise.all([run(), lists.load()]));
             >
         </EmptyState>
         <template v-else-if="data">
-            <div class="grid gap-4 sm:grid-cols-3">
-                <MoneyTile
+            <StatGrid label="Recurring in numbers">
+                <StatCard
                     label="Going out a month"
                     :value="money(totals.out)"
                     icon="tag"
@@ -137,21 +137,21 @@ onMounted(() => Promise.all([run(), lists.load()]));
                             : 'Bills and subscriptions, on average'
                     "
                 />
-                <MoneyTile
+                <StatCard
                     label="Coming in a month"
                     :value="money(totals.income)"
                     icon="arrow-up-right"
                     motion="lift"
                     hint="Salary, interest and other income"
                 />
-                <MoneyTile
+                <StatCard
                     label="Due in 30 days"
                     :value="money(totals.soon.reduce((s, r) => s + (r.direction === 'out' ? r.amount : 0), 0))"
                     icon="calendar-clock"
                     emphasis
                     :hint="`${totals.soon.length} ${totals.soon.length === 1 ? 'payment' : 'payments'} coming up`"
                 />
-            </div>
+            </StatGrid>
 
             <Card as="section" aria-labelledby="recurring-heading" class="flex flex-col gap-2">
                 <CardHeader title="Schedule" title-id="recurring-heading" icon="calendar-clock" class="mb-0" />

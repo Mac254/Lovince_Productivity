@@ -123,29 +123,29 @@ onMounted(() => Promise.all([run(), lists.load()]));
             <Button icon-start="add" @click="open(null)">New goal</Button>
         </EmptyState>
         <template v-else-if="data">
-            <div v-if="totals.count" class="grid gap-4 sm:grid-cols-3">
-                <MoneyTile
+            <StatGrid label="Savings goals in numbers">
+                <StatCard
                     label="Saved"
                     :value="formatMoney(totals.saved, totals.currency)"
                     icon="wallet"
                     emphasis
                     :hint="`of ${formatMoney(totals.target, totals.currency)}${totals.mixed ? ` in ${totals.currency}` : ''}`"
                 />
-                <MoneyTile
+                <StatCard
                     label="Goals"
                     :value="String(totals.count)"
                     icon="target"
                     motion="pop"
                     :hint="totals.reached ? `${totals.reached} reached` : 'None reached yet'"
                 />
-                <MoneyTile
+                <StatCard
                     label="Each month"
                     :value="formatMoney(totals.monthly, totals.currency)"
                     icon="calendar-clock"
                     motion="nudge"
                     hint="To reach every dated goal on time"
                 />
-            </div>
+            </StatGrid>
 
             <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 <Card

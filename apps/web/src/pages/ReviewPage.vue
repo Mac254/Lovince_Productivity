@@ -256,10 +256,7 @@ const plural = (count: number, one: string, many = `${one}s`) => `${count} ${cou
         <Skeleton v-else-if="loading && !review" class="h-96" />
 
         <template v-else-if="review">
-            <section
-                :aria-label="`${name.charAt(0).toUpperCase()}${name.slice(1)} in numbers`"
-                class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
-            >
+            <StatGrid :label="`${name.charAt(0).toUpperCase()}${name.slice(1)} in numbers`">
                 <StatCard
                     label="Completed"
                     icon="check-circle"
@@ -288,7 +285,7 @@ const plural = (count: number, one: string, many = `${one}s`) => `${count} ${cou
                     :value="review.totals.blockers_open"
                     :hint="`${review.totals.blockers_opened} raised · ${review.totals.blockers_resolved} resolved`"
                 />
-            </section>
+            </StatGrid>
 
             <Card as="section" aria-labelledby="reflection-heading" class="group">
                 <CardHeader

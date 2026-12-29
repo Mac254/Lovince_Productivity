@@ -102,8 +102,8 @@ onMounted(refresh);
             <Button icon-start="add" @click="accountOpen = true">Add an account</Button>
         </EmptyState>
         <template v-else-if="data">
-            <div class="grid gap-4 sm:grid-cols-2">
-                <MoneyTile
+            <StatGrid label="Balances">
+                <StatCard
                     label="Available to spend"
                     :value="money(data.spending.available_balance)"
                     icon="wallet"
@@ -114,7 +114,7 @@ onMounted(refresh);
                             : `In ${data.spending.accounts_count} ${data.spending.accounts_count === 1 ? 'account' : 'accounts'} · ${money(data.balance)} in all`
                     "
                 />
-                <MoneyTile
+                <StatCard
                     label="Savings and investments"
                     :value="money(data.set_aside.balance)"
                     icon="star"
@@ -125,23 +125,23 @@ onMounted(refresh);
                             : 'Add a savings, SACCO or investment account to track it here'
                     "
                 />
-            </div>
-            <div class="grid gap-4 sm:grid-cols-3">
-                <MoneyTile
+            </StatGrid>
+            <StatGrid label="This month">
+                <StatCard
                     label="Income"
                     :value="money(data.income)"
                     icon="arrow-up-right"
                     motion="lift"
                     :hint="change(data.income, data.previous_totals.income)"
                 />
-                <MoneyTile
+                <StatCard
                     label="Spending"
                     :value="money(data.expenses)"
                     icon="tag"
                     motion="wiggle"
                     :hint="change(data.expenses, data.previous_totals.expenses)"
                 />
-                <MoneyTile
+                <StatCard
                     label="Net cash flow"
                     :value="formatMoney(data.net_cash_flow, data.currency, { signed: true })"
                     icon="transfer"
@@ -154,7 +154,7 @@ onMounted(refresh);
                               : `Spent ${-savingsRate}% more than came in`
                     "
                 />
-            </div>
+            </StatGrid>
 
             <div class="grid gap-6 xl:grid-cols-3">
                 <Card as="section" aria-labelledby="trend-heading" class="flex flex-col gap-2 xl:col-span-2">
