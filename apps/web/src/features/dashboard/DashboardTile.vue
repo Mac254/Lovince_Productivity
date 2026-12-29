@@ -146,8 +146,8 @@ function onDragStart(event: DragEvent): void {
         />
 
         <QuoteCard
-            class="flex-1"
             v-else-if="item.id === 'quote' && data.quote && preferences.prefs.showQuotes"
+            class="flex-1"
             :initial="data.quote.quote"
         />
 
