@@ -59,5 +59,9 @@ realpath_cache_size = 4096K
 INI
 
 for binary in php php-config phpize; do ln -sfn "$PREFIX/bin/$binary" "$HOME/.local/bin/$binary"; done
+if [ -x /usr/bin/composer ]; then
+    printf '#!/bin/sh\nexec "$HOME/.local/bin/php" /usr/bin/composer "$@"\n' >"$HOME/.local/bin/composer"
+    chmod +x "$HOME/.local/bin/composer"
+fi
 "$HOME/.local/bin/php" -v | head -1
 echo "Now run: cd $REPO && pnpm app:update"
