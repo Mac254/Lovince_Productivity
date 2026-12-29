@@ -19,7 +19,9 @@ const greeting = computed(() => {
     const first = auth.user?.name.split(' ')[0];
     return first ? `${part}, ${first}` : part;
 });
-const dateLabel = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
+const dateLabel = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long' }).format(
+    new Date(),
+);
 
 const day = computed(() => (data.value ? dayProgress(data.value.stats) : null));
 const percent = useAnimatedNumber(() => day.value?.percent ?? 0);
@@ -35,11 +37,19 @@ const tiles = computed<{ label: string; value: string; hint: string; icon: IconN
         {
             label: 'Streak',
             value: `${summary.streak.current} ${summary.streak.current === 1 ? 'day' : 'days'}`,
-            hint: summary.streak.active_today ? `Active today · best ${summary.streak.best}` : 'Do something today to keep it',
+            hint: summary.streak.active_today
+                ? `Active today · best ${summary.streak.best}`
+                : 'Do something today to keep it',
             icon: 'flame',
             to: { name: 'metrics' },
         },
-        { label: 'Focus today', value: `${focus.value}${focus.suffix}`, hint: focus.hint, icon: 'clock', to: { name: 'focus' } },
+        {
+            label: 'Focus today',
+            value: `${focus.value}${focus.suffix}`,
+            hint: focus.hint,
+            icon: 'clock',
+            to: { name: 'focus' },
+        },
         {
             label: 'Done this week',
             value: `${s.completed_this_week}`,
@@ -78,13 +88,21 @@ async function record(): Promise<void> {
 </script>
 
 <template>
-    <section ref="root" aria-labelledby="hero-heading" class="flex flex-col gap-6 rounded-lg bg-chrome p-6 text-chrome-fg sm:p-8">
+    <section
+        ref="root"
+        aria-labelledby="hero-heading"
+        class="flex flex-col gap-6 rounded-lg bg-chrome p-6 text-chrome-fg sm:p-8"
+    >
         <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
             <div class="flex min-w-0 flex-col gap-2">
                 <p class="text-label text-chrome-fg-muted">{{ dateLabel }}</p>
-                <h1 id="hero-heading" class="font-display text-display-sm font-semibold sm:text-display-md">{{ greeting }}</h1>
+                <h1 id="hero-heading" class="font-display text-display-sm font-semibold sm:text-display-md">
+                    {{ greeting }}
+                </h1>
                 <p v-if="day" class="text-label text-chrome-fg-muted">
-                    {{ day.total ? dayProgressLabel(day) : 'Nothing planned yet. Star a task or give it today’s date.' }}
+                    {{
+                        day.total ? dayProgressLabel(day) : 'Nothing planned yet. Star a task or give it today’s date.'
+                    }}
                 </p>
             </div>
 
@@ -106,7 +124,9 @@ async function record(): Promise<void> {
                         :stroke-dasharray="dash"
                     />
                 </svg>
-                <span class="flex flex-col items-center transition-transform duration-(--duration-fast) group-hover:scale-105">
+                <span
+                    class="flex flex-col items-center transition-transform duration-(--duration-fast) group-hover:scale-105"
+                >
                     <span class="font-display text-title font-semibold tabular">{{ percent }}%</span>
                     <span class="text-caption text-chrome-fg-muted">today</span>
                 </span>
@@ -119,13 +139,20 @@ async function record(): Promise<void> {
                     :to="tile.to"
                     class="flex h-full flex-col gap-1 rounded-md border border-chrome-border p-4 transition-colors duration-(--duration-fast) hover:bg-chrome-hover focus-visible:outline-2 focus-visible:outline-focus-ring"
                 >
-                    <span class="flex items-center gap-2 text-caption text-chrome-fg-muted"><Icon :name="tile.icon" size="sm" />{{ tile.label }}</span>
+                    <span class="flex items-center gap-2 text-caption text-chrome-fg-muted"
+                        ><Icon :name="tile.icon" size="sm" />{{ tile.label }}</span
+                    >
                     <span class="font-display text-heading font-semibold tabular">{{ tile.value }}</span>
                     <span class="truncate text-caption text-chrome-fg-muted">{{ tile.hint }}</span>
                 </RouterLink>
             </li>
         </ul>
-        <ul v-else-if="!error" class="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-busy="true" aria-label="Loading today">
+        <ul
+            v-else-if="!error"
+            class="grid grid-cols-2 gap-3 lg:grid-cols-4"
+            aria-busy="true"
+            aria-label="Loading today"
+        >
             <li v-for="n in 4" :key="n"><Skeleton class="h-24" /></li>
         </ul>
         <Alert v-else tone="danger">
@@ -137,7 +164,9 @@ async function record(): Promise<void> {
             v-if="data?.review?.due && !data.review.done"
             class="flex flex-col gap-3 rounded-md bg-highlight p-4 text-highlight-ink sm:flex-row sm:items-center sm:justify-between"
         >
-            <span class="flex items-center gap-2 text-label font-semibold"><Icon name="calendar-range" size="sm" />Time for your weekly review</span>
+            <span class="flex items-center gap-2 text-label font-semibold"
+                ><Icon name="calendar-range" size="sm" />Time for your weekly review</span
+            >
             <Button :to="{ name: 'review' }" variant="outline" size="sm" icon-end="arrow-right">Start review</Button>
         </div>
 
@@ -153,8 +182,17 @@ async function record(): Promise<void> {
                 class="h-(--control-lg) min-w-0 flex-1 rounded-md border border-chrome-border bg-chrome-hover px-4 text-body text-chrome-fg placeholder:text-chrome-fg-muted focus-visible:outline-2 focus-visible:outline-focus-ring"
             />
             <div class="flex gap-3">
-                <Button type="submit" size="lg" icon-start="send" :loading="sending" :disabled="!capture.trim()">Record</Button>
+                <Button type="submit" size="lg" icon-start="send" :loading="sending" :disabled="!capture.trim()"
+                    >Record</Button
+                >
                 <Button type="button" size="lg" variant="outline" icon-start="add" @click="emit('add')">Task</Button>
+                <IconButton
+                    icon="monitor"
+                    size="lg"
+                    variant="outline"
+                    label="Zen clock"
+                    :to="{ name: 'focus', query: { zen: '1' } }"
+                />
             </div>
         </form>
     </section>

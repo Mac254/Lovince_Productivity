@@ -14,8 +14,12 @@ const modes = [
     { id: 'clock', label: 'Clock' },
     { id: 'timer', label: 'Timer' },
 ] as const;
+const zen = computed<boolean>({
+    get: () => route.query.zen === '1',
+    set: (value) => void router.replace({ query: value ? { zen: '1' } : {} }),
+});
 const mode = computed<'clock' | 'timer'>({
-    get: () => (route.query.mode === 'timer' ? 'timer' : 'clock'),
+    get: () => (route.query.mode === 'timer' && !zen.value ? 'timer' : 'clock'),
     set: (value) => void router.replace({ query: value === 'timer' ? { mode: 'timer' } : {} }),
 });
 
@@ -74,13 +78,16 @@ async function toggleFullscreen(): Promise<void> {
         if (document.fullscreenElement) await document.exitFullscreen();
         else await root.value?.requestFullscreen();
     } catch {
-        // Fullscreen can be refused (e.g. iframes); the page still fills the window.
+        // refused in some frames; the page still fills the window
     }
 }
 
 function onKey(event: KeyboardEvent): void {
     wake();
-    if (event.key === 'Escape') settingsOpen.value = false;
+    if (event.key === 'Escape') {
+        settingsOpen.value = false;
+        if (zen.value && !historyOpen.value) zen.value = false;
+    }
     if (historyOpen.value) return;
     const target = event.target as HTMLElement | null;
     if (
@@ -88,7 +95,9 @@ function onKey(event: KeyboardEvent): void {
         (['INPUT', 'TEXTAREA'].includes(target.tagName) || target.closest('[role="combobox"], [role="listbox"]'))
     )
         return;
-    if (event.key.toLowerCase() === 'f' && !event.ctrlKey && !event.metaKey) void toggleFullscreen();
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key.toLowerCase() === 'f') void toggleFullscreen();
+    if (event.key.toLowerCase() === 'z') zen.value = !zen.value;
 }
 
 function onPointerDown(event: PointerEvent): void {
@@ -169,7 +178,7 @@ onBeforeUnmount(() => {
                     motion="nudge-back"
                     :to="{ name: 'dashboard' }"
                 />
-                <div role="group" aria-label="Mode" class="flex rounded-full bg-chrome p-1 shadow-floating">
+                <div v-if="!zen" role="group" aria-label="Mode" class="flex rounded-full bg-chrome p-1 shadow-floating">
                     <Pressable
                         v-for="item in modes"
                         :key="item.id"
@@ -194,6 +203,19 @@ onBeforeUnmount(() => {
             >
                 <Pressable
                     type="button"
+                    :aria-pressed="zen"
+                    :class="[
+                        'flex h-(--control-sm) items-center gap-2 rounded-full px-3 text-label font-semibold transition-colors sm:px-4',
+                        zen ? 'bg-highlight text-highlight-ink' : 'text-chrome-fg hover:bg-chrome-hover',
+                    ]"
+                    @click="zen = !zen"
+                >
+                    <Icon name="monitor" size="sm" />
+                    <span class="sr-only sm:not-sr-only">{{ zen ? 'Leave zen (Z)' : 'Zen (Z)' }}</span>
+                </Pressable>
+                <Pressable
+                    v-if="!zen"
+                    type="button"
                     :aria-expanded="historyOpen"
                     aria-haspopup="dialog"
                     :class="[
@@ -206,6 +228,7 @@ onBeforeUnmount(() => {
                     <span class="sr-only sm:not-sr-only">History</span>
                 </Pressable>
                 <Pressable
+                    v-if="!zen"
                     type="button"
                     :aria-expanded="settingsOpen"
                     aria-controls="clock-settings"
@@ -372,7 +395,8 @@ onBeforeUnmount(() => {
                         </div>
 
                         <p class="text-caption text-chrome-fg-muted">
-                            Press <kbd class="font-semibold text-chrome-fg">F</kbd> for full screen
+                            Press <kbd class="font-semibold text-chrome-fg">F</kbd> for full screen and
+                            <kbd class="font-semibold text-chrome-fg">Z</kbd> for zen
                         </p>
                     </div>
                 </Transition>
@@ -389,7 +413,10 @@ onBeforeUnmount(() => {
                     <div class="flex w-full flex-col items-stretch gap-12 sm:w-auto">
                         <div class="flex flex-col items-center gap-4 text-center">
                             <p class="text-label font-semibold tracking-wide uppercase opacity-70">{{ dateLine }}</p>
-                            <time :datetime="now.toISOString()" class="clock-face font-display font-semibold tabular">
+                            <time
+                                :datetime="now.toISOString()"
+                                :class="['clock-face font-display font-semibold tabular', zen && 'is-zen']"
+                            >
                                 <RollingDigits :text="time" />
                                 <span v-if="period || prefs.seconds" class="clock-aside">
                                     <span v-if="period">{{ period }}</span>
@@ -413,11 +440,16 @@ onBeforeUnmount(() => {
                             </div>
                         </div>
 
-                        <TodayStrip :data="dashboard.data" :error="dashboard.error" @retry="dashboard.load()" />
+                        <TodayStrip
+                            v-if="!zen"
+                            :data="dashboard.data"
+                            :error="dashboard.error"
+                            @retry="dashboard.load()"
+                        />
                     </div>
                 </div>
 
-                <footer class="flex flex-col gap-6">
+                <footer v-if="!zen" class="flex flex-col gap-6">
                     <figure v-if="preferences.prefs.showQuotes && dashboard.data?.quote" class="max-w-dialog">
                         <blockquote class="text-body font-medium text-balance opacity-80">
                             “{{ dashboard.data.quote.text }}”
@@ -436,7 +468,6 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-/* Wallpapers are drawn from theme colours; decorative only. */
 .clock {
     isolation: isolate;
 }
@@ -447,7 +478,6 @@ onBeforeUnmount(() => {
     z-index: -1;
 }
 
-/* Wallpapers crossfade instead of snapping. */
 .wallpaper-enter-active,
 .wallpaper-leave-active {
     transition: opacity var(--duration-slower) var(--ease-in-out);
@@ -458,7 +488,6 @@ onBeforeUnmount(() => {
     opacity: 0;
 }
 
-/* Clock ↔ timer: a short fade with a small rise. */
 .mode-enter-active {
     transition:
         opacity var(--duration-slow) var(--ease-out),
@@ -498,7 +527,10 @@ onBeforeUnmount(() => {
     }
 }
 
-/* AM/PM and seconds sit as a small column on the time's baseline. */
+.clock-face.is-zen {
+    font-size: clamp(6rem, 27vw, 30rem);
+}
+
 .clock-aside {
     display: inline-flex;
     flex-direction: column;
@@ -519,7 +551,6 @@ onBeforeUnmount(() => {
     transition: transform 1s linear;
 }
 
-/* Snap back at the top of the minute instead of sweeping backwards. */
 .sweep-fill.is-reset {
     transition: none;
 }
@@ -558,10 +589,6 @@ onBeforeUnmount(() => {
     transform: translateY(-4px);
 }
 
-/*
- * Built-in wallpapers use only the chrome roles (always black) and the brand accents, so they look
- * the same whatever the app theme. Paper is the one light wallpaper and gets dark text.
- */
 .wallpaper-neon {
     background:
         radial-gradient(60% 50% at 20% 25%, color-mix(in oklab, var(--highlight) 45%, transparent), transparent 70%),
@@ -643,7 +670,6 @@ onBeforeUnmount(() => {
         var(--surface-inverse);
 }
 
-/* Photos: a dark scrim keeps the clock readable on any image. */
 .wallpaper-photo {
     background-color: var(--chrome);
     background-size: cover;
