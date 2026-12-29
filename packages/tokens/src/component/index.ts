@@ -11,7 +11,7 @@ export const componentTokens = {
     'icon-lg': '1.5rem',
     'notch-radius': '1.25rem',
     'notch-corner': '1.75rem',
-    'sidebar-width': '16rem',
+    'sidebar-width': '17rem',
     'sidebar-collapsed-width': '4.5rem',
     'topbar-height': '4.5rem',
     'dialog-width': 'calc(100% - 2rem)',

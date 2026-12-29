@@ -148,10 +148,7 @@ const plain = new Set(['chat', 'users', 'user-detail', 'roles', 'activity', 'res
             <RouterLink
                 :to="{ name: 'dashboard' }"
                 :aria-label="sidebarCollapsed ? 'LovinceTracker' : undefined"
-                :class="[
-                    'group flex min-w-0 items-center gap-3 rounded-md text-chrome-fg',
-                    !sidebarCollapsed && 'px-2',
-                ]"
+                class="group flex min-w-0 items-center gap-3 rounded-md text-chrome-fg"
             >
                 <BrandMark />
                 <span v-if="!sidebarCollapsed" class="truncate font-display text-title font-semibold tracking-tight"
