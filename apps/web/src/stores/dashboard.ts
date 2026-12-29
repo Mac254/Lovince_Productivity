@@ -36,6 +36,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
 
     function invalidate(): Promise<void> {
         stale = true;
+        void useDashboardWidgetsStore().invalidate();
         return viewers > 0 ? load() : Promise.resolve();
     }
 
@@ -48,6 +49,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
     }
 
     function reset(): void {
+        useDashboardWidgetsStore().reset();
         data.value = null;
         stale = false;
     }

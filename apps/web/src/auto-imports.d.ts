@@ -83,8 +83,10 @@ declare global {
   const useCssVars: typeof import('vue').useCssVars
   const useDashboard: typeof import('./composables/useDashboard').useDashboard
   const useDashboardStore: typeof import('./stores/dashboard').useDashboardStore
+  const useDashboardWidgetsStore: typeof import('./stores/dashboardWidgets').useDashboardWidgetsStore
   const useGoalsStore: typeof import('./stores/goals').useGoalsStore
   const useId: typeof import('vue').useId
+  const useLazyWidget: typeof import('./composables/useLazyWidget').useLazyWidget
   const useLink: typeof import('vue-router').useLink
   const useLiquid: typeof import('@focus/motion').useLiquid
   const useModel: typeof import('vue').useModel
@@ -106,6 +108,7 @@ declare global {
   const useTimerStore: typeof import('./stores/timer').useTimerStore
   const useToast: typeof import('@focus/ui').useToast
   const useViewMode: typeof import('./composables/useViewMode').useViewMode
+  const useWhenVisible: typeof import('./composables/useWhenVisible').useWhenVisible
   const viewModeOptions: typeof import('./composables/useViewMode').viewModeOptions
   const watch: typeof import('vue').watch
   const watchEffect: typeof import('vue').watchEffect
@@ -211,8 +214,10 @@ declare module 'vue' {
     readonly useCssVars: UnwrapRef<typeof import('vue')['useCssVars']>
     readonly useDashboard: UnwrapRef<typeof import('./composables/useDashboard')['useDashboard']>
     readonly useDashboardStore: UnwrapRef<typeof import('./stores/dashboard')['useDashboardStore']>
+    readonly useDashboardWidgetsStore: UnwrapRef<typeof import('./stores/dashboardWidgets')['useDashboardWidgetsStore']>
     readonly useGoalsStore: UnwrapRef<typeof import('./stores/goals')['useGoalsStore']>
     readonly useId: UnwrapRef<typeof import('vue')['useId']>
+    readonly useLazyWidget: UnwrapRef<typeof import('./composables/useLazyWidget')['useLazyWidget']>
     readonly useLink: UnwrapRef<typeof import('vue-router')['useLink']>
     readonly useLiquid: UnwrapRef<typeof import('@focus/motion')['useLiquid']>
     readonly useModel: UnwrapRef<typeof import('vue')['useModel']>
@@ -234,6 +239,7 @@ declare module 'vue' {
     readonly useTimerStore: UnwrapRef<typeof import('./stores/timer')['useTimerStore']>
     readonly useToast: UnwrapRef<typeof import('@focus/ui')['useToast']>
     readonly useViewMode: UnwrapRef<typeof import('./composables/useViewMode')['useViewMode']>
+    readonly useWhenVisible: UnwrapRef<typeof import('./composables/useWhenVisible')['useWhenVisible']>
     readonly viewModeOptions: UnwrapRef<typeof import('./composables/useViewMode')['viewModeOptions']>
     readonly watch: UnwrapRef<typeof import('vue')['watch']>
     readonly watchEffect: UnwrapRef<typeof import('vue')['watchEffect']>

@@ -48,6 +48,8 @@ declare module 'vue' {
     CoverImage: typeof import('@focus/ui')['CoverImage']
     CoverPicker: typeof import('./features/covers/CoverPicker.vue')['default']
     DailyTrendChart: typeof import('./features/metrics/DailyTrendChart.vue')['default']
+    DashboardHero: typeof import('./features/dashboard/DashboardHero.vue')['default']
+    DashboardTile: typeof import('./features/dashboard/DashboardTile.vue')['default']
     DatePicker: typeof import('@focus/ui')['DatePicker']
     DateRangeFilter: typeof import('@focus/ui')['DateRangeFilter']
     DayContext: typeof import('./features/journal/DayContext.vue')['default']
