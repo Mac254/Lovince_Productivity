@@ -90,3 +90,4 @@ export { default as DateRangeFilter } from './patterns/DateRangeFilter/DateRange
 // Composables
 export { provideSurfaceTone, useSurfaceTone, type SurfaceTone } from './composables/useSurfaceTone';
 export { usePagedList } from './composables/usePagedList';
+export { useCompact } from './composables/useCompact';

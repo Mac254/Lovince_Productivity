@@ -39,6 +39,7 @@ const edges = ref({ top: false, bottom: false });
                 :close-on-outside="!busy"
                 :class="[
                     'dialog fixed inset-0 z-(--z-modal) m-auto flex max-h-(--dialog-max-height) w-(--dialog-width) flex-col overflow-hidden rounded-lg border border-border bg-surface-overlay text-fg shadow-overlay focus-visible:outline-none',
+                    'max-sm:mx-0 max-sm:mb-0 max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none max-sm:border-b-0 max-sm:pb-(--safe-bottom)',
                     { sm: 'max-w-form', md: 'max-w-modal', lg: 'max-w-dialog-wide' }[size],
                     tall ? 'h-(--dialog-tall-height)' : 'h-fit',
                 ]"
@@ -102,6 +103,28 @@ const edges = ref({ top: false, bottom: false });
 
 .dialog-overlay[data-state='closed'] {
     animation: fade-out var(--duration-fast) var(--ease-in) forwards;
+}
+
+@media (max-width: 39.999rem) {
+    .dialog[data-state='open'] {
+        animation-name: rise-in;
+    }
+
+    .dialog[data-state='closed'] {
+        animation: sink-out var(--duration-fast) var(--ease-in) forwards;
+    }
+}
+
+@keyframes rise-in {
+    from {
+        translate: 0 100%;
+    }
+}
+
+@keyframes sink-out {
+    to {
+        translate: 0 100%;
+    }
 }
 
 @keyframes dialog-in {

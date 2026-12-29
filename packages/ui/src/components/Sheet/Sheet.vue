@@ -8,7 +8,8 @@ import {
     LvSheetRoot,
     LvSheetTitle,
 } from '@lovince/ui-vue';
-import { useTemplateRef } from 'vue';
+import { computed, useTemplateRef } from 'vue';
+import { useCompact } from '../../composables/useCompact';
 import { provideLayer } from '../../composables/useLayer';
 import IconButton from '../IconButton/IconButton.vue';
 
@@ -25,21 +26,25 @@ const props = withDefaults(
 const open = defineModel<boolean>('open', { required: true });
 provideLayer(useTemplateRef<HTMLElement>('layer'));
 
+const compact = useCompact();
+const side = computed(() => (compact.value ? 'bottom' : props.side));
+
 const sides = {
-    right: 'right-3 left-3 sm:left-auto',
-    left: 'left-3 right-3 sm:right-auto',
+    right: 'inset-y-3 right-3 left-3 sm:left-auto sm:w-full',
+    left: 'inset-y-3 left-3 right-3 sm:right-auto sm:w-full',
+    bottom: 'inset-x-0 bottom-0 max-h-(--dialog-max-height) rounded-b-none border-b-0 pb-(--safe-bottom)',
 };
 </script>
 
 <template>
-    <LvSheetRoot v-model:open="open" :side="props.side" variant="floating">
+    <LvSheetRoot v-model:open="open" :side="side" variant="floating">
         <LvSheetPortal>
             <LvSheetOverlay class="sheet-overlay fixed inset-0 z-(--z-overlay) bg-scrim" />
             <LvSheetContent
                 :class="[
-                    'sheet fixed inset-y-3 z-(--z-modal) flex flex-col overflow-hidden rounded-lg border shadow-overlay focus-visible:outline-none sm:w-full',
-                    sides[props.side],
-                    props.size === 'nav' ? 'max-w-(--sidebar-width)' : 'max-w-form',
+                    'sheet fixed z-(--z-modal) flex flex-col overflow-hidden rounded-lg border shadow-overlay focus-visible:outline-none',
+                    sides[side],
+                    side === 'bottom' ? '' : props.size === 'nav' ? 'max-w-(--sidebar-width)' : 'max-w-form',
                     tone === 'chrome'
                         ? 'border-chrome-border bg-chrome text-chrome-fg'
                         : 'border-border bg-surface-overlay text-fg',
@@ -101,6 +106,14 @@ const sides = {
     animation-name: sheet-out-left;
 }
 
+.sheet[data-side='bottom'][data-state='open']:not([data-swiping], [data-settling]) {
+    animation-name: sheet-in-bottom;
+}
+
+.sheet[data-side='bottom'][data-state='closed'] {
+    animation-name: sheet-out-bottom;
+}
+
 .sheet[data-state='closed'][data-swiped] {
     animation: none;
 }
@@ -125,7 +138,6 @@ const sides = {
     }
 }
 
-/* Exits need names of their own: reversing the entrance under the same name never restarts it. */
 @keyframes sheet-out-right {
     to {
         transform: translateX(110%);
@@ -135,6 +147,18 @@ const sides = {
 @keyframes sheet-out-left {
     to {
         transform: translateX(-110%);
+    }
+}
+
+@keyframes sheet-in-bottom {
+    from {
+        transform: translateY(110%);
+    }
+}
+
+@keyframes sheet-out-bottom {
+    to {
+        transform: translateY(110%);
     }
 }
 
