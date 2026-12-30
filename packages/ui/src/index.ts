@@ -58,6 +58,8 @@ export { default as Avatar } from './components/Avatar/Avatar.vue';
 export { default as CoverImage } from './components/CoverImage/CoverImage.vue';
 export { default as ImageViewer } from './components/ImageViewer/ImageViewer.vue';
 export { default as Pagination } from './components/Pagination/Pagination.vue';
+export { default as Breadcrumb } from './components/Breadcrumb/Breadcrumb.vue';
+export type { Crumb } from './components/Breadcrumb/types';
 export { default as Tabs } from './components/Tabs/Tabs.vue';
 export type { TabItem } from './components/Tabs/types';
 export { default as Table } from './components/Table/Table.vue';

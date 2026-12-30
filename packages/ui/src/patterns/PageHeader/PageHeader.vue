@@ -3,21 +3,20 @@ import { useKinetic, type KineticEffect } from '@focus/motion';
 import { LvHeading, LvText } from '@lovince/ui-vue';
 import { computed, ref, useSlots } from 'vue';
 import type { RouteLocationRaw } from 'vue-router';
+import Breadcrumb from '../../components/Breadcrumb/Breadcrumb.vue';
+import type { Crumb } from '../../components/Breadcrumb/types';
 import Button from '../../components/Button/Button.vue';
 
-/**
- * Page title, optional eyebrow (badges) and description, the page's actions on the right,
- * and on detail pages a Back button at the far right.
- */
 const props = withDefaults(
     defineProps<{
         title: string;
         description?: string;
         titleId?: string;
         back?: { to: RouteLocationRaw; label: string };
+        crumbs?: Crumb[];
         kinetic?: KineticEffect | 'none';
     }>(),
-    { description: undefined, titleId: undefined, back: undefined, kinetic: 'blur' },
+    { description: undefined, titleId: undefined, back: undefined, crumbs: undefined, kinetic: 'blur' },
 );
 
 const heading = ref<{ $el: HTMLElement } | null>(null);
@@ -32,6 +31,7 @@ useKinetic(
 <template>
     <header class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div class="min-w-0">
+            <Breadcrumb v-if="crumbs?.length" :items="crumbs" class="mb-3" />
             <div v-if="$slots.eyebrow" class="mb-2 flex flex-wrap items-center gap-2"><slot name="eyebrow" /></div>
             <LvHeading
                 :id="titleId"
