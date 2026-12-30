@@ -42,11 +42,12 @@ onMounted(() => {
 
 <template>
     <div class="flex flex-col gap-6">
-        <PageHeader :title="data?.user.name ?? 'User'" title-id="page-title" :description="data?.user.email">
-            <template #actions>
-                <Button variant="outline" icon-start="users" :to="{ name: 'users' }">All users</Button>
-            </template>
-        </PageHeader>
+        <PageHeader
+            :title="data?.user.name ?? 'User'"
+            title-id="page-title"
+            :description="data?.user.email"
+            :crumbs="[{ label: 'Users', to: { name: 'users' } }, { label: data?.user.name ?? 'User' }]"
+        />
         <ErrorState v-if="error" :message="error" @retry="run" />
         <Skeleton v-else-if="!data" class="h-64" />
         <template v-else>

@@ -116,11 +116,10 @@ watch(id, load, { immediate: true });
         <PageHeader
             :title="book?.title ?? 'Book'"
             title-id="page-title"
-            :back="
-                podcast
-                    ? { to: { name: 'podcasts' }, label: 'Back to all podcasts' }
-                    : { to: { name: 'books' }, label: 'Back to all books' }
-            "
+            :crumbs="[
+                podcast ? { label: 'Podcasts', to: { name: 'podcasts' } } : { label: 'Books', to: { name: 'books' } },
+                { label: book?.title ?? 'Book' },
+            ]"
         >
             <template v-if="book" #eyebrow>
                 <Badge dot :tone="bookStatusTones[book.status]">{{ statusLabelsFor(book.kind)[book.status] }}</Badge>

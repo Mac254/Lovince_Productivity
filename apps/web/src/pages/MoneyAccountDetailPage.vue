@@ -79,7 +79,7 @@ watch(
         <PageHeader
             :title="account?.name ?? 'Account'"
             title-id="page-title"
-            :back="{ to: { name: 'financial-accounts' }, label: 'Back to all accounts' }"
+            :crumbs="[{ label: 'Accounts', to: { name: 'financial-accounts' } }, { label: account?.name ?? 'Account' }]"
         >
             <template v-if="account" #eyebrow>
                 <Badge tone="inverse" :icon="accountTypeIcons[account.type]">{{

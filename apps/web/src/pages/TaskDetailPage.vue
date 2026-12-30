@@ -120,7 +120,7 @@ watch(id, load, { immediate: true });
         <PageHeader
             :title="task?.title ?? 'Task'"
             title-id="page-title"
-            :back="{ to: { name: 'tasks' }, label: 'Back to all tasks' }"
+            :crumbs="[{ label: 'Tasks', to: { name: 'tasks' } }, { label: task?.title ?? 'Task' }]"
         >
             <template v-if="task" #eyebrow>
                 <StatusBadge :status="task.status" />

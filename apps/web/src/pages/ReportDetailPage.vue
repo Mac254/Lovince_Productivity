@@ -95,7 +95,14 @@ const plural = (count: number, one: string, many = `${one}s`) => `${count} ${cou
             "
             title-id="page-title"
             :description="report?.narrative"
-            :back="{ to: { name: 'reports' }, label: 'Back to all reports' }"
+            :crumbs="[
+                { label: 'Reports', to: { name: 'reports' } },
+                {
+                    label: report
+                        ? formatDate(report.date, { day: 'numeric', month: 'short', year: 'numeric' })
+                        : 'Report',
+                },
+            ]"
         >
             <template v-if="report" #actions>
                 <Text role="caption" tone="muted">{{ coverage }}</Text>
