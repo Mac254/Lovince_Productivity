@@ -1,6 +1,7 @@
 import { api, errorMessage } from '@focus/api-client';
 import type { Task, TaskStatus } from '@focus/types';
 import { todayIso } from '@/lib/dates';
+import { taskStatusLabels } from '@/lib/labels';
 import { askCancelReason } from './useCancelReason';
 
 export function useTaskActions(onChange: () => void) {
@@ -37,7 +38,9 @@ export function useTaskActions(onChange: () => void) {
                     ? `Completed “${task.title}”${repeats ? '. The next one is scheduled.' : ''}`
                     : status === 'cancelled'
                       ? `Skipped “${task.title}”`
-                      : `Reopened “${task.title}”`,
+                      : status === 'not_started'
+                        ? `Reopened “${task.title}”`
+                        : `Marked “${task.title}” as ${taskStatusLabels[status].toLowerCase()}`,
             );
             onChange();
         } catch (e) {

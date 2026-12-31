@@ -11,9 +11,11 @@ import {
     type TaskFilters,
     type TaskPriority,
     type TaskSort,
+    type Task,
     type TaskStatus,
 } from '@focus/types';
 import type { LocationQuery } from 'vue-router';
+import { isBoardStatus, taskBoardColumns } from '@/features/tasks/board';
 import { groupByDue } from '@/features/tasks/dueGroups';
 import { groupByTitle, groupInto, type TaskFolderBy } from '@/features/tasks/folders/taskGroups';
 import { buildRoutines, routineKey, routineKeys } from '@/features/tasks/routines';
@@ -89,11 +91,21 @@ const groupOptions: { value: TaskFolderBy; label: string }[] = [
     { value: 'goal', label: 'Goal' },
     { value: 'type', label: 'Type' },
 ];
-const view = ref<'cards' | 'list'>(route.query.view === 'list' ? 'list' : 'cards');
-const viewOptions = [
-    { value: 'cards' as const, label: 'Cards' },
-    { value: 'list' as const, label: 'List' },
-];
+type TaskView = 'cards' | 'list' | 'board';
+const view = ref<TaskView>(route.query.view === 'list' || route.query.view === 'board' ? route.query.view : 'cards');
+const viewOptions = computed<{ value: TaskView; label: string }[]>(() =>
+    filters.group
+        ? [
+              { value: 'cards', label: 'Folders' },
+              { value: 'board', label: 'Board' },
+          ]
+        : [
+              { value: 'cards', label: 'Cards' },
+              { value: 'list', label: 'List' },
+              { value: 'board', label: 'Board' },
+          ],
+);
+const board = computed(() => view.value === 'board');
 const typeOptions = computed(() => kindOptions(taskTypes.types));
 const typeFacet = computed<TaskKind | ''>({
     get: () => {
@@ -109,11 +121,11 @@ const typeFacet = computed<TaskKind | ''>({
 const goalOptions = computed(() => goals.goals.map((goal) => ({ value: goal.id, label: goal.title })));
 
 /** Folders are built from one page, so a grouped page takes the most the API allows to keep folders whole. */
-const perPage = computed(() => (filters.group ? LIMITS.perPage : 24));
+const perPage = computed(() => (filters.group || board.value ? LIMITS.perPage : 24));
 
 const query = computed<TaskFilters>(() => ({
     search: filters.search || undefined,
-    status: filters.status === 'all' ? undefined : filters.status,
+    status: board.value ? 'open' : filters.status === 'all' ? undefined : filters.status,
     priority: filters.priority || undefined,
     category: filters.category || undefined,
     due: filters.due || undefined,
@@ -123,7 +135,7 @@ const query = computed<TaskFilters>(() => ({
     task_type_id: filters.task_type_id || undefined,
     sort: filters.sort || undefined,
     direction: filters.sort === 'created_at' || filters.sort === 'updated_at' ? 'desc' : undefined,
-    page: filters.page,
+    page: board.value ? 1 : filters.page,
     per_page: perPage.value,
 }));
 
@@ -170,7 +182,10 @@ watch(
         searchTimer = window.setTimeout(run, next.search !== prev.search ? 300 : 0);
     },
 );
-watch(view, syncQuery);
+watch(view, (next, prev) => {
+    syncQuery();
+    if (next === 'board' || prev === 'board') void run();
+});
 watch(
     () => outbox.synced,
     () => {
@@ -192,7 +207,7 @@ function syncQuery(): void {
             )
             .map(([key, value]) => [key, String(value)]),
     );
-    void router.replace({ query: view.value === 'list' ? { ...urlQuery, view: 'list' } : urlQuery });
+    void router.replace({ query: view.value === 'cards' ? urlQuery : { ...urlQuery, view: view.value } });
 }
 
 const onlyStatus = computed(
@@ -291,6 +306,17 @@ const summary = computed(() => {
     return parts.join(' · ');
 });
 
+const boardColumns = computed(() => {
+    const done = (closedRecently.data.value?.data ?? []).filter(
+        (task) => !filters.goal_id || task.goal_id === filters.goal_id,
+    );
+    return taskBoardColumns([...tasks.value.filter(isOpen), ...done]);
+});
+
+function moveOnBoard(task: Task, column: string): void {
+    if (isBoardStatus(column)) void actions.setStatus(task, column);
+}
+
 const moreFilters = computed(
     () =>
         [filters.priority, filters.category || filters.task_type_id, filters.due, filters.goal_id].filter(Boolean)
@@ -339,7 +365,7 @@ onMounted(() => {
                     :maxlength="LIMITS.search"
                     class="w-full sm:w-80"
                 />
-                <FacetFilter v-model="statusFacet" label="Status" :options="statusOptions" />
+                <FacetFilter v-if="!board" v-model="statusFacet" label="Status" :options="statusOptions" />
                 <Button
                     variant="ghost"
                     size="sm"
@@ -352,6 +378,7 @@ onMounted(() => {
                 <Button v-if="hasFilters" variant="ghost" size="sm" icon-start="close" @click="clearFilters"
                     >Clear</Button
                 >
+                <ChipGroup v-model="view" label="View" :options="viewOptions" class="sm:ml-auto" />
             </div>
             <div v-show="showMore" id="task-more-filters" class="flex flex-wrap items-center gap-2">
                 <FacetFilter v-model="filters.priority" label="Priority" :options="taskPriorityOptions" />
@@ -361,7 +388,6 @@ onMounted(() => {
                 <span class="mx-1 hidden h-6 w-px bg-border sm:block" aria-hidden="true" />
                 <FacetFilter v-model="filters.group" label="Group" :options="groupOptions" />
                 <FacetFilter v-model="filters.sort" label="Sort" :options="sortOptions" />
-                <ChipGroup v-if="!filters.group" v-model="view" label="View" :options="viewOptions" />
             </div>
         </section>
 
@@ -374,6 +400,16 @@ onMounted(() => {
             <Skeleton v-for="n in 6" :key="n" class="h-52" />
         </div>
 
+        <KanbanBoard
+            v-else-if="board && data"
+            :columns="boardColumns"
+            label="Tasks by status"
+            empty="No tasks"
+            :class="['transition-opacity duration-(--duration-fast)', loading && 'opacity-60']"
+            @move="moveOnBoard"
+        >
+            <template #card="{ item }"><TaskBoardCard :task="item" show-goal /></template>
+        </KanbanBoard>
         <template v-else-if="data">
             <div
                 v-if="sections.some((section) => section.count)"

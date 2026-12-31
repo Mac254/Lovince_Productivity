@@ -2,6 +2,7 @@
 import { api, errorMessage } from '@focus/api-client';
 import type { TabItem } from '@focus/ui';
 import type { Achievement, Goal, Task } from '@focus/types';
+import { isBoardStatus, taskBoardColumns } from '@/features/tasks/board';
 import { useTaskActions } from '@/features/tasks/useTaskActions';
 import { formatDate } from '@/lib/dates';
 import { goalStatusLabels, goalStatusTones, goalTimeframeLabels } from '@/lib/labels';
@@ -105,6 +106,17 @@ const tabs = computed<TabItem<typeof tab.value>[]>(() =>
 );
 const tabTasks = usePagedList(() => groups.value.find((group) => group.key === tab.value)?.items ?? [], 10);
 watch(tab, () => (tabTasks.page = 1));
+const stepsLayout = useViewMode('goal-steps', 'list');
+const stepsLayoutOptions = [
+    { value: 'list' as const, label: 'List view', icon: 'list-bullet' as const },
+    { value: 'board' as const, label: 'Board view', icon: 'dashboard' as const },
+];
+const boardColumns = computed(() => taskBoardColumns(tasks.value, 100));
+
+function moveOnBoard(task: Task, column: string): void {
+    if (isBoardStatus(column)) void actions.setStatus(task, column);
+}
+
 const overdue = computed(() => tasks.value.filter((t) => t.is_overdue).length);
 
 async function confirmDelete(): Promise<void> {
@@ -204,7 +216,26 @@ watch(id, load, { immediate: true });
                 </div>
             </Alert>
 
-            <Tabs v-model="tab" label="Goal tasks" :tabs="tabs">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <h2 class="font-display text-title font-semibold tracking-tight">Steps</h2>
+                <SegmentedControl
+                    v-model="stepsLayout"
+                    label="Steps layout"
+                    :options="stepsLayoutOptions"
+                    icon-only
+                    size="sm"
+                />
+            </div>
+            <KanbanBoard
+                v-if="stepsLayout === 'board'"
+                :columns="boardColumns"
+                :label="`${goal.title} steps by status`"
+                empty="No steps"
+                @move="moveOnBoard"
+            >
+                <template #card="{ item }"><TaskBoardCard :task="item" /></template>
+            </KanbanBoard>
+            <Tabs v-else v-model="tab" label="Goal tasks" :tabs="tabs">
                 <template v-for="group in groups" :key="group.key" #[group.key]>
                     <Card as="div" class="gap-3">
                         <ul v-if="group.items.length" class="-mx-2 flex flex-col">
