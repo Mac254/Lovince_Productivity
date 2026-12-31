@@ -73,6 +73,23 @@ class DraftJournalTest extends TestCase
         $this->assertSame(0, JournalEntry::query()->count());
     }
 
+    public function test_missed_days_after_the_latest_entry_are_drafted_on_start(): void
+    {
+        $this->user->journalEntries()->create(['date' => '2026-10-29', 'body' => 'Kept.']);
+        $this->done('Supper', null, '20:00');
+        foreach (['2026-10-28', '2026-10-30', '2026-11-01'] as $day) {
+            $task = $this->user->tasks()->create(['title' => "Read on {$day}", 'status' => 'completed']);
+            $task->forceFill(['completed_at' => "{$day} 21:00:00"])->save();
+        }
+        Carbon::setTestNow('2026-11-02 08:00:00');
+
+        $this->artisan('focus:journal-draft --missing=7')->assertSuccessful();
+
+        $this->assertSame(['2026-10-29', '2026-10-30', '2026-11-01'], JournalEntry::query()->orderBy('date')->get()->map(fn (JournalEntry $entry) => $entry->date->toDateString())->all());
+        $this->assertSame('Kept.', JournalEntry::query()->whereDate('date', '2026-10-29')->sole()->body);
+        $this->artisan('focus:journal-draft --missing=0')->assertFailed();
+    }
+
     private function done(string $title, ?int $type, string $at, array $blocks = [], ?string $description = null): Task
     {
         $task = $this->user->tasks()->create(['title' => $title, 'task_type_id' => $type, 'status' => 'completed', 'description' => $description]);
