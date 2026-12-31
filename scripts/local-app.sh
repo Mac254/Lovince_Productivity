@@ -102,8 +102,8 @@ Environment=LOG_LEVEL=info
 Environment=REVERB_PORT=$LIVE_PORT
 Environment=REVERB_SERVER_PORT=$LIVE_PORT
 ExecStartPre=$php artisan focus:daily-report --missing=7
-ExecStart=$php artisan schedule:work
 ExecStartPre=$php artisan focus:journal-draft --missing=7
+ExecStart=$php artisan schedule:work
 Restart=on-failure
 SuccessExitStatus=143
 RestartSec=10
