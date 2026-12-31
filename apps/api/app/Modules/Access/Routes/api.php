@@ -24,5 +24,6 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->prefix('admin')->group(func
     Route::get('registration', [RegistrationController::class, 'show'])->middleware('can:access.manage_registration');
     Route::put('registration', [RegistrationController::class, 'update'])->middleware('can:access.manage_registration');
     Route::get('activity', [ActivityController::class, 'events'])->middleware('can:access.view_activity');
+    Route::get('activity/{event}', [ActivityController::class, 'show'])->whereNumber('event')->middleware('can:access.view_activity');
     Route::get('usage', [ActivityController::class, 'usage'])->middleware('can:access.view_activity');
 });

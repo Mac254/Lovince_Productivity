@@ -289,7 +289,7 @@ class IsolationTest extends TestCase
                 $this->assertContains($permission, $all);
                 $role->update(['permissions' => array_values(array_diff($all, [$permission]))]);
                 $this->owner->setRelation('role', $role->refresh());
-                $uri = str_replace(['{user}', '{role}'], [(string) $this->owner->id, (string) $role->id], $this->urlTo($route->uri()));
+                $uri = str_replace(['{user}', '{role}', '{event}'], [(string) $this->owner->id, (string) $role->id, '1'], $this->urlTo($route->uri()));
                 $this->assertSame(403, $this->json($method, $uri)->getStatusCode(), "{$method} {$uri} without {$permission}");
                 $checked++;
             }

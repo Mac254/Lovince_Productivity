@@ -2,7 +2,7 @@
 
 namespace App\Modules\Access\Http\Middleware;
 
-use App\Modules\Access\Models\AccessUsage;
+use App\Modules\Access\Models\AccessEvent;
 use App\Modules\Users\Models\User;
 use Closure;
 use Illuminate\Http\Request;
@@ -26,7 +26,7 @@ class RecordUsage
             return;
         }
         if (User::query()->whereKey($user->id)->exists()) {
-            AccessUsage::count($user, $request, $area);
+            AccessEvent::tally($user, $request, $area);
         }
     }
 }

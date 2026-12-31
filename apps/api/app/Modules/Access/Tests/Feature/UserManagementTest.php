@@ -292,6 +292,29 @@ class UserManagementTest extends TestCase
         $this->assertStringNotContainsString('Private plan', $response->getContent());
         $this->getJson('/api/v1/admin/usage?search=ann%20lee')->assertJsonCount(2, 'data');
         $this->getJson('/api/v1/admin/usage?search=money')->assertJsonCount(1, 'data');
+
+        $logged = $this->getJson('/api/v1/admin/activity?type=usage&user='.$ann->id)->assertOk()->assertJsonCount(2, 'data');
+        $tasks = collect($logged->json('data'))->firstWhere('subject', 'Tasks');
+        $this->assertSame(['usage', 2, 1, 'ann@example.com'], [$tasks['action'], $tasks['views'], $tasks['changes'], $tasks['actor']]);
+        $this->assertSame(0, DB::getSchemaBuilder()->hasTable('access_usage') ? 1 : 0);
+    }
+
+    public function test_one_activity_entry_can_be_viewed_in_full(): void
+    {
+        $ann = $this->person(Role::MEMBER, ['name' => 'Ann Lee', 'email' => 'ann@example.com']);
+        $this->putJson("/api/v1/admin/users/{$ann->id}/status", ['status' => 'suspended'])->assertOk();
+        $id = AccessEvent::query()->where('action', 'like', 'user.%')->latest('id')->value('id');
+
+        $this->getJson("/api/v1/admin/activity/{$id}")->assertOk()
+            ->assertJsonPath('data.id', $id)
+            ->assertJsonPath('data.user.email', 'ann@example.com')
+            ->assertJsonPath('data.actor_user.id', $this->super->id)
+            ->assertJsonPath('data.actor_role', 'Super admin')
+            ->assertJsonPath('data.views', null);
+        $this->getJson('/api/v1/admin/activity/99999')->assertNotFound();
+
+        $this->as($this->person(Role::MEMBER));
+        $this->getJson("/api/v1/admin/activity/{$id}")->assertForbidden();
     }
 
     public function test_an_account_can_be_viewed_with_its_access_and_filtered_activity(): void
@@ -306,7 +329,8 @@ class UserManagementTest extends TestCase
         $this->getJson('/api/v1/admin/users/99999')->assertNotFound();
         $this->getJson("/api/v1/admin/activity?user={$ann->id}")->assertJsonCount(1, 'data')->assertJsonPath('data.0.actor_role', 'Super admin');
         $this->getJson('/api/v1/admin/activity?type=roles')->assertJsonCount(1, 'data')->assertJsonPath('data.0.subject', 'Reader');
-        $this->getJson('/api/v1/admin/activity?search=127.0.0.1')->assertJsonCount(2, 'data');
+        $this->getJson('/api/v1/admin/activity?search=127.0.0.1')->assertJsonCount(3, 'data');
+        $this->getJson('/api/v1/admin/activity?type=usage')->assertJsonCount(1, 'data')->assertJsonPath('data.0.subject', 'Users and access');
         $this->getJson('/api/v1/admin/activity?type=nope')->assertUnprocessable();
 
         $viewer = $this->person(Role::query()->create(['name' => 'Viewer', 'permissions' => ['access.view_users']]));

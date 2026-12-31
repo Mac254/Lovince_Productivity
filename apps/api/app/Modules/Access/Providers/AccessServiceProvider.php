@@ -5,7 +5,7 @@ namespace App\Modules\Access\Providers;
 use App\Modules\Access\Console\Commands\MakeSuperAdmin;
 use App\Modules\Access\Http\Middleware\AuthorizeModule;
 use App\Modules\Access\Listeners\RecordSignIns;
-use App\Modules\Access\Models\AccessUsage;
+use App\Modules\Access\Models\AccessEvent;
 use App\Modules\Access\Models\Role;
 use App\Modules\Access\Services\AccessControl;
 use App\Modules\Users\Events\AccountProvisioned;
@@ -48,7 +48,7 @@ class AccessServiceProvider extends ModuleProvider
         Event::listen(PasswordChanged::class, [RecordSignIns::class, 'handlePasswordChanged']);
 
         $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule
-            ->call(fn () => AccessUsage::query()->whereDate('date', '<', today()->subDays(AccessUsage::KEPT_DAYS))->delete())
+            ->call(fn () => AccessEvent::query()->where('action', AccessEvent::USAGE)->where('created_at', '<', today()->subDays(AccessEvent::USAGE_KEPT_DAYS))->delete())
             ->daily()->name('access:prune-usage'));
 
         Event::listen(function (AccountProvisioned $event) {
