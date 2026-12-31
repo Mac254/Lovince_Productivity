@@ -1,6 +1,14 @@
 <script setup lang="ts">
-import type { IconName, MenuItem } from '@focus/ui';
-import type { RouteLocationRaw } from 'vue-router';
+import { RouterLink, type RouteLocationRaw } from 'vue-router';
+import Badge from '../../components/Badge/Badge.vue';
+import Card from '../../components/Card/Card.vue';
+import DropdownMenu from '../../components/DropdownMenu/DropdownMenu.vue';
+import type { MenuItem } from '../../components/DropdownMenu/types';
+import ProgressRing from '../../components/ProgressRing/ProgressRing.vue';
+import type { IconName } from '../../icons/registry';
+import Icon from '../../primitives/Icon/Icon.vue';
+import Text from '../../primitives/Text/Text.vue';
+import type { ProgressTileFact } from './types';
 
 withDefaults(
     defineProps<{
@@ -15,7 +23,7 @@ withDefaults(
         ringLabel: string;
         value: string;
         valueHint: string;
-        facts: [{ label: string; value: string }, { label: string; value: string }];
+        facts: [ProgressTileFact, ProgressTileFact];
         menu: MenuItem[];
         muted?: boolean;
     }>(),

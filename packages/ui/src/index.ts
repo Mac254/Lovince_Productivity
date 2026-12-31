@@ -86,6 +86,18 @@ export { default as PageHeader } from './patterns/PageHeader/PageHeader.vue';
 export { default as Section } from './patterns/Section/Section.vue';
 export { default as Timeline } from './patterns/Timeline/Timeline.vue';
 export { default as TimelineItem } from './patterns/Timeline/TimelineItem.vue';
+export { default as QuarterTimeline } from './patterns/QuarterTimeline/QuarterTimeline.vue';
+export type { QuarterTimelineItem, QuarterTimelineRow } from './patterns/QuarterTimeline/types';
+export {
+    QUARTERS,
+    activeQuarters,
+    planningYear,
+    quarterOf,
+    quarterSpan,
+    yearOf,
+} from './patterns/QuarterTimeline/quarters';
+export { default as ProgressTile } from './patterns/ProgressTile/ProgressTile.vue';
+export type { ProgressTileFact } from './patterns/ProgressTile/types';
 export { default as SectionHeader } from './patterns/SectionHeader/SectionHeader.vue';
 export { default as SearchField } from './patterns/SearchField/SearchField.vue';
 export { default as FacetFilter, type FacetOption } from './patterns/FacetFilter/FacetFilter.vue';
