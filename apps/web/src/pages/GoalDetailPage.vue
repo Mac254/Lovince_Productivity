@@ -134,7 +134,7 @@ watch(id, load, { immediate: true });
         <PageHeader
             :title="goal?.title ?? 'Goal'"
             title-id="page-title"
-            :crumbs="[{ label: 'Goals', to: { name: 'goals' } }, { label: goal?.title ?? 'Goal' }]"
+            :crumbs="[{ label: 'Life goals', to: { name: 'goals' } }, { label: goal?.title ?? 'Goal' }]"
         >
             <template v-if="goal" #eyebrow>
                 <Badge tone="inverse"><ToneDot :tone="goal.tone" />{{ goalTimeframeLabels[goal.timeframe] }}</Badge>

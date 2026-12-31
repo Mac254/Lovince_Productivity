@@ -65,7 +65,7 @@ export const router = createRouter({
                     path: 'goals',
                     name: 'goals',
                     component: () => import('@/pages/GoalsPage.vue'),
-                    meta: { title: 'Goals' },
+                    meta: { title: 'Life goals' },
                 },
                 {
                     path: 'tasks/:id(\\d+)',

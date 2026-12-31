@@ -24,11 +24,17 @@ export const navigation: { label: string; items: NavItem[] }[] = [
         label: 'Plan',
         items: [
             { name: 'tasks', label: 'Tasks', icon: 'tasks', motion: 'nudge' },
-            { name: 'goals', label: 'Goals', icon: 'target', motion: 'spin' },
             { name: 'schedules', label: 'Schedules', icon: 'calendar-clock', motion: 'nudge' },
             { name: 'habits', label: 'Habits', icon: 'flame', motion: 'pop' },
             { name: 'blockers', label: 'Blockers', icon: 'blocker', motion: 'wiggle' },
             { name: 'types', label: 'Types', icon: 'tag', motion: 'wiggle' },
+        ],
+    },
+    {
+        label: 'Goals',
+        items: [
+            { name: 'goals', label: 'Life goals', icon: 'target', motion: 'spin' },
+            { name: 'money-goals', label: 'Savings goals', icon: 'star', motion: 'pop' },
         ],
     },
     {
@@ -53,7 +59,6 @@ export const navigation: { label: string; items: NavItem[] }[] = [
             { name: 'financial-accounts', label: 'Accounts', icon: 'card', motion: 'lift' },
             { name: 'budgets', label: 'Budgets', icon: 'target', motion: 'pop' },
             { name: 'recurring', label: 'Recurring', icon: 'calendar-clock', motion: 'nudge' },
-            { name: 'money-goals', label: 'Savings goals', icon: 'star', motion: 'pop' },
             { name: 'roadmap', label: 'Roadmap', icon: 'roadmap', motion: 'nudge', module: 'roadmap' },
             { name: 'money-rules', label: 'Rules', icon: 'quote', motion: 'pop' },
             { name: 'financial-reports', label: 'Statements', icon: 'report', motion: 'pop' },
