@@ -2,7 +2,7 @@
 import { api } from '@focus/api-client';
 import type { Goal, Task } from '@focus/types';
 import { formatDate, todayIso } from '@/lib/dates';
-import { toneBorder, toneSubtle } from '@/lib/tones';
+import { toneDot, toneSubtle } from '@/lib/tones';
 import { QUARTERS, planningYear, quarterOf, timelineRows } from './timeline';
 
 const props = defineProps<{ goals: Goal[] }>();
@@ -76,13 +76,16 @@ const rows = computed(() => timelineRows(props.goals, data.value ?? [], year.val
                         v-for="(steps, index) in row.steps"
                         :key="index"
                         :class="[
-                            'flex flex-col gap-2 rounded-md border-t-2 p-3',
-                            row.active[index]
-                                ? [toneSubtle[row.goal.tone], toneBorder[row.goal.tone]]
-                                : 'border-transparent',
+                            'flex flex-col gap-2 rounded-md p-3',
+                            row.active[index] && toneSubtle[row.goal.tone],
                             !row.active[index] && !steps.length && 'max-sm:hidden',
                         ]"
                     >
+                        <span
+                            v-if="row.active[index]"
+                            aria-hidden="true"
+                            :class="['h-1 rounded-full', toneDot[row.goal.tone]]"
+                        />
                         <Text as="span" role="label" class="font-semibold sm:hidden">{{ QUARTERS[index]?.label }}</Text>
                         <ul v-if="steps.length" class="flex flex-col gap-2">
                             <li v-for="step in steps" :key="step.id" class="flex flex-col">
