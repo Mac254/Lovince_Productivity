@@ -89,15 +89,7 @@ onMounted(run);
                             <Badge>{{ area }}</Badge>
                         </li>
                     </ul>
-                    <div class="mt-auto flex flex-wrap gap-2 border-t border-border pt-4">
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            :icon-start="editable(role) ? 'edit' : 'eye'"
-                            :aria-label="`${editable(role) ? 'Edit' : 'View'} ${role.name}`"
-                            @click="open(role)"
-                            >{{ editable(role) ? 'Edit' : 'View' }}</Button
-                        >
+                    <div class="mt-auto flex flex-wrap justify-end gap-2 border-t border-border pt-4">
                         <Button
                             v-if="editable(role) && !role.key"
                             variant="ghost"
@@ -106,6 +98,14 @@ onMounted(run);
                             :aria-label="`Delete ${role.name}`"
                             @click="deleting = role"
                             >Delete</Button
+                        >
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            :icon-start="editable(role) ? 'edit' : 'eye'"
+                            :aria-label="`${editable(role) ? 'Edit' : 'View'} ${role.name}`"
+                            @click="open(role)"
+                            >{{ editable(role) ? 'Edit' : 'View' }}</Button
                         >
                     </div>
                 </Card>
