@@ -83,6 +83,15 @@ const sides = {
                 <div class="flex flex-1 flex-col gap-8 overflow-y-auto p-6">
                     <slot />
                 </div>
+                <footer
+                    v-if="$slots.footer"
+                    :class="[
+                        'flex flex-wrap justify-end gap-2 border-t px-6 py-4',
+                        tone === 'chrome' ? 'border-chrome-border' : 'border-border',
+                    ]"
+                >
+                    <slot name="footer" />
+                </footer>
                 <div ref="layer" />
             </LvSheetContent>
         </LvSheetPortal>
