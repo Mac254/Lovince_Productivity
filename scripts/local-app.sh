@@ -208,11 +208,11 @@ start_app() {
     wait_until_up
 }
 
-# Services are started on demand, never at login.
 register_units() {
     write_units
     systemctl --user daemon-reload
-    systemctl --user disable "$APP_UNIT" "$SCHEDULER_UNIT" "$QUEUE_UNIT" "$LIVE_UNIT" >/dev/null 2>&1 || true
+    systemctl --user disable "$APP_UNIT" "$QUEUE_UNIT" "$LIVE_UNIT" >/dev/null 2>&1 || true
+    systemctl --user enable "$SCHEDULER_UNIT" >/dev/null 2>&1 || true
 }
 
 wait_until_up() {
