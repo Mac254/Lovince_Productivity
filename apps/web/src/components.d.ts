@@ -75,6 +75,7 @@ declare module 'vue' {
     FocusTimer: typeof import('./features/clock/FocusTimer.vue')['default']
     FontPicker: typeof import('./features/settings/FontPicker.vue')['default']
     FontSample: typeof import('./features/settings/FontSample.vue')['default']
+    GoalBoardCard: typeof import('./features/goals/GoalBoardCard.vue')['default']
     GoalCard: typeof import('./features/goals/GoalCard.vue')['default']
     GoalContributionDialog: typeof import('./features/accounting/GoalContributionDialog.vue')['default']
     GoalFormDialog: typeof import('./features/goals/GoalFormDialog.vue')['default']

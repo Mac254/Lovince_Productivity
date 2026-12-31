@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { api, errorMessage } from '@focus/api-client';
 import type { Goal } from '@focus/types';
+import { goalBoardColumns, isGoalBoardStatus } from '@/features/goals/board';
 import { allFacet, withoutAll } from '@/lib/facets';
+import { goalStatusLabels } from '@/lib/labels';
 
 type View = 'active' | 'weekly' | 'long_term' | 'completed' | 'all';
 
@@ -16,6 +18,7 @@ const layout = useViewMode('goals');
 const layoutOptions = [
     ...viewModeOptions,
     { value: 'timeline' as const, label: 'Timeline view', icon: 'calendar-range' as const },
+    { value: 'board' as const, label: 'Board view', icon: 'dashboard' as const },
 ];
 const viewFacet = allFacet(view);
 const viewOptions: { value: View; label: string }[] = [
@@ -35,6 +38,24 @@ const visible = computed(() =>
     }),
 );
 const goalsPage = usePagedList(visible, 20);
+const boardColumns = computed(() =>
+    goalBoardColumns(
+        store.goals.filter(
+            (goal) => (view.value !== 'weekly' && view.value !== 'long_term') || goal.timeframe === view.value,
+        ),
+    ),
+);
+
+async function moveGoal(goal: Goal, column: string): Promise<void> {
+    if (!isGoalBoardStatus(column)) return;
+    try {
+        await api.goals.update(goal.id, { status: column });
+        toast.success(`Moved “${goal.title}” to ${goalStatusLabels[column].toLowerCase()}`);
+        await saved();
+    } catch (e) {
+        toast.error(errorMessage(e, 'Could not move the goal.'));
+    }
+}
 const totals = computed(() => {
     const active = store.goals.filter((goal) => goal.status === 'active');
     const steps = active.reduce((sum, goal) => sum + goal.tasks_count, 0);
@@ -137,6 +158,15 @@ onMounted(run);
             </Card>
         </div>
         <GoalTimeline v-else-if="layout === 'timeline'" :goals="visible" />
+        <KanbanBoard
+            v-else-if="layout === 'board'"
+            :columns="boardColumns"
+            label="Life goals by status"
+            empty="No goals"
+            @move="moveGoal"
+        >
+            <template #card="{ item }"><GoalBoardCard :goal="item" /></template>
+        </KanbanBoard>
         <GoalTable
             v-else-if="visible.length && layout === 'table'"
             :goals="visible"
