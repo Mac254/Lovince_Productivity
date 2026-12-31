@@ -40,6 +40,7 @@ final class MoneyAnswers
 
         return match (true) {
             $is('owe|owes|owed|owing|debts?') => $this->debts($user, $asked),
+            $is('in total|altogether|in all|net worth|total') && ! $is('spen[dt]|spending|expenses|cost|paid|earn|earned|income|received?|saved?|owe|owed|budgets?') => $this->balances($user, $asked),
             $is('balances?|how much (?:money )?(?:do i have|have i got)|money do i have|do i have in|is in my|is in|left in|have i got') => $this->balances($user, $asked),
             $is('budgets?|left for|left to spend|left on') => $this->budgets($user, $asked, $period),
             $period === null => null,
@@ -163,7 +164,10 @@ final class MoneyAnswers
             return 'Your open accounts are all at zero.';
         }
 
-        return "Balances from what you’ve recorded:\n".$this->list($shown);
+        $currencies = $shown->pluck('currency')->unique();
+        $total = $shown->count() > 1 && $currencies->count() === 1 ? "\nTotal: {$this->money($shown->sum('balance'), $currencies->first())}" : '';
+
+        return "Balances from what you’ve recorded:\n".$this->list($shown).$total;
     }
 
     private function debts(User $user, string $asked): string

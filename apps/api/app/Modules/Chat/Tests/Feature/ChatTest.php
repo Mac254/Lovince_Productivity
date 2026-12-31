@@ -266,11 +266,13 @@ class ChatTest extends TestCase
     {
         $mobile = $this->account('Mobile', 'mobile_money');
         $owed = $this->account('Owed to Sam', 'credit');
+        $sacco = $this->account('Sacco', 'sacco');
         $food = Category::factory()->for($this->user)->create(['kind' => 'expense', 'name' => 'Food']);
         $this->record(['type' => 'income', 'account_id' => $mobile->id, 'amount' => '5000']);
         $this->record(['type' => 'expense', 'account_id' => $mobile->id, 'category_id' => $food->id, 'amount' => '1250.50', 'description' => 'Pilau']);
         $this->record(['type' => 'expense', 'account_id' => $mobile->id, 'category_id' => $food->id, 'amount' => '99', 'date' => '2026-11-20']);
         $this->record(['type' => 'transfer', 'account_id' => $owed->id, 'to_account_id' => $mobile->id, 'amount' => '400']);
+        $this->record(['type' => 'income', 'account_id' => $sacco->id, 'amount' => '2000']);
         $this->postJson('/api/v1/accounting/budgets', ['category_id' => $food->id, 'amount' => '1000', 'currency' => 'KES'])->assertCreated();
 
         $stranger = User::factory()->create();
@@ -286,7 +288,10 @@ class ChatTest extends TestCase
             'am I over budget on food?' => 'Food: KES 1,250.50 of KES 1,000, KES 250.50 over',
             'how much do I have?' => 'Mobile: KES 4,050.50',
             'what do I owe Sam?' => 'Owed to Sam: you owe KES 400',
-            'how much did I earn this month?' => 'You received KES 5,000 this month.',
+            'how much in total' => 'Total: KES 6,050.50',
+            'what is my net worth?' => 'Total: KES 6,050.50',
+            'how much did I spend in total this month?' => 'You spent KES 1,250.50 this month.',
+            'how much did I earn this month?' => 'You received KES 7,000 this month.',
             'how much did I spend three weeks ago?' => 'can’t answer that one',
             'what is the weather?' => 'can’t answer that one',
         ] as $question => $expected) {
