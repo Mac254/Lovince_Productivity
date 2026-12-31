@@ -14,7 +14,8 @@ defineProps<{ from: 'user' | 'assistant'; pending?: boolean; note?: string }>();
         <LvMessageContent
             :class="[
                 'max-w-form min-w-0 text-body wrap-anywhere whitespace-pre-line',
-                from === 'user' ? 'rounded-lg bg-surface-inverse px-4 py-3 text-fg-inverse' : 'text-fg',
+                'rounded-lg px-4 py-3',
+                from === 'user' ? 'bg-surface-inverse text-fg-inverse' : 'border border-border bg-surface text-fg',
             ]"
         >
             <slot />
