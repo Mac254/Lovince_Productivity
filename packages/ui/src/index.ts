@@ -97,6 +97,8 @@ export {
     yearOf,
 } from './patterns/QuarterTimeline/quarters';
 export { default as ProgressTile } from './patterns/ProgressTile/ProgressTile.vue';
+export { default as KanbanBoard } from './patterns/KanbanBoard/KanbanBoard.vue';
+export type { KanbanColumn } from './patterns/KanbanBoard/types';
 export type { ProgressTileFact } from './patterns/ProgressTile/types';
 export { default as SectionHeader } from './patterns/SectionHeader/SectionHeader.vue';
 export { default as SearchField } from './patterns/SearchField/SearchField.vue';

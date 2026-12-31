@@ -19,6 +19,7 @@ export const componentTokens = {
     'dialog-tall-height': 'min(44rem, calc(100dvh - 2rem))',
     'safe-bottom': 'env(safe-area-inset-bottom, 0px)',
     'ring-size': '3.5rem',
+    'kanban-column': '15rem',
     'conversation-height': 'calc(100dvh - 14rem)',
     'floating-panel-width': 'min(28rem, calc(100vw - 2rem))',
     'floating-panel-max-height': 'calc(100dvh - 15rem)',
