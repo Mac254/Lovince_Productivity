@@ -141,7 +141,7 @@ watch(
             </StatGrid>
 
             <section v-if="goals.length" aria-labelledby="account-goals" class="flex flex-col gap-4">
-                <h2 id="account-goals" class="font-display text-title font-semibold tracking-tight">Goals it funds</h2>
+                <h2 id="account-goals" class="font-display text-title font-semibold tracking-tight">Savings goals it funds</h2>
                 <div class="grid gap-4 sm:grid-cols-2">
                     <Card v-for="goal in goals" :key="goal.id" as="div" class="gap-3">
                         <div class="flex items-center justify-between gap-3">

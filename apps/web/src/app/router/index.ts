@@ -217,7 +217,7 @@ export const router = createRouter({
                     path: 'money/goals',
                     name: 'money-goals',
                     component: () => import('@/pages/MoneyGoalsPage.vue'),
-                    meta: { title: 'Goals' },
+                    meta: { title: 'Savings goals' },
                 },
                 {
                     path: 'money/rules',

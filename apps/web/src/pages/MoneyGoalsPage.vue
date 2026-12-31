@@ -101,12 +101,12 @@ onMounted(() => Promise.all([run(), lists.load()]));
 <template>
     <div class="flex flex-col gap-8">
         <PageHeader
-            title="Goals"
+            title="Savings goals"
             title-id="page-title"
             description="Savings, an emergency fund or an investment: set a target and watch it fill up."
         >
             <template #actions>
-                <Button icon-start="add" @click="open(null)">New goal</Button>
+                <Button icon-start="add" @click="open(null)">New savings goal</Button>
             </template>
         </PageHeader>
 
@@ -117,10 +117,10 @@ onMounted(() => Promise.all([run(), lists.load()]));
         <EmptyState
             v-else-if="data && !data.length"
             icon="target"
-            title="No goals yet"
+            title="No savings goals yet"
             message="Start with an emergency fund, or save towards something specific. Link the account you keep the money in, or record what you put aside."
         >
-            <Button icon-start="add" @click="open(null)">New goal</Button>
+            <Button icon-start="add" @click="open(null)">New savings goal</Button>
         </EmptyState>
         <template v-else-if="data">
             <StatGrid label="Savings goals in numbers">

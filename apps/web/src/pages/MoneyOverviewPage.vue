@@ -210,7 +210,7 @@ onMounted(refresh);
             </div>
 
             <Card as="section" aria-labelledby="goals-heading" class="flex flex-col gap-4">
-                <CardHeader title="Goals" title-id="goals-heading" icon="star" class="mb-0">
+                <CardHeader title="Savings goals" title-id="goals-heading" icon="star" class="mb-0">
                     <Button variant="ghost" size="sm" icon-end="arrow-right" :to="{ name: 'money-goals' }">{{
                         data.goals.count ? 'All' : 'Set one'
                     }}</Button>

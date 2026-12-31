@@ -93,7 +93,7 @@ async function submit(): Promise<void> {
 <template>
     <Dialog
         v-model:open="open"
-        :title="goal ? 'Edit goal' : 'New goal'"
+        :title="goal ? 'Edit savings goal' : 'New savings goal'"
         description="Something you are saving towards, with an amount and, if you like, a date."
         :busy="saving"
     >
