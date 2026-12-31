@@ -35,6 +35,18 @@ const visible = computed(() =>
     }),
 );
 const goalsPage = usePagedList(visible, 20);
+const totals = computed(() => {
+    const active = store.goals.filter((goal) => goal.status === 'active');
+    const steps = active.reduce((sum, goal) => sum + goal.tasks_count, 0);
+    const done = active.reduce((sum, goal) => sum + goal.completed_tasks_count, 0);
+    return {
+        count: active.length,
+        reached: store.goals.filter((goal) => goal.status === 'completed').length,
+        steps,
+        done,
+        percent: steps ? Math.round((done / steps) * 100) : 0,
+    };
+});
 watch(view, () => (goalsPage.page = 1));
 
 const dialogOpen = ref(false);
@@ -77,14 +89,38 @@ onMounted(run);
 <template>
     <div class="flex flex-col gap-8">
         <PageHeader
-            title="Goals"
+            title="Life goals"
             title-id="page-title"
-            description="Weekly and long-term outcomes. Each goal’s tone colours its tasks."
+            description="Weekly and long-term outcomes, broken into steps. Each goal’s tone colours its tasks."
         >
             <template #actions>
                 <Button variant="secondary" icon-start="add" @click="open(null)">New goal</Button>
             </template>
         </PageHeader>
+
+        <StatGrid v-if="store.loaded && totals.count" label="Life goals in numbers">
+            <StatCard
+                label="Progress"
+                :value="`${totals.percent}%`"
+                icon="target"
+                emphasis
+                :hint="`${totals.done} of ${totals.steps} steps done`"
+            />
+            <StatCard
+                label="Active goals"
+                :value="String(totals.count)"
+                icon="star"
+                motion="pop"
+                :hint="totals.reached ? `${totals.reached} completed` : 'None completed yet'"
+            />
+            <StatCard
+                label="Steps left"
+                :value="String(totals.steps - totals.done)"
+                icon="tasks"
+                motion="nudge"
+                hint="Across every active goal"
+            />
+        </StatGrid>
 
         <div class="flex flex-wrap items-center justify-between gap-4">
             <FacetFilter v-model="viewFacet" label="Goals" :options="withoutAll(viewOptions)" />
@@ -93,8 +129,8 @@ onMounted(run);
 
         <ErrorState v-if="error" :message="error" @retry="run" />
         <div v-else-if="loading && !store.loaded" aria-hidden="true">
-            <div v-if="layout === 'grid'" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-5">
-                <Skeleton v-for="n in 4" :key="n" class="h-60" />
+            <div v-if="layout === 'grid'" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <Skeleton v-for="n in 3" :key="n" class="h-48" />
             </div>
             <Card v-else class="flex flex-col gap-3">
                 <Skeleton v-for="n in 6" :key="n" class="h-10" />
@@ -108,7 +144,7 @@ onMounted(run);
             @delete="deleting = $event"
         />
         <template v-else-if="visible.length">
-            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-5">
+            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 <GoalCard
                     v-for="goal in goalsPage.visible"
                     :key="goal.id"

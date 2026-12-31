@@ -59,3 +59,12 @@ export function planningYear(today: string): number {
     const year = yearOf(today);
     return Number(today.slice(5, 7)) === 12 ? year + 1 : year;
 }
+
+export function goalSpan(goal: Goal): string | null {
+    const { start_date: start, target_date: target } = goal;
+    if (!start || !target) return null;
+    const from = `Q${quarterOf(start) + 1}`;
+    const to = `Q${quarterOf(target) + 1}`;
+    if (yearOf(start) !== yearOf(target)) return `${from} ${yearOf(start)} – ${to} ${yearOf(target)}`;
+    return from === to ? `${from} ${yearOf(start)}` : `${from} – ${to} ${yearOf(start)}`;
+}

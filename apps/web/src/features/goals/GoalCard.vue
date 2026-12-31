@@ -2,8 +2,9 @@
 import type { Goal } from '@focus/types';
 import type { MenuItem } from '@focus/ui';
 import { formatDate } from '@/lib/dates';
-import { goalStatusLabels, goalStatusTones, goalTimeframeLabels } from '@/lib/labels';
-import { toneBorder } from '@/lib/tones';
+import { goalStatusLabels, goalTimeframeLabels } from '@/lib/labels';
+import { toneText } from '@/lib/tones';
+import { goalSpan } from './timeline';
 
 const props = defineProps<{ goal: Goal }>();
 const emit = defineEmits<{ edit: [goal: Goal]; delete: [goal: Goal] }>();
@@ -13,54 +14,45 @@ const menu = computed<MenuItem[]>(() => [
     { label: 'Delete goal', icon: 'trash', destructive: true, onSelect: () => emit('delete', props.goal) },
 ]);
 
-const dateRange = computed(() => {
-    const { start_date: start, target_date: target } = props.goal;
-    if (start && target) return `${formatDate(start)} – ${formatDate(target)}`;
-    if (target) return `By ${formatDate(target)}`;
-    return start ? `From ${formatDate(start)}` : 'No target date';
-});
+const caption = computed(() =>
+    [goalTimeframeLabels[props.goal.timeframe], props.goal.status !== 'active' && goalStatusLabels[props.goal.status]]
+        .filter(Boolean)
+        .join(' · '),
+);
 
-const taskSummary = computed(() => {
-    const { tasks_count: total, completed_tasks_count: done } = props.goal;
-    return total === 0 ? 'No tasks yet' : `${done} of ${total} ${total === 1 ? 'task' : 'tasks'}`;
+const facts = computed<[{ label: string; value: string }, { label: string; value: string }]>(() => {
+    const { tasks_count: total, completed_tasks_count: done, target_date: target } = props.goal;
+    return [
+        { label: 'Steps left', value: total ? String(total - done) : '—' },
+        {
+            label: target ? `By ${formatDate(target, { day: 'numeric', month: 'short', year: 'numeric' })}` : 'No date',
+            value: goalSpan(props.goal) ?? '—',
+        },
+    ];
 });
 </script>
 
 <template>
-    <Card interactive :class="['min-h-56 gap-3 border-t-4', toneBorder[goal.tone]]">
-        <div class="flex items-start justify-between gap-2">
-            <div class="flex flex-wrap items-center gap-2">
-                <Badge tone="inverse"><ToneDot :tone="goal.tone" />{{ goalTimeframeLabels[goal.timeframe] }}</Badge>
-                <Badge v-if="goal.status !== 'active'" dot :tone="goalStatusTones[goal.status]">{{
-                    goalStatusLabels[goal.status]
-                }}</Badge>
-            </div>
-            <DropdownMenu :items="menu" :label="`Actions for “${goal.title}”`" size="sm" />
-        </div>
-
-        <Heading :level="3" role="title">
-            <RouterLink
-                :to="{ name: 'goal-detail', params: { id: goal.id } }"
-                class="underline-offset-4 hover:underline"
-                >{{ goal.title }}</RouterLink
-            >
-        </Heading>
-        <Text v-if="goal.description" role="label" tone="muted" class="line-clamp-2">{{ goal.description }}</Text>
-        <Text role="label" tone="muted" tabular class="flex items-center gap-2">
-            <Icon name="calendar-range" />
-            {{ dateRange }}
-        </Text>
-
-        <div class="mt-auto flex flex-col gap-2 pt-2">
-            <div class="flex items-baseline justify-between gap-2">
-                <span class="font-display text-heading font-semibold tabular">{{ goal.progress }}%</span>
-                <Text as="span" role="label" tone="muted" tabular>{{ taskSummary }}</Text>
-            </div>
-            <ProgressBar
-                :value="goal.progress"
-                :label="`${goal.title} progress`"
-                :tone="goal.progress === 100 ? 'highlight' : 'accent'"
-            />
-        </div>
-    </Card>
+    <GoalTile
+        :id="`goal-${goal.id}`"
+        :title="goal.title"
+        :to="{ name: 'goal-detail', params: { id: goal.id } }"
+        :caption="caption"
+        icon="target"
+        :icon-class="toneText[goal.tone]"
+        :percent="goal.progress"
+        :reached="goal.status === 'completed'"
+        :ring-label="`${goal.title}: ${goal.progress}% of its steps done`"
+        :value="goal.tasks_count ? `${goal.completed_tasks_count} of ${goal.tasks_count}` : 'No steps yet'"
+        :value-hint="
+            goal.tasks_count ? (goal.tasks_count === 1 ? 'step done' : 'steps done') : 'Add tasks to this goal'
+        "
+        :facts="facts"
+        :menu="menu"
+        :muted="goal.status === 'cancelled'"
+    >
+        <Button variant="ghost" size="sm" icon-end="arrow-right" :to="{ name: 'goal-detail', params: { id: goal.id } }"
+            >Open goal</Button
+        >
+    </GoalTile>
 </template>

@@ -57,6 +57,23 @@ function deadline(goal: FinancialGoal): string | null {
     return days === 0 ? 'Due today' : `By ${date}`;
 }
 
+function caption(goal: FinancialGoal): string {
+    return [goalKindLabels[goal.kind], goal.account?.name, goal.archived && 'archived'].filter(Boolean).join(' · ');
+}
+
+function facts(goal: FinancialGoal): [{ label: string; value: string }, { label: string; value: string }] {
+    return [
+        {
+            label: goal.achieved ? 'Target' : 'Still to save',
+            value: formatMoney(goal.achieved ? goal.target_amount : goal.remaining, goal.currency),
+        },
+        {
+            label: deadline(goal) ?? 'No date',
+            value: goal.monthly_needed === null ? '—' : `${formatMoney(goal.monthly_needed, goal.currency)} a month`,
+        },
+    ];
+}
+
 function menu(goal: FinancialGoal): MenuItem[] {
     return [
         { label: 'Edit', icon: 'edit', onSelect: () => open(goal) },
@@ -148,70 +165,22 @@ onMounted(() => Promise.all([run(), lists.load()]));
             </StatGrid>
 
             <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                <Card
+                <GoalTile
                     v-for="goal in goals"
+                    :id="`goal-${goal.id}`"
                     :key="goal.id"
-                    as="article"
-                    class="flex flex-col gap-4"
-                    :class="goal.archived && 'opacity-70'"
-                    :aria-labelledby="`goal-${goal.id}`"
+                    :title="goal.name"
+                    :caption="caption(goal)"
+                    :icon="goalKindIcons[goal.kind]"
+                    :percent="goalPercent(goal)"
+                    :reached="goal.achieved"
+                    :ring-label="`${goal.name}: ${goalPercent(goal)}% of the target saved`"
+                    :value="formatMoney(goal.saved, goal.currency)"
+                    :value-hint="`of ${formatMoney(goal.target_amount, goal.currency)}`"
+                    :facts="facts(goal)"
+                    :menu="menu(goal)"
+                    :muted="goal.archived"
                 >
-                    <div class="flex items-start justify-between gap-3">
-                        <div class="flex min-w-0 items-center gap-3">
-                            <span
-                                class="inline-flex size-(--control-md) shrink-0 items-center justify-center rounded-md bg-surface-raised text-highlight-fg"
-                            >
-                                <Icon :name="goalKindIcons[goal.kind]" size="md" motion="pop" />
-                            </span>
-                            <div class="min-w-0">
-                                <p :id="`goal-${goal.id}`" class="truncate font-semibold">{{ goal.name }}</p>
-                                <Text as="p" role="caption" tone="muted" truncate>
-                                    {{ goalKindLabels[goal.kind] }}
-                                    <template v-if="goal.account"> · {{ goal.account.name }}</template>
-                                    <template v-if="goal.archived"> · archived</template>
-                                </Text>
-                            </div>
-                        </div>
-                        <DropdownMenu :items="menu(goal)" :label="`Actions for ${goal.name}`" size="sm" />
-                    </div>
-
-                    <div class="flex items-center gap-4">
-                        <ProgressRing
-                            :value="goalPercent(goal)"
-                            :tone="goal.achieved ? 'highlight' : 'accent'"
-                            :label="`${goal.name}: ${goalPercent(goal)}% of the target saved`"
-                        />
-                        <div class="flex min-w-0 flex-col gap-1">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <p class="font-display text-title font-semibold tracking-tight tabular">
-                                    {{ formatMoney(goal.saved, goal.currency) }}
-                                </p>
-                                <Badge v-if="goal.achieved" dot tone="success">Reached</Badge>
-                            </div>
-                            <Text as="p" role="caption" tone="muted" class="tabular">
-                                of {{ formatMoney(goal.target_amount, goal.currency) }}
-                            </Text>
-                        </div>
-                    </div>
-
-                    <dl class="mt-auto grid grid-cols-2 gap-3 text-label">
-                        <div>
-                            <dt class="text-fg-muted">{{ goal.achieved ? 'Target' : 'Still to save' }}</dt>
-                            <dd class="font-semibold tabular">
-                                {{ formatMoney(goal.achieved ? goal.target_amount : goal.remaining, goal.currency) }}
-                            </dd>
-                        </div>
-                        <div>
-                            <dt class="text-fg-muted">{{ deadline(goal) ?? 'No date' }}</dt>
-                            <dd class="font-semibold tabular">
-                                <template v-if="goal.monthly_needed !== null"
-                                    >{{ formatMoney(goal.monthly_needed, goal.currency) }} a month</template
-                                >
-                                <template v-else>—</template>
-                            </dd>
-                        </div>
-                    </dl>
-
                     <Button
                         v-if="!goal.account && !goal.archived"
                         variant="outline"
@@ -228,7 +197,7 @@ onMounted(() => Promise.all([run(), lists.load()]));
                         :to="{ name: 'transactions', query: { account: goal.account.id } }"
                         >{{ goal.account.name }} transactions</Button
                     >
-                </Card>
+                </GoalTile>
             </div>
             <div v-if="archivedCount" class="flex items-center gap-3">
                 <Switch v-model="showArchived" label="Show archived goals" />
