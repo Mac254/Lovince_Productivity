@@ -1,8 +1,8 @@
 import type { IconName } from '@focus/ui';
 
-export type ViewMode = 'grid' | 'table';
+export type ViewMode = 'grid' | 'table' | 'timeline';
 
-const MODES: readonly ViewMode[] = ['grid', 'table'];
+const MODES: readonly ViewMode[] = ['grid', 'table', 'timeline'];
 
 export const viewModeOptions: { value: ViewMode; label: string; icon: IconName }[] = [
     { value: 'grid', label: 'Grid view', icon: 'grid' },

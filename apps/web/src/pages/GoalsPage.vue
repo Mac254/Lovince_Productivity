@@ -13,6 +13,10 @@ const { loading, error, run } = useAsync(() => store.load(true));
 
 const view = ref<View>('active');
 const layout = useViewMode('goals');
+const layoutOptions = [
+    ...viewModeOptions,
+    { value: 'timeline' as const, label: 'Timeline view', icon: 'calendar-range' as const },
+];
 const viewFacet = allFacet(view);
 const viewOptions: { value: View; label: string }[] = [
     { value: 'active', label: 'Active' },
@@ -84,7 +88,7 @@ onMounted(run);
 
         <div class="flex flex-wrap items-center justify-between gap-4">
             <FacetFilter v-model="viewFacet" label="Goals" :options="withoutAll(viewOptions)" />
-            <SegmentedControl v-model="layout" label="Layout" :options="viewModeOptions" icon-only size="sm" />
+            <SegmentedControl v-model="layout" label="Layout" :options="layoutOptions" icon-only size="sm" />
         </div>
 
         <ErrorState v-if="error" :message="error" @retry="run" />
@@ -96,6 +100,7 @@ onMounted(run);
                 <Skeleton v-for="n in 6" :key="n" class="h-10" />
             </Card>
         </div>
+        <GoalTimeline v-else-if="layout === 'timeline'" :goals="visible" />
         <GoalTable
             v-else-if="visible.length && layout === 'table'"
             :goals="visible"
