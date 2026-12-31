@@ -19,6 +19,8 @@ export interface TaskFilters {
     category?: TaskCategory;
     due?: TaskDueFilter;
     goal_id?: number;
+    has_goal?: boolean;
+    year?: number;
     task_type_id?: number;
     highlighted?: boolean;
     hide_planned_ahead?: boolean;

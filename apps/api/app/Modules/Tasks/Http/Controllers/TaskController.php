@@ -42,6 +42,10 @@ class TaskController extends Controller
             ->when($filters['priority'] ?? null, fn (Builder $q, string $priority) => $q->where('priority', $priority))
             ->when($filters['category'] ?? null, fn (Builder $q, string $category) => $q->where('category', $category))
             ->when($filters['goal_id'] ?? null, fn (Builder $q, int|string $goalId) => $q->where('goal_id', $goalId))
+            ->when($request->boolean('has_goal'), fn (Builder $q) => $q->whereNotNull('goal_id'))
+            ->when($filters['year'] ?? null, fn (Builder $q, int|string $year) => $q
+                ->whereDate('due_date', '>=', "{$year}-01-01")
+                ->whereDate('due_date', '<=', "{$year}-12-31"))
             ->when($filters['task_type_id'] ?? null, fn (Builder $q, int|string $typeId) => $q->where('task_type_id', $typeId))
             ->when($request->boolean('highlighted'), fn (Builder $q) => $q->where('is_highlighted', true))
             ->when($filters['habits'] ?? null, fn (Builder $q, string $habits) => match ($habits) {

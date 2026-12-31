@@ -27,6 +27,8 @@ class IndexTaskRequest extends FormRequest
             'category' => ['sometimes', 'nullable', Rule::enum(TaskCategory::class)],
             'due' => ['sometimes', 'nullable', Rule::in(self::DUE_FILTERS)],
             'goal_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
+            'has_goal' => ['sometimes', Rule::in(['true', 'false', '1', '0'])],
+            'year' => ['sometimes', 'nullable', 'integer', 'digits:4'],
             'task_type_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'highlighted' => ['sometimes', 'boolean'],
             'habits' => ['sometimes', Rule::in(['hide', 'only', 'current'])],

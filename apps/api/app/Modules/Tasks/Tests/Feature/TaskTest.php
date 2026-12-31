@@ -169,6 +169,20 @@ class TaskTest extends TestCase
         $this->getJson('/api/v1/tasks?status=bogus')->assertUnprocessable();
     }
 
+    public function test_goal_steps_can_be_listed_for_a_year(): void
+    {
+        $goal = Goal::factory()->for($this->user)->create();
+        Task::factory()->for($this->user)->create(['title' => 'Step in 2027', 'goal_id' => $goal->id, 'due_date' => '2027-03-31']);
+        Task::factory()->for($this->user)->create(['title' => 'Step in 2028', 'goal_id' => $goal->id, 'due_date' => '2028-01-15']);
+        Task::factory()->for($this->user)->create(['title' => 'Loose task in 2027', 'due_date' => '2027-05-01']);
+
+        $this->getJson('/api/v1/tasks?year=2027&has_goal=true')
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.title', 'Step in 2027');
+        $this->getJson('/api/v1/tasks?year=2027')->assertJsonCount(2, 'data');
+        $this->getJson('/api/v1/tasks?year=27')->assertUnprocessable();
+    }
+
     public function test_search_wildcards_match_only_themselves(): void
     {
         Task::factory()->for($this->user)->create(['title' => 'Grow savings 10% this year']);
