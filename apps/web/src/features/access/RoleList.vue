@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { api, errorMessage } from '@focus/api-client';
 import type { Role } from '@focus/types';
+import { areasOf } from './permissions';
 
 const auth = useAuthStore();
 const toast = useToast();
@@ -43,17 +44,52 @@ onMounted(run);
             >New role</Button
         >
         <ErrorState v-if="error" :message="error" @retry="run" />
-        <div v-else-if="!data" class="grid gap-6 md:grid-cols-2"><Skeleton v-for="n in 3" :key="n" class="h-40" /></div>
-        <ul v-else class="grid gap-6 md:grid-cols-2" :class="loading && 'opacity-60'">
+        <div v-else-if="!data" class="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+            <Skeleton v-for="n in 3" :key="n" class="h-40" />
+        </div>
+        <ul v-else class="grid gap-6 md:grid-cols-2 xl:grid-cols-3" :class="loading && 'opacity-60'">
             <li v-for="role in data.roles" :key="role.id">
                 <Card class="flex h-full flex-col gap-4">
-                    <CardHeader :title="role.name" icon="shield-user" :subtitle="role.description ?? undefined" />
-                    <div class="flex flex-wrap items-center gap-2">
-                        <Badge>{{ role.users_count }} {{ role.users_count === 1 ? 'person' : 'people' }}</Badge>
-                        <Badge>{{ role.permissions.length }} of {{ total }} permissions</Badge>
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex min-w-0 items-center gap-3">
+                            <span
+                                class="inline-flex size-(--control-md) shrink-0 items-center justify-center rounded-full bg-surface-raised text-highlight-fg"
+                            >
+                                <Icon name="shield-user" size="md" />
+                            </span>
+                            <div class="flex min-w-0 flex-col">
+                                <h3 class="truncate font-display text-lead font-medium text-fg">{{ role.name }}</h3>
+                                <span class="flex items-center gap-1 text-caption text-fg-muted">
+                                    <Icon name="users" />
+                                    {{ role.users_count }} {{ role.users_count === 1 ? 'person' : 'people' }}
+                                </span>
+                            </div>
+                        </div>
                         <Badge v-if="role.key" variant="outline">Built in</Badge>
                     </div>
-                    <div class="mt-auto flex flex-wrap gap-2">
+                    <Text v-if="role.description" tone="muted" class="line-clamp-2">{{ role.description }}</Text>
+                    <div class="flex flex-col gap-2">
+                        <div class="flex items-baseline justify-between gap-2 text-caption">
+                            <span class="text-fg-muted">Permissions</span>
+                            <span class="font-semibold text-fg tabular"
+                                >{{ role.permissions.length }} of {{ total }}</span
+                            >
+                        </div>
+                        <ProgressBar
+                            :value="total ? (role.permissions.length / total) * 100 : 0"
+                            :label="`${role.name}: ${role.permissions.length} of ${total} permissions`"
+                        />
+                    </div>
+                    <ul
+                        v-if="areasOf(role.permissions, data.groups).length"
+                        class="flex flex-wrap gap-1"
+                        aria-label="Areas"
+                    >
+                        <li v-for="area in areasOf(role.permissions, data.groups)" :key="area">
+                            <Badge>{{ area }}</Badge>
+                        </li>
+                    </ul>
+                    <div class="mt-auto flex flex-wrap gap-2 border-t border-border pt-4">
                         <Button
                             variant="outline"
                             size="sm"
@@ -76,7 +112,7 @@ onMounted(run);
             </li>
         </ul>
 
-        <RoleFormDialog
+        <RoleFormSheet
             v-model:open="formOpen"
             :role="current"
             :groups="data?.groups ?? []"
