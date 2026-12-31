@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { api, errorMessage } from '@focus/api-client';
 import type { Currency, FinancialGoal } from '@focus/types';
-import type { MenuItem } from '@focus/ui';
-import { daysUntil, formatDate } from '@/lib/dates';
+import type { MenuItem, ProgressTileFact } from '@focus/ui';
+import { planningYear } from '@focus/ui';
+import { daysUntil, formatDate, todayIso } from '@/lib/dates';
+import { savingsTimelineRows } from '@/features/accounting/savingsTimeline';
 import { useAccountingLists } from '@/features/accounting/useAccounting';
 import { formatMoney, goalKindIcons, goalKindLabels, goalPercent } from '@/features/accounting/money';
 
@@ -11,6 +13,13 @@ const lists = useAccountingLists();
 const showArchived = ref(false);
 const { data, loading, error, run } = useAsync((signal) => api.accounting.goals.list({ archived: true }, { signal }));
 
+const layout = useViewMode('money-goals');
+const layoutOptions = viewModeOptions
+    .filter((option) => option.value === 'grid')
+    .concat({ value: 'timeline', label: 'Timeline view', icon: 'calendar-range' });
+const today = todayIso();
+const year = ref(planningYear(today));
+const timelineRows = computed(() => savingsTimelineRows(data.value ?? [], year.value, today));
 const goals = computed(() => (data.value ?? []).filter((g) => showArchived.value || !g.archived));
 const archivedCount = computed(() => (data.value ?? []).filter((g) => g.archived).length);
 const currencies = computed(() => [...new Set(lists.accounts.value.map((a) => a.currency))].sort() as Currency[]);
@@ -61,7 +70,7 @@ function caption(goal: FinancialGoal): string {
     return [goalKindLabels[goal.kind], goal.account?.name, goal.archived && 'archived'].filter(Boolean).join(' · ');
 }
 
-function facts(goal: FinancialGoal): [{ label: string; value: string }, { label: string; value: string }] {
+function facts(goal: FinancialGoal): [ProgressTileFact, ProgressTileFact] {
     return [
         {
             label: goal.achieved ? 'Target' : 'Still to save',
@@ -164,8 +173,27 @@ onMounted(() => Promise.all([run(), lists.load()]));
                 />
             </StatGrid>
 
-            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                <GoalTile
+            <div class="flex justify-end">
+                <SegmentedControl v-model="layout" label="Layout" :options="layoutOptions" icon-only size="sm" />
+            </div>
+
+            <QuarterTimeline
+                v-if="layout === 'timeline'"
+                v-model:year="year"
+                :rows="timelineRows"
+                :today="today"
+                name-label="Savings goal"
+            >
+                <template v-if="!timelineRows.length" #status>
+                    <EmptyState
+                        icon="calendar-range"
+                        :title="`No savings goals in ${year}`"
+                        message="Give a savings goal a target date to plan it across the year."
+                    />
+                </template>
+            </QuarterTimeline>
+            <div v-else class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <ProgressTile
                     v-for="goal in goals"
                     :id="`goal-${goal.id}`"
                     :key="goal.id"
@@ -197,7 +225,7 @@ onMounted(() => Promise.all([run(), lists.load()]));
                         :to="{ name: 'transactions', query: { account: goal.account.id } }"
                         >{{ goal.account.name }} transactions</Button
                     >
-                </GoalTile>
+                </ProgressTile>
             </div>
             <div v-if="archivedCount" class="flex items-center gap-3">
                 <Switch v-model="showArchived" label="Show archived goals" />

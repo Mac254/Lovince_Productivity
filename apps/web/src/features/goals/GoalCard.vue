@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { Goal } from '@focus/types';
-import type { MenuItem } from '@focus/ui';
+import type { MenuItem, ProgressTileFact } from '@focus/ui';
 import { formatDate } from '@/lib/dates';
 import { goalStatusLabels, goalTimeframeLabels } from '@/lib/labels';
 import { toneText } from '@/lib/tones';
-import { goalSpan } from './timeline';
+import { quarterSpan } from '@focus/ui';
 
 const props = defineProps<{ goal: Goal }>();
 const emit = defineEmits<{ edit: [goal: Goal]; delete: [goal: Goal] }>();
@@ -20,20 +20,20 @@ const caption = computed(() =>
         .join(' · '),
 );
 
-const facts = computed<[{ label: string; value: string }, { label: string; value: string }]>(() => {
+const facts = computed<[ProgressTileFact, ProgressTileFact]>(() => {
     const { tasks_count: total, completed_tasks_count: done, target_date: target } = props.goal;
     return [
         { label: 'Steps left', value: total ? String(total - done) : '—' },
         {
             label: target ? `By ${formatDate(target, { day: 'numeric', month: 'short', year: 'numeric' })}` : 'No date',
-            value: goalSpan(props.goal) ?? '—',
+            value: quarterSpan(props.goal.start_date, props.goal.target_date) ?? '—',
         },
     ];
 });
 </script>
 
 <template>
-    <GoalTile
+    <ProgressTile
         :id="`goal-${goal.id}`"
         :title="goal.title"
         :to="{ name: 'goal-detail', params: { id: goal.id } }"
@@ -54,5 +54,5 @@ const facts = computed<[{ label: string; value: string }, { label: string; value
         <Button variant="ghost" size="sm" icon-end="arrow-right" :to="{ name: 'goal-detail', params: { id: goal.id } }"
             >Open goal</Button
         >
-    </GoalTile>
+    </ProgressTile>
 </template>
