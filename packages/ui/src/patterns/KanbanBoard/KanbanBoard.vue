@@ -24,8 +24,10 @@ function end(): void {
     over.value = null;
 }
 
+const locked = (column: string) => props.columns.find((entry) => entry.id === column)?.locked ?? false;
+
 function enter(event: DragEvent, column: string): void {
-    if (!dragging.value) return;
+    if (!dragging.value || locked(column)) return;
     event.preventDefault();
     over.value = column;
 }
@@ -33,12 +35,12 @@ function enter(event: DragEvent, column: string): void {
 function drop(column: string): void {
     const moving = dragging.value;
     end();
-    if (moving && moving.from !== column) emit('move', moving.item, column);
+    if (moving && moving.from !== column && !locked(column)) emit('move', moving.item, column);
 }
 
 function moveMenu(item: T, from: string): MenuItem[] {
     return props.columns
-        .filter((column) => column.id !== from)
+        .filter((column) => column.id !== from && !column.locked)
         .map((column) => ({ label: `Move to ${column.title}`, onSelect: () => emit('move', item, column.id) }));
 }
 </script>
@@ -75,7 +77,12 @@ function moveMenu(item: T, from: string): MenuItem[] {
                     @dragend="end"
                 >
                     <div class="min-w-0 flex-1"><slot name="card" :item="item" :column="column" /></div>
-                    <DropdownMenu :items="moveMenu(item, column.id)" :label="`Move ${item.title}`" size="sm" />
+                    <DropdownMenu
+                        v-if="moveMenu(item, column.id).length"
+                        :items="moveMenu(item, column.id)"
+                        :label="`Move ${item.title}`"
+                        size="sm"
+                    />
                 </li>
             </ul>
             <Text v-if="!column.items.length" role="caption" tone="muted" class="px-1 py-4 text-center">

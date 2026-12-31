@@ -41,4 +41,15 @@ describe('KanbanBoard', () => {
         await wrapper.findAll('section')[0]!.trigger('drop');
         expect(wrapper.emitted('move')).toBeUndefined();
     });
+
+    it('refuses drops on a locked column and leaves it out of the move menu', async () => {
+        const wrapper = mount(KanbanBoard, {
+            props: { columns: [columns[0]!, { ...columns[1]!, locked: true }], label: 'Board' },
+            slots: { card: '<template #card="{ item }">{{ item.title }}</template>' },
+        });
+        await wrapper.find('li[draggable="true"]').trigger('dragstart', { dataTransfer: { setData: () => undefined } });
+        await wrapper.findAll('section')[1]!.trigger('drop');
+        expect(wrapper.emitted('move')).toBeUndefined();
+        expect(wrapper.find('li [aria-label^="Move"]').exists()).toBe(false);
+    });
 });

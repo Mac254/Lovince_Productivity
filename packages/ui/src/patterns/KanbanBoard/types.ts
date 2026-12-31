@@ -6,4 +6,5 @@ export interface KanbanColumn<T> {
     tone?: BadgeTone;
     items: T[];
     more?: string;
+    locked?: boolean;
 }
