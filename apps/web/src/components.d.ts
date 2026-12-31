@@ -80,6 +80,7 @@ declare module 'vue' {
     GoalFormDialog: typeof import('./features/goals/GoalFormDialog.vue')['default']
     GoalProgressList: typeof import('./features/dashboard/GoalProgressList.vue')['default']
     GoalTable: typeof import('./features/goals/GoalTable.vue')['default']
+    GoalTimeline: typeof import('./features/goals/GoalTimeline.vue')['default']
     Heading: typeof import('@focus/ui')['Heading']
     Icon: typeof import('@focus/ui')['Icon']
     IconButton: typeof import('@focus/ui')['IconButton']
