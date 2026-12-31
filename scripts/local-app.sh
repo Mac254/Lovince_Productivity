@@ -21,6 +21,7 @@ URL="http://localhost:$PORT"
 UNIT_DIR="$HOME/.config/systemd/user"
 DESKTOP_FILE="$HOME/.local/share/applications/focus.desktop"
 AUTOSTART_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/focus.desktop"
+BROWSER_PROFILE="${XDG_DATA_HOME:-$HOME/.local/share}/lovincetracker/browser"
 APP_UNIT="focus-app.service"
 SCHEDULER_UNIT="focus-scheduler.service"
 QUEUE_UNIT="focus-queue.service"
@@ -159,11 +160,10 @@ WantedBy=default.target
 UNIT
 }
 
-# An app-style window in a Chromium browser if there is one, else the default browser.
 browser_cmd() {
     for browser in brave-browser google-chrome chromium chromium-browser microsoft-edge; do
         if command -v "$browser" >/dev/null; then
-            echo "$browser --app=$URL --class=LovinceTracker"
+            echo "$browser --user-data-dir=$BROWSER_PROFILE --no-first-run --no-default-browser-check --app=$URL --class=LovinceTracker"
             return
         fi
     done
