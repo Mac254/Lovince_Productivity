@@ -125,7 +125,7 @@ declare module 'vue' {
     ReviewTaskList: typeof import('./features/reviews/ReviewTaskList.vue')['default']
     RoadmapCard: typeof import('./features/roadmap/RoadmapCard.vue')['default']
     RoadmapItemDialog: typeof import('./features/roadmap/RoadmapItemDialog.vue')['default']
-    RoleFormDialog: typeof import('./features/access/RoleFormDialog.vue')['default']
+    RoleFormSheet: typeof import('./features/access/RoleFormSheet.vue')['default']
     RoleList: typeof import('./features/access/RoleList.vue')['default']
     RollingDigits: typeof import('./features/clock/RollingDigits.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
