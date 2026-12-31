@@ -1,6 +1,7 @@
 import type { HttpClient } from '../client/createHttpClient';
 import type {
     AccessEvent,
+    AccessEventDetail,
     AccountStatus,
     ActivityFilters,
     ManagedUser,
@@ -93,6 +94,10 @@ export function accessEndpoints(http: HttpClient) {
         async activity(filters: ActivityFilters = {}, options: RequestOptions = {}): Promise<Paginated<AccessEvent>> {
             const { data } = await http.get<Paginated<AccessEvent>>('/admin/activity', { params: filters, ...options });
             return data;
+        },
+        async activityEntry(id: number, options: RequestOptions = {}): Promise<AccessEventDetail> {
+            const { data } = await http.get<Resource<AccessEventDetail>>(`/admin/activity/${id}`, options);
+            return data.data;
         },
         async usage(
             filters: Omit<ActivityFilters, 'type'> = {},

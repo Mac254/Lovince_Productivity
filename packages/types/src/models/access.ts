@@ -86,7 +86,7 @@ export interface UserProfile {
     sessions: UserSession[] | null;
 }
 
-export const ACTIVITY_TYPES = ['sign-ins', 'accounts', 'roles'] as const;
+export const ACTIVITY_TYPES = ['sign-ins', 'accounts', 'roles', 'usage'] as const;
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];
 
 export interface ActivityFilters {
@@ -98,7 +98,7 @@ export interface ActivityFilters {
 
 export interface ResourceUse {
     id: number;
-    user: { id: number; name: string; email: string };
+    user: { id: number | null; name: string | null; email: string | null };
     area: string;
     ip: string;
     device: string;
@@ -116,5 +116,13 @@ export interface AccessEvent {
     device: string | null;
     subject: string | null;
     details: Record<string, string | string[] | null> | null;
+    views: number | null;
+    changes: number | null;
     created_at: string;
+}
+
+export interface AccessEventDetail extends AccessEvent {
+    actor_user: { id: number; name: string; email: string } | null;
+    user: { id: number; name: string; email: string } | null;
+    updated_at: string | null;
 }

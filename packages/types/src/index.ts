@@ -5,6 +5,7 @@ export { ACCOUNT_STATUSES, ACTIVITY_TYPES, REGISTRATION_MODES } from './models/a
 export type {
     Access,
     AccessEvent,
+    AccessEventDetail,
     AccountStatus,
     ActivityFilters,
     ActivityType,

@@ -29,6 +29,7 @@ export const activityTypeLabels: Record<ActivityType, string> = {
     'sign-ins': 'Sign-ins',
     accounts: 'Accounts',
     roles: 'Roles and sign-ups',
+    usage: 'Resource use',
 };
 
 export const actionTone = (action: string): BadgeTone => {
@@ -57,13 +58,16 @@ const actions: Record<string, string> = {
     'role.updated': 'Role changed',
     'role.deleted': 'Role deleted',
     'registration.changed': 'Sign-ups changed',
+    usage: 'Used',
 };
 
 export const actionLabel = (action: string) => actions[action] ?? action.replace(/[._]/g, ' ');
 
 const count = (value: unknown) => (Array.isArray(value) ? value.length : 0);
 
-export function eventDetail({ action, details }: AccessEvent): string {
+export function eventDetail({ action, details, views, changes }: AccessEvent): string {
+    if (action === 'usage')
+        return `${views ?? 0} ${views === 1 ? 'view' : 'views'}, ${changes ?? 0} ${changes === 1 ? 'change' : 'changes'}`;
     if (!details) return '';
     if (action === 'registration.changed') {
         const name = (mode: unknown) => registrationLabels[mode as RegistrationMode] ?? String(mode);
