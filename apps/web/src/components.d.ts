@@ -134,6 +134,7 @@ declare module 'vue' {
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     RoutineStrip: typeof import('./features/tasks/RoutineStrip.vue')['default']
+    SavingsGoalBoardCard: typeof import('./features/accounting/SavingsGoalBoardCard.vue')['default']
     ScheduleBalance: typeof import('./features/planner/ScheduleBalance.vue')['default']
     ScheduleCalendar: typeof import('./features/planner/ScheduleCalendar.vue')['default']
     ScheduleCard: typeof import('./features/planner/ScheduleCard.vue')['default']

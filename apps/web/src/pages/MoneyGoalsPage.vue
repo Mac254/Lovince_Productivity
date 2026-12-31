@@ -4,6 +4,7 @@ import type { Currency, FinancialGoal } from '@focus/types';
 import type { MenuItem, ProgressTileFact } from '@focus/ui';
 import { planningYear } from '@focus/ui';
 import { daysUntil, formatDate, todayIso } from '@/lib/dates';
+import { savingsBoardColumns, type SavingsBoardItem } from '@/features/accounting/savingsBoard';
 import { savingsTimelineRows } from '@/features/accounting/savingsTimeline';
 import { useAccountingLists } from '@/features/accounting/useAccounting';
 import { formatMoney, goalKindIcons, goalKindLabels, goalPercent } from '@/features/accounting/money';
@@ -16,7 +17,17 @@ const { data, loading, error, run } = useAsync((signal) => api.accounting.goals.
 const layout = useViewMode('money-goals');
 const layoutOptions = viewModeOptions
     .filter((option) => option.value === 'grid')
-    .concat({ value: 'timeline', label: 'Timeline view', icon: 'calendar-range' });
+    .concat(
+        { value: 'timeline', label: 'Timeline view', icon: 'calendar-range' },
+        { value: 'board', label: 'Board view', icon: 'dashboard' },
+    );
+const boardColumns = computed(() => savingsBoardColumns(data.value ?? []));
+
+function moveOnBoard({ goal }: SavingsBoardItem, column: string): void {
+    if (column === 'archived') void setArchived(goal, true);
+    else if (goal.archived) void setArchived(goal, false);
+    else toast.info(`“${goal.name}” has reached its target, so it stays in Reached.`);
+}
 const today = todayIso();
 const year = ref(planningYear(today));
 const timelineRows = computed(() => savingsTimelineRows(data.value ?? [], year.value, today));
@@ -192,6 +203,15 @@ onMounted(() => Promise.all([run(), lists.load()]));
                     />
                 </template>
             </QuarterTimeline>
+            <KanbanBoard
+                v-else-if="layout === 'board'"
+                :columns="boardColumns"
+                label="Savings goals by state"
+                empty="No goals"
+                @move="moveOnBoard"
+            >
+                <template #card="{ item }"><SavingsGoalBoardCard :goal="item.goal" /></template>
+            </KanbanBoard>
             <div v-else class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 <ProgressTile
                     v-for="goal in goals"
@@ -227,7 +247,7 @@ onMounted(() => Promise.all([run(), lists.load()]));
                     >
                 </ProgressTile>
             </div>
-            <div v-if="archivedCount" class="flex items-center gap-3">
+            <div v-if="archivedCount && layout !== 'board'" class="flex items-center gap-3">
                 <Switch v-model="showArchived" label="Show archived goals" />
                 <Text as="span" tone="muted">Show {{ archivedCount }} archived</Text>
             </div>
