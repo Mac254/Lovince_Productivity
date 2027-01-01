@@ -1,9 +1,11 @@
 <?php
 
+use App\Modules\Access\Http\Middleware\BindSessionToAddress;
 use App\Modules\Access\Http\Middleware\RecordUsage;
 use App\Modules\Auth\Http\Middleware\EnsureAccountMayContinue;
 use App\Modules\Auth\Http\Middleware\RenewRememberedLogin;
 use App\Shared\Http\Middleware\LogApiRequests;
+use App\Shared\Http\Middleware\ScopeRowsToOwner;
 use App\Shared\Http\Middleware\SecurityHeaders;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
@@ -22,8 +24,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withBroadcasting(__DIR__.'/../routes/channels.php', ['prefix' => 'api', 'middleware' => ['api', 'auth:sanctum']])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
-        $middleware->appendToGroup('api', [LogApiRequests::class, RenewRememberedLogin::class, EnsureAccountMayContinue::class, RecordUsage::class]);
-        $middleware->appendToPriorityList(AuthenticatesRequests::class, EnsureAccountMayContinue::class);
+        $middleware->appendToGroup('api', [LogApiRequests::class, 'throttle:per-ip', RenewRememberedLogin::class, BindSessionToAddress::class, EnsureAccountMayContinue::class, ScopeRowsToOwner::class, RecordUsage::class]);
+        $middleware->appendToPriorityList(AuthenticatesRequests::class, BindSessionToAddress::class);
+        $middleware->appendToPriorityList(BindSessionToAddress::class, EnsureAccountMayContinue::class);
+        $middleware->appendToPriorityList(EnsureAccountMayContinue::class, ScopeRowsToOwner::class);
         $middleware->append(SecurityHeaders::class);
         $middleware->redirectGuestsTo(fn (Request $request) => $request->expectsJson() ? null : '/login');
     })

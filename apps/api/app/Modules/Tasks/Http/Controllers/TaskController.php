@@ -106,9 +106,6 @@ class TaskController extends Controller
         return TaskResource::make($task->load(Task::RELATIONS)->loadSum('notes', 'minutes')->loadChecklistCounts());
     }
 
-    /**
-     * Brings open tasks the user picked onto today's plan, typically after a missed day.
-     */
     public function moveToToday(MoveTasksToTodayRequest $request): JsonResponse
     {
         $today = today()->toDateString();
@@ -134,24 +131,18 @@ class TaskController extends Controller
     {
         Gate::authorize('delete', $task);
 
-        // The task, its work log and the reports that listed it change together or not at all.
         DB::transaction(fn () => $task->delete());
 
         return response()->noContent();
     }
 
-    /**
-     * Default ordering surfaces open work first, then the nearest deadlines.
-     *
-     * @param  Builder<Task>  $query
-     */
     private function applySort(Builder $query, ?string $sort, ?string $direction): void
     {
         $direction = $direction === 'desc' ? 'desc' : 'asc';
 
         if ($sort === 'priority') {
             $query->orderByPriority();
-        } elseif ($sort !== null) {
+        } elseif (in_array($sort, IndexTaskRequest::SORTS, true)) {
             $query->orderBy($sort, $direction);
         } else {
             $closed = collect([TaskStatus::Completed, TaskStatus::Cancelled])

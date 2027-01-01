@@ -6,6 +6,7 @@ use App\Modules\Accounting\Database\Factories\FinancialAccountFactory;
 use App\Modules\Accounting\Enums\AccountType;
 use App\Modules\Accounting\Enums\TransactionStatus;
 use App\Modules\Users\Models\User;
+use App\Shared\Database\OwnedByUser;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -30,6 +31,8 @@ class FinancialAccount extends Model
 {
     /** @use HasFactory<FinancialAccountFactory> */
     use HasFactory;
+
+    use OwnedByUser;
 
     protected function casts(): array
     {

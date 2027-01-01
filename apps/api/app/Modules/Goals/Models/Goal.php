@@ -8,6 +8,7 @@ use App\Modules\Goals\Enums\GoalStatus;
 use App\Modules\Goals\Enums\GoalTimeframe;
 use App\Modules\Goals\Enums\GoalTone;
 use App\Modules\Users\Models\User;
+use App\Shared\Database\OwnedByUser;
 use App\Shared\Support\ActivityObserver;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -24,6 +25,8 @@ class Goal extends Model
 {
     /** @use HasFactory<GoalFactory> */
     use HasFactory;
+
+    use OwnedByUser;
 
     protected function casts(): array
     {

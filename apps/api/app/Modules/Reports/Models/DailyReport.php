@@ -3,6 +3,7 @@
 namespace App\Modules\Reports\Models;
 
 use App\Modules\Users\Models\User;
+use App\Shared\Database\OwnedByUser;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -17,6 +18,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class DailyReport extends Model
 {
+    use OwnedByUser;
+
     protected function casts(): array
     {
         return [

@@ -11,6 +11,7 @@ use App\Modules\Tasks\Enums\TaskRecurrence;
 use App\Modules\Tasks\Enums\TaskStatus;
 use App\Modules\Tasks\Observers\TaskObserver;
 use App\Modules\Users\Models\User;
+use App\Shared\Database\OwnedByUser;
 use App\Shared\Support\ActivityObserver;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -29,6 +30,8 @@ class Task extends Model
 {
     /** @use HasFactory<TaskFactory> */
     use HasFactory;
+
+    use OwnedByUser;
 
     /** Relations every task response carries. */
     public const RELATIONS = ['goal:id,title,tone', 'type:id,name,tone'];

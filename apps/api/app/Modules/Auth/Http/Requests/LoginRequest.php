@@ -6,6 +6,7 @@ use App\Modules\Users\Enums\AccountStatus;
 use App\Modules\Users\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -13,10 +14,6 @@ use Illuminate\Validation\ValidationException;
 
 class LoginRequest extends FormRequest
 {
-    private const MAX_ATTEMPTS = 5;
-
-    private const MAX_ACCOUNT_ATTEMPTS = 20;
-
     public function rules(): array
     {
         return [
@@ -47,8 +44,9 @@ class LoginRequest extends FormRequest
         };
 
         if (! Auth::guard('web')->attemptWhen($credentials, $active, $this->boolean('remember'))) {
-            RateLimiter::hit($this->throttleKey(), 60);
-            RateLimiter::hit($this->accountKey(), 3600);
+            foreach ($this->failureKeys() as $key => $rule) {
+                RateLimiter::hit($key, $rule['seconds']);
+            }
 
             throw ValidationException::withMessages([
                 'email' => match ($status) {
@@ -65,26 +63,34 @@ class LoginRequest extends FormRequest
 
     private function ensureIsNotRateLimited(): void
     {
-        $key = match (true) {
-            RateLimiter::tooManyAttempts($this->throttleKey(), self::MAX_ATTEMPTS) => $this->throttleKey(),
-            RateLimiter::tooManyAttempts($this->accountKey(), self::MAX_ACCOUNT_ATTEMPTS) => $this->accountKey(),
-            default => null,
-        };
+        $key = collect($this->failureKeys())
+            ->search(fn (array $rule, string $key) => RateLimiter::tooManyAttempts($key, $rule['attempts']));
 
-        if ($key === null) {
+        if ($key === false) {
             return;
         }
 
         event(new Lockout($this));
 
         $seconds = RateLimiter::availableIn($key);
+        $message = __('auth.throttle', ['seconds' => $seconds, 'minutes' => ceil($seconds / 60)]);
 
-        throw ValidationException::withMessages([
-            'email' => __('auth.throttle', [
-                'seconds' => $seconds,
-                'minutes' => ceil($seconds / 60),
-            ]),
-        ])->status(429);
+        throw new HttpResponseException(response()->json(
+            ['message' => $message, 'errors' => ['email' => [$message]]],
+            429,
+            ['Retry-After' => $seconds],
+        ));
+    }
+
+    private function failureKeys(): array
+    {
+        $rules = config('protection.failed_logins');
+
+        return [
+            $this->throttleKey() => $rules['per_email_and_ip'],
+            'login-ip:'.$this->ip() => $rules['per_ip'],
+            $this->accountKey() => $rules['per_account'],
+        ];
     }
 
     private function throttleKey(): string

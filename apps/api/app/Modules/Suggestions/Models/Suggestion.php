@@ -7,6 +7,7 @@ use App\Modules\Suggestions\Enums\SuggestionSource;
 use App\Modules\Suggestions\Enums\SuggestionStatus;
 use App\Modules\Tasks\Models\Task;
 use App\Modules\Users\Models\User;
+use App\Shared\Database\OwnedByUser;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['source', 'key', 'title', 'body', 'category', 'status', 'action', 'task_id'])]
 class Suggestion extends Model
 {
+    use OwnedByUser;
+
     protected $attributes = ['status' => 'new'];
 
     protected static function booted(): void

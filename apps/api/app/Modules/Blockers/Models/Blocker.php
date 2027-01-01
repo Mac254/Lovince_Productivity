@@ -6,6 +6,7 @@ use App\Modules\Blockers\Database\Factories\BlockerFactory;
 use App\Modules\Blockers\Enums\BlockerStatus;
 use App\Modules\Tasks\Models\Task;
 use App\Modules\Users\Models\User;
+use App\Shared\Database\OwnedByUser;
 use App\Shared\Support\ActivityObserver;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -22,6 +23,8 @@ class Blocker extends Model
 {
     /** @use HasFactory<BlockerFactory> */
     use HasFactory;
+
+    use OwnedByUser;
 
     protected $attributes = ['status' => 'open'];
 

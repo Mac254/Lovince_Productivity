@@ -7,6 +7,7 @@ use App\Modules\Goals\Models\Goal;
 use App\Modules\Roadmap\Database\Factories\RoadmapItemFactory;
 use App\Modules\Roadmap\Enums\RoadmapStage;
 use App\Modules\Users\Models\User;
+use App\Shared\Database\OwnedByUser;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -19,6 +20,8 @@ class RoadmapItem extends Model
 {
     /** @use HasFactory<RoadmapItemFactory> */
     use HasFactory;
+
+    use OwnedByUser;
 
     protected $attributes = [
         'stage' => 'next',

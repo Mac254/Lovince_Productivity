@@ -3,6 +3,7 @@
 namespace App\Modules\Access\Listeners;
 
 use App\Modules\Access\Models\AccessEvent;
+use App\Modules\Access\Support\SessionAddress;
 use App\Modules\Users\Events\PasswordChanged;
 use App\Modules\Users\Models\User;
 use Illuminate\Auth\Events\Failed;
@@ -16,6 +17,7 @@ class RecordSignIns
 
     public function handleLogin(Login $event): void
     {
+        SessionAddress::bind(request());
         AccessEvent::record($event->user, 'auth.signed_in', $event->user);
     }
 

@@ -7,6 +7,7 @@ use App\Modules\Goals\Models\Goal;
 use App\Modules\Suggestions\Enums\SuggestionCategory;
 use App\Modules\Tasks\Models\Task;
 use App\Modules\Users\Models\User;
+use App\Shared\Database\OwnedByUser;
 use App\Shared\Support\ActivityObserver;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -22,6 +23,8 @@ class Achievement extends Model
 {
     /** @use HasFactory<AchievementFactory> */
     use HasFactory;
+
+    use OwnedByUser;
 
     protected function casts(): array
     {

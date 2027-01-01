@@ -7,6 +7,7 @@ use App\Modules\Accounting\Enums\TransactionDirection;
 use App\Modules\Accounting\Enums\TransactionStatus;
 use App\Modules\Accounting\Enums\TransactionType;
 use App\Modules\Users\Models\User;
+use App\Shared\Database\OwnedByUser;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -25,6 +26,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Table('accounting_recurring_transactions')]
 class RecurringTransaction extends Model
 {
+    use OwnedByUser;
+
     /** The kinds of money that repeat; refunds and adjustments are one-offs. */
     public const TYPES = [TransactionType::Income, TransactionType::Expense, TransactionType::Transfer, TransactionType::Interest, TransactionType::Fee];
 

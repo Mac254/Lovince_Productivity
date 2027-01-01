@@ -33,7 +33,7 @@ export const activityTypeLabels: Record<ActivityType, string> = {
 };
 
 export const actionTone = (action: string): BadgeTone => {
-    if (/failed|locked_out|deleted|suspended/.test(action)) return 'danger';
+    if (/failed|locked_out|blocked|rate_limited|ip_changed|deleted|suspended/.test(action)) return 'danger';
     return /created|approved|restored|registered|signed_in/.test(action) ? 'success' : 'neutral';
 };
 
@@ -42,6 +42,9 @@ const actions: Record<string, string> = {
     'auth.signed_out': 'Signed out',
     'auth.failed': 'Wrong password or email',
     'auth.locked_out': 'Too many sign-in attempts',
+    'auth.blocked_client': 'Automated client blocked',
+    'auth.rate_limited': 'Too many requests',
+    'auth.ip_changed': 'Signed out: sign-in used from another network',
     'auth.password_changed': 'Changed their password',
     'user.registered': 'Signed up',
     'user.created': 'Account created',
@@ -75,6 +78,9 @@ export function eventDetail({ action, details, views, changes }: AccessEvent): s
     }
     if (action === 'user.role_changed') return `${details.from ?? 'No role'} to ${details.to}`;
     if (action === 'user.updated') return [details.fields].flat().join(' and ');
+    if (action === 'auth.ip_changed') return `${details.from} to ${details.to}`;
+    if (action === 'auth.blocked_client') return `${details.reason} on ${details.path}`;
+    if (action === 'auth.rate_limited') return `${details.limit} limit on ${details.path}`;
     if (action === 'role.updated') {
         return (
             [

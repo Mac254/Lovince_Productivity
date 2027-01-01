@@ -5,6 +5,7 @@ namespace App\Modules\Tasks\Models;
 use App\Modules\Tasks\Database\Factories\TaskNoteFactory;
 use App\Modules\Tasks\Observers\TaskNoteObserver;
 use App\Modules\Users\Models\User;
+use App\Shared\Database\OwnedByUser;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -22,6 +23,8 @@ class TaskNote extends Model
 {
     /** @use HasFactory<TaskNoteFactory> */
     use HasFactory;
+
+    use OwnedByUser;
 
     protected function casts(): array
     {

@@ -5,6 +5,7 @@ namespace App\Modules\Accounting\Models;
 use App\Modules\Accounting\Database\Factories\CategoryFactory;
 use App\Modules\Accounting\Enums\CategoryKind;
 use App\Modules\Users\Models\User;
+use App\Shared\Database\OwnedByUser;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -19,6 +20,8 @@ class Category extends Model
 {
     /** @use HasFactory<CategoryFactory> */
     use HasFactory;
+
+    use OwnedByUser;
 
     protected function casts(): array
     {

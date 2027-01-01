@@ -6,6 +6,7 @@ use App\Modules\Accounting\Enums\TransactionDirection;
 use App\Modules\Accounting\Enums\TransactionStatus;
 use App\Modules\Accounting\Enums\TransactionType;
 use App\Modules\Users\Models\User;
+use App\Shared\Database\OwnedByUser;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
@@ -24,6 +25,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 #[Table('accounting_transactions')]
 class Transaction extends Model
 {
+    use OwnedByUser;
+
     public const RELATIONS = ['account:id,name,type,currency', 'toAccount:id,name,type,currency', 'category:id,name,kind', 'reversal:id,reversal_of_id'];
 
     /** The fields whose change alters the ledger. */

@@ -5,6 +5,7 @@ namespace App\Modules\Tasks\Models;
 use App\Modules\Goals\Enums\GoalTone;
 use App\Modules\Tasks\Database\Factories\TaskTypeFactory;
 use App\Modules\Users\Models\User;
+use App\Shared\Database\OwnedByUser;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -21,6 +22,8 @@ class TaskType extends Model
 {
     /** @use HasFactory<TaskTypeFactory> */
     use HasFactory;
+
+    use OwnedByUser;
 
     protected $attributes = ['tone' => 'blue'];
 
