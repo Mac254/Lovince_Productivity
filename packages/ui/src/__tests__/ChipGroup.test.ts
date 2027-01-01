@@ -23,4 +23,17 @@ describe('ChipGroup', () => {
         expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['overdue']);
         expect(overdue!.attributes('aria-pressed')).toBe('true');
     });
+
+    it('keeps the chips on one scrolling line when asked', () => {
+        const options = [
+            { value: 'all', label: 'All' },
+            { value: 'overdue', label: 'Overdue' },
+        ];
+        const wrapped = mount(ChipGroup, { props: { label: 'Status', modelValue: 'all', options } });
+        const scrolling = mount(ChipGroup, { props: { label: 'Status', modelValue: 'all', options, scroll: true } });
+
+        expect(wrapped.find('[role="group"]').classes()).toContain('flex-wrap');
+        expect(scrolling.find('[role="group"]').classes()).toContain('flex-nowrap');
+        expect(scrolling.classes()).toContain('overflow-x-auto');
+    });
 });
