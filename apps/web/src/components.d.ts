@@ -205,6 +205,7 @@ declare module 'vue' {
     TransactionFormDialog: typeof import('./features/accounting/TransactionFormDialog.vue')['default']
     TransactionTable: typeof import('./features/accounting/TransactionTable.vue')['default']
     TypeBreakdownList: typeof import('./features/tasks/TypeBreakdownList.vue')['default']
+    UserActionDialogs: typeof import('./features/access/UserActionDialogs.vue')['default']
     UserFormDialog: typeof import('./features/access/UserFormDialog.vue')['default']
     UserList: typeof import('./features/access/UserList.vue')['default']
     VisuallyHidden: typeof import('@focus/ui')['VisuallyHidden']

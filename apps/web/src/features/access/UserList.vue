@@ -1,13 +1,11 @@
 <script setup lang="ts">
-import { api, errorMessage } from '@focus/api-client';
-import { ACCOUNT_STATUSES, LIMITS, type AccountStatus, type ManagedUser, type UserWithPassword } from '@focus/types';
-import type { MenuItem } from '@focus/ui';
-import { formatDate } from '@/lib/dates';
+import { api } from '@focus/api-client';
+import { ACCOUNT_STATUSES, LIMITS, type AccountStatus, type ManagedUser } from '@focus/types';
+import { formatDate, relativeTime } from '@/lib/dates';
 import { accountStatusLabels, accountStatusTones } from './labels';
+import { useUserActions } from './useUserActions';
 
 const auth = useAuthStore();
-const router = useRouter();
-const toast = useToast();
 
 const search = ref('');
 const status = ref<AccountStatus | ''>('');
@@ -28,16 +26,19 @@ const users = useAsync((signal) =>
 );
 const { data, loading, error, run } = users;
 const roles = useAsync((signal) => api.access.roles({ signal }));
-const statusOptions = ACCOUNT_STATUSES.map((value) => ({ value, label: accountStatusLabels[value] }));
 const roleOptions = computed(() => (roles.data.value?.roles ?? []).map(({ id, name }) => ({ value: id, label: name })));
 
-const formOpen = ref(false);
-const editing = ref<ManagedUser | null>(null);
-const suspending = ref<ManagedUser | null>(null);
-const resetting = ref<ManagedUser | null>(null);
-const deleting = ref<ManagedUser | null>(null);
-const issued = ref<UserWithPassword | null>(null);
-const busy = ref(false);
+const actions = useUserActions(() => void run());
+
+const counts = computed(() => data.value?.meta.counts ?? { active: 0, pending: 0, suspended: 0 });
+const total = computed(() => ACCOUNT_STATUSES.reduce((sum, value) => sum + counts.value[value], 0));
+const statusTabs = computed(() => [
+    { value: '' as const, label: `All ${total.value}` },
+    ...ACCOUNT_STATUSES.map((value) => ({
+        value,
+        label: `${value === 'pending' ? 'Waiting' : accountStatusLabels[value]} ${counts.value[value]}`,
+    })),
+]);
 
 let debounce: number | undefined;
 function refilter(): void {
@@ -62,114 +63,68 @@ function clear(): void {
     role.value = '';
 }
 
-function edit(user: ManagedUser | null): void {
-    editing.value = user;
-    formOpen.value = true;
-}
-
-async function act(work: () => Promise<unknown>, done?: string): Promise<void> {
-    busy.value = true;
-    try {
-        await work();
-        if (done) toast.success(done);
-    } catch (e) {
-        toast.error(errorMessage(e));
-    } finally {
-        busy.value = false;
-        suspending.value = null;
-        resetting.value = null;
-        void run();
-    }
-}
-
-const approve = (user: ManagedUser) =>
-    act(() => api.access.setStatus(user.id, 'active'), `${user.name} can sign in now`);
-const restore = (user: ManagedUser) =>
-    act(() => api.access.setStatus(user.id, 'active'), `${user.name} has access again`);
-const suspend = (user: ManagedUser) =>
-    act(() => api.access.setStatus(user.id, 'suspended'), `${user.name} is suspended`);
-const signOutUser = (user: ManagedUser) =>
-    act(() => api.access.signOutUser(user.id), `${user.name} is signed out everywhere`);
-const resetPassword = (user: ManagedUser) =>
-    act(async () => {
-        issued.value = await api.access.resetPassword(user.id);
-    });
-
-function menu(user: ManagedUser): MenuItem[] {
-    const view = {
-        label: 'View',
-        icon: 'eye' as const,
-        onSelect: () => void router.push({ name: 'user-detail', params: { id: user.id } }),
-    };
-    if (!user.manageable) return [view];
-    const items: (MenuItem & { needs: string; when?: boolean })[] = [
-        { label: 'Edit', icon: 'edit', needs: 'access.update_users', onSelect: () => edit(user) },
-        {
-            label: 'Reset password',
-            icon: 'key',
-            needs: 'access.reset_passwords',
-            when: user.status !== 'pending',
-            onSelect: () => (resetting.value = user),
-        },
-        {
-            label: 'Sign out everywhere',
-            icon: 'logout',
-            needs: 'access.suspend_users',
-            when: user.status === 'active',
-            onSelect: () => void signOutUser(user),
-        },
-        {
-            label: 'Suspend',
-            icon: 'forbidden',
-            needs: 'access.suspend_users',
-            when: user.status === 'active',
-            onSelect: () => (suspending.value = user),
-        },
-        {
-            label: 'Restore access',
-            icon: 'undo',
-            needs: 'access.suspend_users',
-            when: user.status === 'suspended',
-            onSelect: () => void restore(user),
-        },
-        {
-            label: 'Delete account',
-            icon: 'trash',
-            destructive: true,
-            needs: 'access.delete_users',
-            onSelect: () => (deleting.value = user),
-        },
-    ];
-    return [view, ...items.filter((item) => auth.can(item.needs) && item.when !== false)];
-}
-
-const lastSeen = (user: ManagedUser) =>
-    user.last_login_at ? formatDate(user.last_login_at, { dateStyle: 'medium' }) : 'Never';
+const lastSeen = (user: ManagedUser) => (user.last_login_at ? relativeTime(user.last_login_at) : 'Never');
+const lastSeenFull = (user: ManagedUser) =>
+    user.last_login_at ? formatDate(user.last_login_at, { dateStyle: 'medium', timeStyle: 'short' }) : undefined;
+const joined = (user: ManagedUser) => (user.created_at ? formatDate(user.created_at, { dateStyle: 'medium' }) : '—');
 </script>
 
 <template>
     <div class="flex flex-col gap-6">
-        <section aria-label="Filters" class="flex flex-wrap items-center gap-2">
-            <SearchField
-                id="user-search"
-                v-model="search"
-                label="Search people"
-                placeholder="Search by name or email"
-                :maxlength="LIMITS.search"
-                class="w-full sm:w-96"
+        <StatGrid v-if="data" label="People in numbers" class="max-md:hidden">
+            <StatCard label="People" :value="total" icon="users" emphasis hint="With an account" />
+            <StatCard
+                label="Active"
+                :value="counts.active"
+                icon="check"
+                :hint="counts.active === total ? 'Everyone can sign in' : 'Can sign in'"
             />
-            <FacetFilter v-model="status" label="Status" :options="statusOptions" />
-            <FacetFilter v-model="role" label="Role" :options="roleOptions" />
-            <Button v-if="filtered" variant="ghost" size="sm" icon-start="close" @click="clear">Clear</Button>
-            <Button v-if="auth.can('access.create_users')" icon-start="user-add" class="sm:ml-auto" @click="edit(null)"
-                >Add person</Button
-            >
-        </section>
+            <StatCard
+                label="Waiting"
+                :value="counts.pending"
+                icon="hourglass"
+                :hint="counts.pending ? 'Need your approval' : 'Nobody to approve'"
+            />
+            <StatCard
+                label="Suspended"
+                :value="counts.suspended"
+                icon="forbidden"
+                :hint="counts.suspended ? 'Can’t sign in' : 'Nobody suspended'"
+            />
+        </StatGrid>
 
-        <Alert v-if="data?.meta.counts.pending && status !== 'pending'" tone="warning" icon="hourglass">
-            {{ data.meta.counts.pending }}
-            {{ data.meta.counts.pending === 1 ? 'person is' : 'people are' }} waiting for approval.
+        <Alert v-if="counts.pending && status !== 'pending'" tone="warning" icon="hourglass">
+            <span class="flex flex-wrap items-center justify-between gap-3">
+                <span
+                    >{{ counts.pending }} {{ counts.pending === 1 ? 'person is' : 'people are' }} waiting for
+                    approval.</span
+                >
+                <Button size="sm" variant="outline" @click="status = 'pending'">Review</Button>
+            </span>
         </Alert>
+
+        <section aria-label="Filters" class="flex flex-col gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+                <SearchField
+                    id="user-search"
+                    v-model="search"
+                    label="Search people"
+                    placeholder="Search by name or email"
+                    :maxlength="LIMITS.search"
+                    class="w-full sm:w-96"
+                />
+                <FacetFilter v-model="role" label="Role" :options="roleOptions" />
+                <Button v-if="filtered" variant="ghost" size="sm" icon-start="close" @click="clear">Clear</Button>
+                <Button
+                    v-if="auth.can('access.create_users')"
+                    icon-start="user-add"
+                    class="sm:ml-auto"
+                    @click="actions.edit(null)"
+                    >Add person</Button
+                >
+            </div>
+            <ChipGroup v-model="status" label="Status" :options="statusTabs" />
+        </section>
 
         <ErrorState v-if="error" :message="error" @retry="run" />
         <Skeleton v-else-if="!data" class="h-64" />
@@ -182,6 +137,7 @@ const lastSeen = (user: ManagedUser) =>
                             <TableHead class="hidden md:table-cell">Role</TableHead>
                             <TableHead class="hidden md:table-cell">Status</TableHead>
                             <TableHead class="hidden lg:table-cell">Last sign-in</TableHead>
+                            <TableHead class="hidden xl:table-cell">Joined</TableHead>
                             <TableHead align="end"><VisuallyHidden>Actions</VisuallyHidden></TableHead>
                         </TableRow>
                     </TableHeader>
@@ -189,14 +145,16 @@ const lastSeen = (user: ManagedUser) =>
                         <TableRow v-for="user in data.data" :key="user.id">
                             <TableCell>
                                 <div class="flex min-w-0 items-center gap-3">
-                                    <Avatar :name="user.name" size="sm" class="max-sm:hidden" />
+                                    <Avatar :name="user.name" class="max-sm:hidden" />
                                     <div class="flex min-w-0 flex-col items-start gap-1">
-                                        <RouterLink
-                                            :to="{ name: 'user-detail', params: { id: user.id } }"
-                                            class="font-medium break-words underline-offset-4 hover:underline"
-                                        >
-                                            {{ user.name }}<template v-if="user.is_you"> (you)</template>
-                                        </RouterLink>
+                                        <span class="flex flex-wrap items-center gap-2">
+                                            <RouterLink
+                                                :to="{ name: 'user-detail', params: { id: user.id } }"
+                                                class="font-semibold break-words underline-offset-4 hover:underline"
+                                                >{{ user.name }}</RouterLink
+                                            >
+                                            <Badge v-if="user.is_you" tone="info">You</Badge>
+                                        </span>
                                         <Text as="span" role="caption" tone="muted" class="break-all">{{
                                             user.email
                                         }}</Text>
@@ -211,35 +169,38 @@ const lastSeen = (user: ManagedUser) =>
                                     </div>
                                 </div>
                             </TableCell>
-                            <TableCell class="hidden whitespace-nowrap md:table-cell">{{
-                                user.role?.name ?? 'No role'
-                            }}</TableCell>
+                            <TableCell class="hidden whitespace-nowrap md:table-cell">
+                                <span class="inline-flex items-center gap-2">
+                                    <Icon name="shield-user" class="text-fg-muted" />{{ user.role?.name ?? 'No role' }}
+                                </span>
+                            </TableCell>
                             <TableCell class="hidden whitespace-nowrap md:table-cell">
                                 <Badge dot :tone="accountStatusTones[user.status]">{{
                                     accountStatusLabels[user.status]
                                 }}</Badge>
                             </TableCell>
-                            <TableCell class="hidden whitespace-nowrap text-fg-muted lg:table-cell">{{
-                                lastSeen(user)
+                            <TableCell class="hidden whitespace-nowrap text-fg-muted lg:table-cell">
+                                <time :datetime="user.last_login_at ?? undefined" :title="lastSeenFull(user)">{{
+                                    lastSeen(user)
+                                }}</time>
+                            </TableCell>
+                            <TableCell class="hidden whitespace-nowrap text-fg-muted xl:table-cell">{{
+                                joined(user)
                             }}</TableCell>
                             <TableCell align="end">
                                 <div class="flex items-center justify-end gap-2">
                                     <Button
-                                        v-if="
-                                            user.status === 'pending' &&
-                                            user.manageable &&
-                                            auth.can('access.suspend_users')
-                                        "
+                                        v-if="actions.canApprove(user)"
                                         size="sm"
                                         icon-start="check"
-                                        :disabled="busy"
+                                        :disabled="actions.busy"
                                         :aria-label="`Approve ${user.name}`"
-                                        @click="approve(user)"
+                                        @click="actions.approve(user)"
                                         >Approve</Button
                                     >
                                     <DropdownMenu
-                                        v-if="menu(user).length"
-                                        :items="menu(user)"
+                                        v-if="actions.menu(user).length"
+                                        :items="actions.menu(user)"
                                         :label="`Actions for ${user.name}`"
                                         size="sm"
                                     />
@@ -262,32 +223,6 @@ const lastSeen = (user: ManagedUser) =>
             <Button variant="outline" @click="clear">Clear filters</Button>
         </EmptyState>
 
-        <UserFormDialog
-            v-model:open="formOpen"
-            :user="editing"
-            :roles="roles.data.value?.roles ?? []"
-            @saved="run"
-            @created="issued = $event"
-        />
-        <TemporaryPasswordDialog v-model="issued" />
-        <DeleteUserDialog v-model="deleting" @deleted="run" />
-        <ConfirmDialog
-            :open="suspending !== null"
-            :title="`Suspend ${suspending?.name}?`"
-            message="They’re signed out on every device and can’t sign in until you restore them. Nothing they’ve written is deleted."
-            confirm-label="Suspend"
-            :loading="busy"
-            @update:open="(value: boolean) => !value && (suspending = null)"
-            @confirm="suspending && suspend(suspending)"
-        />
-        <ConfirmDialog
-            :open="resetting !== null"
-            :title="`Reset ${resetting?.name}’s password?`"
-            message="Their current password stops working and they’re signed out everywhere. You get a temporary password to pass on."
-            confirm-label="Reset password"
-            :loading="busy"
-            @update:open="(value: boolean) => !value && (resetting = null)"
-            @confirm="resetting && resetPassword(resetting)"
-        />
+        <UserActionDialogs :actions="actions" :roles="roles.data.value?.roles ?? []" @saved="run" @deleted="run" />
     </div>
 </template>
