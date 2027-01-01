@@ -2,6 +2,7 @@
 
 use App\Modules\Access\Http\Middleware\BindSessionToAddress;
 use App\Modules\Access\Http\Middleware\RecordUsage;
+use App\Modules\Access\Http\Middleware\RejectCrossSiteWrites;
 use App\Modules\Auth\Http\Middleware\EnsureAccountMayContinue;
 use App\Modules\Auth\Http\Middleware\RenewRememberedLogin;
 use App\Shared\Http\Middleware\LogApiRequests;
@@ -24,7 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withBroadcasting(__DIR__.'/../routes/channels.php', ['prefix' => 'api', 'middleware' => ['api', 'auth:sanctum']])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
-        $middleware->appendToGroup('api', [LogApiRequests::class, 'throttle:per-ip', RenewRememberedLogin::class, BindSessionToAddress::class, EnsureAccountMayContinue::class, ScopeRowsToOwner::class, RecordUsage::class]);
+        $middleware->appendToGroup('api', [LogApiRequests::class, 'throttle:per-ip', RejectCrossSiteWrites::class, RenewRememberedLogin::class, BindSessionToAddress::class, EnsureAccountMayContinue::class, ScopeRowsToOwner::class, RecordUsage::class]);
         $middleware->appendToPriorityList(AuthenticatesRequests::class, BindSessionToAddress::class);
         $middleware->appendToPriorityList(BindSessionToAddress::class, EnsureAccountMayContinue::class);
         $middleware->appendToPriorityList(EnsureAccountMayContinue::class, ScopeRowsToOwner::class);

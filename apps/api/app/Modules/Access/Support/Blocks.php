@@ -17,6 +17,8 @@ final class Blocks
 
     public const IP_CHANGED = 'auth.ip_changed';
 
+    public const CROSS_SITE = 'auth.cross_site_blocked';
+
     public static function record(Request $request, string $action, array $details = [], ?User $user = null): void
     {
         $key = 'access-block:'.hash('sha256', implode('|', [$action, $request->ip(), $user?->id, $details['limit'] ?? '']));
