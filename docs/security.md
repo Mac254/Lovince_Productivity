@@ -31,7 +31,8 @@
 ## Browser
 
 - CSRF protection on all writes (`X-XSRF-TOKEN`).
-- Headers on every response: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`.
+- Headers on every response, defined once in `SecurityHeaderPolicy`: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `X-XSS-Protection: 0`, `Referrer-Policy: same-origin`, `Origin-Agent-Cluster`, same-origin `Cross-Origin-Opener-Policy` and `Cross-Origin-Resource-Policy`, and a `Permissions-Policy` that allows only fullscreen and clipboard writes. API JSON is sent `no-store`. `X-Powered-By` and `Server` are removed.
+- `php artisan focus:security-headers [url]` audits a running copy's headers, CSP and cookie flags, and exits non-zero on a failure.
 - Production adds a strict `Content-Security-Policy` (self-only scripts, fonts, connections; no framing) and HSTS over HTTPS.
 - Fonts and icons are bundled — no third-party requests. `noindex` and `robots.txt` keep the app out of search engines.
 - No secrets in frontend environment variables; the SPA has none.

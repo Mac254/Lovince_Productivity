@@ -25,6 +25,15 @@ Limits and switches live in `Config/protection.php` (read as `config('protection
 - **SQL injection.** Queries go through Eloquent or the query builder with bound values. Raw fragments hold only code constants. Sort columns and directions come from a whitelist in the form request and again in the controller, and `Like::any` refuses anything that isn't a plain column name. `ProtectionTest` sends injection strings through search and sort.
 - **CSRF.** Sanctum's stateful API checks the `X-XSRF-TOKEN` header against the session on every POST, PUT, PATCH and DELETE and answers 419 without it. The session cookie is HttpOnly and `SameSite=Lax`. `RejectCrossSiteWrites` adds a second layer: a write with `Sec-Fetch-Site: cross-site`, or an `Origin` or `Referer` outside `sanctum.stateful`, gets 403 before it reaches a controller. Requests with neither header get no session, so they can't use anyone's sign-in. `CrossSiteTest` runs with CSRF checking switched on.
 - **XSS.** Text is stored as typed and escaped where it is shown. Vue bindings escape, and a web test (`src/__tests__/html-sinks.test.ts`) fails on `v-html`, `innerHTML`, `insertAdjacentHTML`, `eval`, `new Function`, `javascript:` URLs and similar sinks in the web app and the shared packages. API JSON is encoded with `JSON_HEX_TAG`, `JSON_HEX_AMP`, `JSON_HEX_APOS` and `JSON_HEX_QUOT`, so no response carries a raw `<`, `>`, `&` or quote, and `nosniff` stops a browser from reading it as HTML. Links accept only `http` and `https`. Uploads accept only JPEG, PNG and WebP and are re-encoded. In production a strict Content-Security-Policy (`script-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`) blocks inline and foreign scripts.
+- **Security headers.** `SecurityHeaderPolicy` defines the headers once, and the `SecurityHeaders` middleware sends them on every response:
+  - `nosniff`, `X-Frame-Options: DENY`, `X-XSS-Protection: 0`, `Referrer-Policy: same-origin` and `Origin-Agent-Cluster`.
+  - Same-origin `Cross-Origin-Opener-Policy` and `Cross-Origin-Resource-Policy`.
+  - A `Permissions-Policy` that allows only fullscreen and clipboard writes.
+  - `no-store` on API JSON.
+  - The strict CSP in production and HSTS over HTTPS.
+  - No `X-Powered-By` or `Server` header.
+
+  `php artisan focus:security-headers [url]` requests the running app (APP_URL by default) and checks every header, CSP directive and cookie flag. It exits non-zero on any failure. `SecurityHeadersTest` runs the same audit on guest, signed-in, error and health responses.
 - **Logged blocks.** Blocked clients (`auth.blocked_client`), cross-site writes (`auth.cross_site_blocked`), rate limits (`auth.rate_limited`) and IP changes (`auth.ip_changed`) go to `access_events` under Sign-ins, along with the existing `auth.failed` and `auth.locked_out`. Each kind is logged once per IP (and person) every 10 minutes, so a flood can't fill the log.
 - No password-reset-by-email endpoint exists. Admin resets sit behind sign-in and the write limit, and changing your own password is limited to 6 a minute.
 
