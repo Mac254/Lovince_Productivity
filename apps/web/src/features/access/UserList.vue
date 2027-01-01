@@ -33,7 +33,7 @@ const actions = useUserActions(() => void run());
 const counts = computed(() => data.value?.meta.counts ?? { active: 0, pending: 0, suspended: 0 });
 const total = computed(() => ACCOUNT_STATUSES.reduce((sum, value) => sum + counts.value[value], 0));
 const statusTabs = computed(() => [
-    { value: '' as const, label: `All ${total.value}` },
+    { value: '' as const, label: 'All' },
     ...ACCOUNT_STATUSES.map((value) => ({
         value,
         label: `${value === 'pending' ? 'Waiting' : accountStatusLabels[value]} ${counts.value[value]}`,
@@ -104,26 +104,30 @@ const joined = (user: ManagedUser) => (user.created_at ? formatDate(user.created
         </Alert>
 
         <section aria-label="Filters" class="flex flex-col gap-3">
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center gap-2">
                 <SearchField
                     id="user-search"
                     v-model="search"
                     label="Search people"
-                    placeholder="Search by name or email"
+                    placeholder="Search people"
                     :maxlength="LIMITS.search"
-                    class="w-full sm:w-96"
+                    class="min-w-0 flex-1 sm:w-96 sm:flex-none"
                 />
-                <FacetFilter v-model="role" label="Role" :options="roleOptions" />
-                <Button v-if="filtered" variant="ghost" size="sm" icon-start="close" @click="clear">Clear</Button>
                 <Button
                     v-if="auth.can('access.create_users')"
                     icon-start="user-add"
-                    class="sm:ml-auto"
+                    class="shrink-0 sm:ml-auto"
                     @click="actions.edit(null)"
-                    >Add person</Button
+                    ><span class="max-sm:sr-only">Add person</span></Button
                 >
             </div>
-            <ChipGroup v-model="status" label="Status" :options="statusTabs" />
+            <div class="flex min-w-0 items-center gap-2">
+                <FacetFilter v-model="role" label="Role" :options="roleOptions" class="shrink-0" />
+                <ChipGroup v-model="status" label="Status" :options="statusTabs" scroll />
+                <Button v-if="filtered" variant="ghost" size="sm" icon-start="close" class="shrink-0" @click="clear"
+                    >Clear</Button
+                >
+            </div>
         </section>
 
         <ErrorState v-if="error" :message="error" @retry="run" />
@@ -131,7 +135,7 @@ const joined = (user: ManagedUser) => (user.created_at ? formatDate(user.created
         <template v-else-if="data.data.length">
             <Card :class="loading && 'opacity-60'">
                 <Table caption="People" label="People">
-                    <TableHeader>
+                    <TableHeader class="max-md:hidden">
                         <TableRow>
                             <TableHead class="w-full">Person</TableHead>
                             <TableHead class="hidden md:table-cell">Role</TableHead>
