@@ -2,6 +2,8 @@
 
 Follow this page for every endpoint added or changed from now on, and for every page that loads data.
 
+v2 is moving to a Rust server, where every call becomes a POST operation. [rust-api-v2.md](rust-api-v2.md) has the plan. These rules stay in force until its phase 1 ships.
+
 ## Versions
 
 - v1 (`/api/v1`) stays as it is. Nothing in v1 is removed or reshaped while the app still calls it.
