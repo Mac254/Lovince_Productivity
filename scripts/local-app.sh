@@ -27,6 +27,19 @@ SCHEDULER_UNIT="focus-scheduler.service"
 QUEUE_UNIT="focus-queue.service"
 LIVE_UNIT="focus-live.service"
 LIVE_PORT=8766
+CACHE="$API/bootstrap/cache"
+PROD_ENV=(
+    APP_ENV=production
+    APP_DEBUG=false
+    "APP_URL=$URL"
+    LOG_LEVEL=info
+    "REVERB_PORT=$LIVE_PORT"
+    "REVERB_SERVER_PORT=$LIVE_PORT"
+    "APP_CONFIG_CACHE=$CACHE/installed-config.php"
+    "APP_ROUTES_CACHE=$CACHE/installed-routes.php"
+    "APP_EVENTS_CACHE=$CACHE/installed-events.php"
+)
+OPCACHE=(-d opcache.enable=1 -d opcache.enable_cli=1 -d opcache.validate_timestamps=0 -d opcache.memory_consumption=192 -d opcache.interned_strings_buffer=16 -d opcache.max_accelerated_files=30000)
 
 say() { printf '\033[1;32m▸\033[0m %s\n' "$*"; }
 fail() { printf '\033[1;31m✗\033[0m %s\n' "$*" >&2; exit 1; }
@@ -39,21 +52,27 @@ require() {
     [ -f "$API/.env" ] || fail "apps/api/.env is missing — follow the setup steps in README.md first."
 }
 
-# Production settings for the installed copy; .env stays as it is for `pnpm dev`.
 prod_env() {
-    APP_ENV=production APP_DEBUG=false APP_URL="$URL" LOG_LEVEL=info "$@"
+    env "${PROD_ENV[@]}" "$@"
+}
+
+env_lines() {
+    printf 'Environment=%s\n' "${PROD_ENV[@]}"
 }
 
 build() {
     say "Installing dependencies"
     (cd "$ROOT" && pnpm install --frozen-lockfile)
-    (cd "$API" && composer install --no-interaction --quiet)
+    (cd "$API" && composer install --no-interaction --quiet --optimize-autoloader)
 
     say "Updating the database"
     (cd "$API" && prod_env php artisan migrate --force)
 
     say "Building the app"
     (cd "$ROOT" && pnpm build)
+
+    say "Caching config, routes and events"
+    (cd "$API" && prod_env php artisan config:cache && prod_env php artisan route:cache && prod_env php artisan event:cache)
 
     say "Checking the setup"
     (cd "$API" && prod_env php artisan focus:doctor) || fail "Fix the items above, then run this again."
@@ -72,14 +91,9 @@ Wants=$SCHEDULER_UNIT $QUEUE_UNIT $LIVE_UNIT
 
 [Service]
 WorkingDirectory=$API/public
-Environment=APP_ENV=production
-Environment=APP_DEBUG=false
-Environment=APP_URL=$URL
-Environment=LOG_LEVEL=info
-Environment=REVERB_PORT=$LIVE_PORT
-Environment=REVERB_SERVER_PORT=$LIVE_PORT
+$(env_lines)
 Environment=PHP_CLI_SERVER_WORKERS=4
-ExecStart=$php -d expose_php=0 -S 127.0.0.1:$PORT $API/vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
+ExecStart=$php -d expose_php=0 ${OPCACHE[*]} -S 127.0.0.1:$PORT $API/vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
 Restart=on-failure
 SuccessExitStatus=143
 RestartSec=3
@@ -96,12 +110,7 @@ PartOf=$APP_UNIT
 
 [Service]
 WorkingDirectory=$API
-Environment=APP_ENV=production
-Environment=APP_DEBUG=false
-Environment=APP_URL=$URL
-Environment=LOG_LEVEL=info
-Environment=REVERB_PORT=$LIVE_PORT
-Environment=REVERB_SERVER_PORT=$LIVE_PORT
+$(env_lines)
 ExecStartPre=$php artisan focus:daily-report --missing=7
 ExecStartPre=$php artisan focus:journal-draft --missing=7
 ExecStart=$php artisan schedule:work
@@ -121,13 +130,8 @@ PartOf=$APP_UNIT
 
 [Service]
 WorkingDirectory=$API
-Environment=APP_ENV=production
-Environment=APP_DEBUG=false
-Environment=APP_URL=$URL
-Environment=LOG_LEVEL=info
-Environment=REVERB_PORT=$LIVE_PORT
-Environment=REVERB_SERVER_PORT=$LIVE_PORT
-ExecStart=$php artisan queue:work --tries=3 --sleep=3 --max-time=3600 --memory=192
+$(env_lines)
+ExecStart=$php ${OPCACHE[*]} artisan queue:work --tries=3 --sleep=3 --max-time=3600 --memory=192
 Restart=always
 SuccessExitStatus=143
 RestartSec=5
@@ -144,13 +148,8 @@ PartOf=$APP_UNIT
 
 [Service]
 WorkingDirectory=$API
-Environment=APP_ENV=production
-Environment=APP_DEBUG=false
-Environment=APP_URL=$URL
-Environment=LOG_LEVEL=info
-Environment=REVERB_PORT=$LIVE_PORT
-Environment=REVERB_SERVER_PORT=$LIVE_PORT
-ExecStart=$php artisan reverb:start --host=127.0.0.1 --port=$LIVE_PORT
+$(env_lines)
+ExecStart=$php ${OPCACHE[*]} artisan reverb:start --host=127.0.0.1 --port=$LIVE_PORT
 Restart=always
 SuccessExitStatus=143
 RestartSec=5
